@@ -7,7 +7,10 @@ import dotenv from 'dotenv';
 
 import { connectDB } from './config/database.js';
 import { errorHandler } from './middleware/errorHandler.js';
+import { sanitizeInputs } from './middleware/sanitize.js';
 import { seedCategories } from './utils/seeder.js';
+import { startAccountLifecycleJob } from './utils/accountLifecycleJob.js';
+import Review from './models/Review.js';
 
 import authRoutes from './routes/authRoutes.js';
 import businessRoutes from './routes/businessRoutes.js';
@@ -38,6 +41,9 @@ configurePassport();
 const app: Express = express();
 const PORT = Number(process.env.PORT) || 5001;
 
+// Trust first reverse proxy (Nginx / Cloudflare / Next.js proxy) for accurate rate-limit IPs
+app.set('trust proxy', 1);
+
 // Security headers
 app.use(helmet({ contentSecurityPolicy: false }));
 
@@ -48,7 +54,7 @@ const allowedOrigins = [
   'http://localhost:3001',
 ];
 
-app.use(cors({
+const corsOptions: cors.CorsOptions = {
   origin: (origin, callback) => {
     // OAuth callbacks from Google/Facebook arrive as browser navigations (GET
     // redirects) with no `origin` header. These must be allowed through.
@@ -61,15 +67,18 @@ app.use(cors({
   credentials: true,
   methods: ['GET', 'POST', 'PUT', 'DELETE', 'PATCH', 'OPTIONS'],
   allowedHeaders: ['Content-Type', 'Authorization'],
-}));
+};
 
-// Handle pre-flight OPTIONS for all routes
-app.options('*', cors());
+app.use(cors(corsOptions));
+
+// Handle pre-flight OPTIONS with the same origin allowlist
+app.options('*', cors(corsOptions));
 
 app.use(cookieParser());
 app.use(passport.initialize());
 app.use(express.json({ limit: '50mb' }));
 app.use(express.urlencoded({ limit: '50mb', extended: true }));
+app.use(sanitizeInputs);
 
 // Health check
 app.get(['/health', '/api/health'], (req: Request, res: Response) => {
@@ -109,6 +118,12 @@ const startServer = async (attempt = 1) => {
   try {
     await connectDB();
     await seedCategories();
+    // Migrate legacy single-review-per-business index to per-branch unique index
+    await Review.collection.dropIndex('business_1_author_1').catch(() => {});
+    await Review.syncIndexes().catch((err) => {
+      console.warn('[Review] syncIndexes notice:', err?.message || err);
+    });
+    startAccountLifecycleJob();
 
     const server = app.listen(PORT, '0.0.0.0', () => {
       console.log(`\n🚀 Server running on http://localhost:${PORT}`);

@@ -4,6 +4,7 @@ import { useSearchParams, useRouter } from "next/navigation";
 import Link from "next/link";
 import api from "@/lib/api";
 import { useAuth } from "@/context/AuthContext";
+import { getValidPendingMenuReturn } from "@/lib/pendingCustomMenu";
 import { CheckCircle2, AlertCircle, Loader2 } from "lucide-react";
 
 function VerifyEmailInner() {
@@ -13,10 +14,15 @@ function VerifyEmailInner() {
 
   const [status, setStatus] = useState<"loading" | "success" | "error">("loading");
   const [message, setMessage] = useState<string>("");
+  const [returnTarget, setReturnTarget] = useState<string>("/dashboard");
 
   const { updateUserVerifiedState } = useAuth();
 
   useEffect(() => {
+    const pendingReturn = getValidPendingMenuReturn(false);
+    if (pendingReturn) {
+      setReturnTarget(pendingReturn);
+    }
     if (!token) {
       setStatus("error");
       setMessage("No verification token provided in the URL.");
@@ -30,9 +36,10 @@ function VerifyEmailInner() {
           setStatus("success");
           setMessage(res.data.message || "Your email address has been verified successfully!");
           updateUserVerifiedState(true);
+          const nextDest = getValidPendingMenuReturn(false) || "/dashboard";
           setTimeout(() => {
-            router.push("/dashboard");
-          }, 3000);
+            router.push(nextDest);
+          }, 2500);
         } else {
           setStatus("error");
           setMessage(res.data?.message || "Failed to verify email address.");
@@ -71,10 +78,10 @@ function VerifyEmailInner() {
           </p>
           <div className="pt-4">
             <Link
-              href="/dashboard"
+              href={returnTarget}
               className="inline-block bg-emerald-600 hover:bg-emerald-700 text-white font-medium text-sm px-5 py-2.5 rounded-xl transition-colors"
             >
-              Go to Dashboard
+              {returnTarget.startsWith("/business/") ? "Return to Custom Menu" : "Go to Dashboard"}
             </Link>
           </div>
         </div>

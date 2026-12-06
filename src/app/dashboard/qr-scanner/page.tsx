@@ -147,19 +147,49 @@ export default function QrScannerPage() {
     try {
       const token = typeof window !== "undefined" ? window.localStorage.getItem("token") : null;
       if (token) {
-        const res = await axios.post(`${getApiUrl()}/bookings/verify-qr`, { qrToken: cleanCode }, {
+        const res = await axios.post(`${getApiUrl()}/bookings/verify-qr`, { qrToken: cleanCode, verificationCode: cleanCode }, {
           headers: { Authorization: `Bearer ${token}` }
         });
         if (res.data?.success) {
+          // Clean verified booking QR/text codes from local browser caches if present
+          try {
+            const verifiedId = res.data.data?._id;
+            ["armbiz_user_bookings", "armbiz-local-bookings"].forEach((storageKey) => {
+              const raw = localStorage.getItem(storageKey);
+              if (!raw) return;
+              const arr = JSON.parse(raw);
+              if (!Array.isArray(arr)) return;
+              const updated = arr.map((b: any) => {
+                const matchesId = verifiedId && (b._id === verifiedId || b.id === verifiedId);
+                const matchesCode =
+                  (b.qrToken && b.qrToken.toUpperCase() === cleanCode) ||
+                  (b.verificationCode && b.verificationCode.toUpperCase() === cleanCode);
+                if (matchesId || matchesCode) {
+                  const next = { ...b, status: "completed", codeRedeemed: true };
+                  delete next.qrToken;
+                  delete next.verificationCode;
+                  return next;
+                }
+                return b;
+              });
+              localStorage.setItem(storageKey, JSON.stringify(updated));
+            });
+            window.dispatchEvent(new Event("bookingsUpdated"));
+          } catch {
+            // ignore local storage sync errors
+          }
+
           setIsScanning(false);
           setScanResult({
             status: "success",
             message: locale === "hy" 
-              ? "Ամրագրումը հաջողությամբ վավերացված և հաստատված է:" 
-              : locale === "ru" ? "Бронирование успешно проверено и подтверждено!" : "Booking Successfully Verified and Completed!",
+              ? "Ամրագրումը հաջողությամբ ստուգվեց և հաստատվեց: Կոդը հեռացվեց հաճախորդի էջից:" 
+              : locale === "ru"
+              ? "Бронирование успешно проверено и подтверждено! Код удалён со страницы клиента."
+              : "Booking Successfully Verified & Completed! The code has been removed from the customer's page.",
             details: {
                id: res.data.data._id,
-               couponCode: cleanCode,
+               couponCode: res.data.data.redeemedCode || cleanCode,
                offerTitle: res.data.data.serviceName,
                businessName: res.data.data.business?.name || "Booking",
                cost: res.data.data.totalPrice,
@@ -352,6 +382,8 @@ export default function QrScannerPage() {
     if (!bookingsSearchFilter) return true;
     const q = bookingsSearchFilter.toLowerCase();
     return (
+      b.redeemedCode?.toLowerCase().includes(q) ||
+      b.verificationCode?.toLowerCase().includes(q) ||
       b.qrToken?.toLowerCase().includes(q) ||
       b.customerName?.toLowerCase().includes(q) ||
       b.serviceName?.toLowerCase().includes(q)
@@ -360,37 +392,29 @@ export default function QrScannerPage() {
 
   const isStarterPlan = !activePlan || activePlan === "start" || activePlan === "starter" || activePlan === "free" || activePlan === "basic";
 
-  if (isStarterPlan) {
-    return (
-      <div className="max-w-2xl mx-auto py-12 px-6 text-center bg-[hsl(var(--card))] rounded-3xl shadow-xl border border-[hsl(var(--border))] mt-10 space-y-4">
-        <div className="w-16 h-16 bg-amber-500/10 border border-amber-500/20 rounded-2xl flex items-center justify-center mx-auto text-amber-500 shadow-inner">
-          <Lock className="w-8 h-8" />
-        </div>
-        <h2 className="text-xl font-bold tracking-tight text-[hsl(var(--foreground))]">
-          {locale === "hy" ? "QR Սկաները հասանելի է միայն Pro և Premium փաթեթներում" : locale === "ru" ? "QR-сканер доступен только в тарифных планах Pro и Premium" : "QR Scanner Available on Pro & Premium Plans"}
-        </h2>
-        <p className="text-xs sm:text-sm text-[hsl(var(--muted-foreground))] leading-relaxed max-w-md mx-auto">
-          {locale === "hy"
-            ? "QR սկանավորման և կուպոնների վավերացման ֆունկցիան հասանելի է միայն Pro և Premium բիզնես օգտատերերին: Թարմացրեք Ձեր սակագնային փաթեթը:"
-            : locale === "ru"
-            ? "Функция сканирования QR-кодов и проверки купонов доступна только бизнес-аккаунтам с тарифом Pro и Premium. Обновите ваш тарифный план."
-            : "The QR scanning & coupon validation feature is exclusively available for Pro and Premium business accounts. Upgrade your plan to access QR Scanner."}
-        </p>
-        <div className="pt-2">
-          <Link
-            href="/dashboard/settings"
-            className="px-6 py-3 bg-emerald-500 hover:bg-emerald-600 text-white rounded-xl font-bold text-xs transition-all inline-flex items-center gap-2 shadow-lg shadow-emerald-500/20 hover:scale-105"
-          >
-            <Sparkles className="w-4 h-4" />
-            <span>{locale === "hy" ? "Թարմացնել Փաթեթը" : locale === "ru" ? "Обновить тариф" : "Upgrade Plan"}</span>
-          </Link>
-        </div>
-      </div>
-    );
-  }
-
   return (
     <div className="max-w-5xl mx-auto space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-500">
+      {isStarterPlan && (
+        <div className="p-4 rounded-2xl bg-amber-500/10 border border-amber-500/20 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="flex items-center gap-3">
+            <Lock className="w-5 h-5 text-amber-500 shrink-0" />
+            <p className="text-xs text-[hsl(var(--foreground))]">
+              {locale === "hy"
+                ? "Ամրագրումների QR և տեքստային կոդերի ստուգումը բաց է բոլոր փաթեթների համար: Pro և Premium փաթեթները նաև ակտիվացնում են կուպոնների վավերացումը:"
+                : locale === "ru"
+                ? "Проверка QR и текстовых кодов бронирования открыта для всех тарифов. Pro и Premium также открывают проверку купонов."
+                : "Reservation QR & text code verification is available on all plans. Upgrade to Pro or Premium to unlock promotional coupon scanning."}
+            </p>
+          </div>
+          <Link
+            href="/dashboard/settings"
+            className="px-3.5 py-2 bg-amber-500 hover:bg-amber-600 text-white rounded-xl font-bold text-xs inline-flex items-center gap-1.5 shrink-0 transition-colors"
+          >
+            <Sparkles className="w-3.5 h-3.5" />
+            <span>{locale === "hy" ? "Թարմացնել" : "Upgrade"}</span>
+          </Link>
+        </div>
+      )}
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[hsl(var(--border))]/60 pb-6">
         <div>
@@ -680,7 +704,7 @@ export default function QrScannerPage() {
                     </td>
                     <td className="py-3 px-3">
                       <span className="bg-[hsl(var(--muted))] px-2.5 py-1 rounded-lg border border-[hsl(var(--border))] font-mono font-bold text-[11px] text-[hsl(var(--foreground))]">
-                        {item.qrToken || "N/A"}
+                        {item.redeemedCode || item.verificationCode || item.qrToken || "Verified"}
                       </span>
                     </td>
                     <td className="py-3 px-3">

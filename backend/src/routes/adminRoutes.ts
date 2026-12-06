@@ -5,6 +5,9 @@ import {
   approveBusiness,
   rejectBusiness,
   deleteBusiness,
+  getExternalPlacesAdmin,
+  updateExternalPlaceStatus,
+  linkBranchExternalPlace,
   getBookings,
   deleteBooking,
   getSubscriptions,
@@ -42,6 +45,9 @@ router.get('/stats', getAdminStats);
 router.get('/businesses', getBusinesses);
 router.put('/businesses/:id/approve', approveBusiness);
 router.put('/businesses/:id/reject', rejectBusiness);
+router.get('/external-places', getExternalPlacesAdmin);
+router.patch('/external-places/:id/status', updateExternalPlaceStatus);
+router.put('/locations/:locationId/link', linkBranchExternalPlace);
 router.put('/businesses/premium-slider/reorder', reorderPremiumSlider);
 router.put('/businesses/:id/premium-slider', updatePremiumSlider);
 router.put('/businesses/featured-slider/reorder', reorderFeaturedSlider);

@@ -917,5 +917,8 @@ export const hy: Translations = {
     discoverTitle: "Բացահայտեք Բիզնեսներ | Treeo",
     discoverDesc: "Որոնեք և բացահայտեք բիզնեսներ Treeo-ում:",
     categoryCityTitle: "{{category}} {{city}}-ում | Treeo"
+  },
+  menuCards: {
+    viewMenu: "Տեսնել մենյուն"
   }
 };

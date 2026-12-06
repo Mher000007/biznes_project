@@ -1,7 +1,8 @@
 "use client";
 import React, { useState, useEffect, useCallback } from "react";
 import api from "@/lib/api";
-import { Star, ThumbsUp, MessageSquare, CheckCircle, AlertCircle, Loader2, User, Camera, X, Upload } from "lucide-react";
+import { Star, ThumbsUp, MessageSquare, CheckCircle, AlertCircle, Loader2, User, Camera, X, Upload, MapPin } from "lucide-react";
+import Link from "next/link";
 import { useAuth } from "@/context/AuthContext";
 import { useToast } from "@/context/ToastContext";
 import { getApiUrl } from "@/lib/utils";
@@ -12,6 +13,7 @@ interface Review {
   _id: string;
   author: { _id: string; name: string; avatar?: string } | null;
   authorName: string;
+  location?: { _id: string; name: string; address?: string; city?: string } | null;
   rating: number;
   comment: string;
   isVerified: boolean;
@@ -27,6 +29,8 @@ interface ReviewsSectionProps {
   businessSlug: string;            // used for localStorage fallback
   initialRating?: number;
   initialReviewCount?: number;
+  locations?: any[];
+  selectedLocationId?: string;
   onRatingUpdate?: (rating: number, reviewCount: number) => void;
 }
 
@@ -128,6 +132,8 @@ export default function ReviewsSection({
   businessSlug,
   initialRating = 0,
   initialReviewCount = 0,
+  locations = [],
+  selectedLocationId,
   onRatingUpdate
 }: ReviewsSectionProps) {
   const { currentUser } = useAuth();
@@ -155,6 +161,25 @@ export default function ReviewsSection({
   const [mediaFiles, setMediaFiles] = useState<{ url: string; type: 'image' }[]>([]);
   const [imageUploading, setImageUploading] = useState(false);
   const [guestName, setGuestName] = useState(currentUser?.name || currentUser?.username || "");
+  const [branchSummaries, setBranchSummaries] = useState<any[]>(locations);
+  const [branchFilterId, setBranchFilterId] = useState<string>(selectedLocationId || "all");
+  const [reviewBranchId, setReviewBranchId] = useState<string>(selectedLocationId || locations[0]?._id || "");
+
+  useEffect(() => {
+    if (Array.isArray(locations) && locations.length > 0 && branchSummaries.length === 0) {
+      setBranchSummaries(locations);
+      if (!reviewBranchId) {
+        setReviewBranchId(selectedLocationId || locations[0]._id || "");
+      }
+    }
+  }, [locations, branchSummaries.length, selectedLocationId, reviewBranchId]);
+
+  useEffect(() => {
+    if (selectedLocationId) {
+      setBranchFilterId(selectedLocationId);
+      setReviewBranchId(selectedLocationId);
+    }
+  }, [selectedLocationId]);
 
   // Update guestName if currentUser loads asynchronously
   useEffect(() => {
@@ -246,12 +271,13 @@ export default function ReviewsSection({
   });
 
   // ── fetch reviews ──
-  const fetchReviews = useCallback(async (p = 1) => {
+  const fetchReviews = useCallback(async (p = 1, activeLocFilter = branchFilterId) => {
     if (!isBackend) return;
     setLoading(true);
     try {
+      const locParam = activeLocFilter && activeLocFilter !== "all" ? `&locationId=${encodeURIComponent(activeLocFilter)}` : "";
       const res = await api.get(
-        `/businesses/${businessId}/reviews?page=${p}&limit=3`
+        `/businesses/${businessId}/reviews?page=${p}&limit=4${locParam}`
       );
       if (res.data?.success) {
         setReviews(res.data.data);
@@ -261,13 +287,39 @@ export default function ReviewsSection({
         if (res.data.distribution) {
           setDistribution(res.data.distribution);
         }
+        if (Array.isArray(res.data.branchSummaries)) {
+          setBranchSummaries(res.data.branchSummaries);
+          if (!reviewBranchId && res.data.branchSummaries.length > 0) {
+            setReviewBranchId(selectedLocationId || res.data.branchSummaries[0]._id);
+          }
+          if (activeLocFilter && activeLocFilter !== "all") {
+            const matchedBranch = res.data.branchSummaries.find((b: any) => String(b._id) === String(activeLocFilter));
+            if (matchedBranch) {
+              setAvgRating(matchedBranch.rating || 0);
+              setReviewCount(matchedBranch.reviewCount || 0);
+            }
+          } else {
+            const totalReviewsAcrossAll = res.data.pagination?.total_count ?? initialReviewCount;
+            setReviewCount(totalReviewsAcrossAll);
+            const sumWeighted = res.data.branchSummaries.reduce(
+              (acc: number, b: any) => acc + (Number(b.rating || 0) * Number(b.reviewCount || 0)),
+              0
+            );
+            const sumCounts = res.data.branchSummaries.reduce((acc: number, b: any) => acc + Number(b.reviewCount || 0), 0);
+            if (sumCounts > 0) {
+              setAvgRating(Math.round((sumWeighted / sumCounts) * 10) / 10);
+            } else {
+              setAvgRating(initialRating);
+            }
+          }
+        }
       }
     } catch (err) {
       console.warn("Could not load reviews", err);
     } finally {
       setLoading(false);
     }
-  }, [businessId, isBackend]);
+  }, [businessId, isBackend, branchFilterId, initialRating, initialReviewCount, selectedLocationId, reviewBranchId]);
 
   // Fallback localStorage reviews for local businesses
   const loadLocalReviews = useCallback(() => {
@@ -295,12 +347,12 @@ export default function ReviewsSection({
 
   useEffect(() => {
     if (isBackend) {
-      fetchReviews(1);
+      fetchReviews(1, branchFilterId);
     } else {
       loadLocalReviews();
       setPage(1);
     }
-  }, [businessId, isBackend, fetchReviews, loadLocalReviews]);
+  }, [businessId, isBackend, branchFilterId, fetchReviews, loadLocalReviews]);
 
   // Sync initial counts when props change
   useEffect(() => { setAvgRating(initialRating); }, [initialRating]);
@@ -318,8 +370,12 @@ export default function ReviewsSection({
 
     if (isBackend) {
       try {
-        if (!currentUser && (!guestName || guestName.trim().length < 2)) {
-          setSubmitError("Please enter your name (minimum 2 characters).");
+        if (!currentUser) {
+          setSubmitError(
+            locale === "hy"
+              ? "Գնահատական թողնելու համար անհրաժեշտ է մուտք գործել Ձեր հաշիվ։"
+              : "Please sign in to submit a review."
+          );
           setSubmitting(false);
           return;
         }
@@ -336,59 +392,29 @@ export default function ReviewsSection({
           {
             rating: selectedRating,
             comment: comment.trim(),
+            locationId: reviewBranchId || undefined,
             images: images.length > 0 ? images : undefined,
             videos: videos.length > 0 ? videos : undefined,
-            authorName: guestName.trim() || undefined
           }
         );
 
         if (res.data?.success) {
-          const newReview = res.data.data as Review;
-          const enrichedReview = {
-            ...newReview,
-            authorName: currentUser?.name || currentUser?.username || guestName.trim() || "Anonymous",
-            userUsername: currentUser?.username || "",
-            userEmail: currentUser?.email || "",
-            businessSlug: businessSlug,
-            rating: selectedRating,
-            comment: comment.trim(),
-            images: images.length > 0 ? images : (newReview.images || undefined),
-            createdAt: newReview.createdAt || new Date().toISOString(),
-          };
+          await fetchReviews(1, branchFilterId);
+          window.dispatchEvent(new Event("reviewsUpdated"));
 
-          setReviews((prev) => [enrichedReview, ...prev]);
-          setReviewCount((c) => c + 1);
-
+          // Fetch updated aggregate for parent display
           try {
-            if (currentUser) {
-              const userReviewsStr = localStorage.getItem("armbiz_user_reviews");
-              const userReviews = userReviewsStr ? JSON.parse(userReviewsStr) : [];
-              if (!userReviews.some((r: any) => r._id === enrichedReview._id)) {
-                userReviews.unshift(enrichedReview);
-                localStorage.setItem("armbiz_user_reviews", JSON.stringify(userReviews));
-              }
+            const bizRes = await api.get(`/businesses/${businessId}`);
+            if (bizRes.data?.success && bizRes.data.data) {
+              onRatingUpdate?.(bizRes.data.data.rating || 0, bizRes.data.data.reviewCount || 0);
             }
-            window.dispatchEvent(new Event("reviewsUpdated"));
           } catch { /* ignore */ }
-
-          // Recalculate avg
-          const newAvg = ((avgRating * (reviewCount)) + selectedRating) / (reviewCount + 1);
-          const rounded = Math.round(newAvg * 10) / 10;
-          setAvgRating(rounded);
-          onRatingUpdate?.(rounded, reviewCount + 1);
-
-          // Update distribution locally
-          setDistribution((prev) => ({
-            ...prev,
-            [selectedRating]: (prev[selectedRating] || 0) + 1,
-          }));
 
           setSubmitSuccess(true);
           setSelectedRating(0);
           setComment("");
           setCommentLength(0);
           setMediaFiles([]);
-          setGuestName("");
           setTimeout(() => setSubmitSuccess(false), 3500);
         }
       } catch (err: any) {
@@ -527,19 +553,99 @@ export default function ReviewsSection({
         </div>
       </div>
 
+      {/* ── Branch Rating Filter Pills (when multiple branches exist) ── */}
+      {isBackend && branchSummaries.length > 0 && (
+        <div className="flex flex-wrap items-center gap-2 mb-5">
+          <button
+            type="button"
+            onClick={() => {
+              setBranchFilterId("all");
+              fetchReviews(1, "all");
+            }}
+            className={`px-3 py-1.5 rounded-full text-xs font-bold border transition-colors cursor-pointer ${
+              branchFilterId === "all"
+                ? "bg-emerald-600 text-white border-emerald-600"
+                : "border-[hsl(var(--border))] bg-[hsl(var(--card))] text-[hsl(var(--foreground))] hover:bg-[hsl(var(--muted))]"
+            }`}
+          >
+            {locale === "hy" ? "Բոլոր մասնաճյուղերը" : locale === "ru" ? "Все филиалы" : "All Branches"}
+          </button>
+          {branchSummaries.map((loc: any) => {
+            const active = String(branchFilterId) === String(loc._id);
+            return (
+              <button
+                key={loc._id}
+                type="button"
+                onClick={() => {
+                  setBranchFilterId(String(loc._id));
+                  setReviewBranchId(String(loc._id));
+                  fetchReviews(1, String(loc._id));
+                }}
+                className={`px-3 py-1.5 rounded-full text-xs font-bold border transition-colors inline-flex items-center gap-1.5 cursor-pointer ${
+                  active
+                    ? "bg-emerald-600 text-white border-emerald-600"
+                    : "border-[hsl(var(--border))] bg-[hsl(var(--card))] text-[hsl(var(--foreground))] hover:bg-[hsl(var(--muted))]"
+                }`}
+              >
+                <MapPin className="w-3 h-3" />
+                <span>{loc.name}</span>
+                <span className="opacity-85">★ {(loc.rating || 0).toFixed(1)} ({loc.reviewCount || 0})</span>
+              </button>
+            );
+          })}
+        </div>
+      )}
+
       <div className={styles.contentWrapper}>
         {/* ── Write Review Form ── */}
         <div className={styles.formColumn}>
           <div className={styles.formCard}>
             <h3 className={styles.formTitle}>{t.reviewsSection?.writeReview || "Write a Review"}</h3>
 
-            {submitSuccess ? (
+            {!currentUser && isBackend ? (
+              <div className="rounded-xl border border-[hsl(var(--border))] bg-[hsl(var(--muted))]/30 p-4 text-center space-y-3">
+                <p className="text-xs text-[hsl(var(--muted-foreground))] leading-relaxed">
+                  {locale === "hy"
+                    ? "Արդար վարկանիշ ապահովելու համար կարծիք և գնահատական կարող են թողնել միայն մուտք գործած օգտատերերը։"
+                    : locale === "ru"
+                    ? "Чтобы оценки оставались честными, отзывы доступны только авторизованным пользователям."
+                    : "To keep ratings fair, only signed-in users can submit a review."}
+                </p>
+                <Link
+                  href="/signin"
+                  className="inline-flex items-center justify-center px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition-colors"
+                >
+                  {locale === "hy" ? "Մուտք գործել" : locale === "ru" ? "Войти" : "Sign In"}
+                </Link>
+              </div>
+            ) : submitSuccess ? (
               <div className={styles.successBanner}>
                 <CheckCircle size={18} />
                 Your review has been submitted! Thank you for your feedback.
               </div>
             ) : (
               <form onSubmit={handleSubmit} className={styles.form} noValidate>
+                {branchSummaries.length > 0 && (
+                  <div className={styles.guestNameField}>
+                    <label className={styles.label} htmlFor="review-branch-select">
+                      {locale === "hy" ? "Ընտրեք մասնաճյուղը *" : locale === "ru" ? "Выберите филиал *" : "Select Branch *"}
+                    </label>
+                    <select
+                      id="review-branch-select"
+                      value={reviewBranchId}
+                      onChange={(e) => setReviewBranchId(e.target.value)}
+                      className={styles.inputField}
+                      required
+                    >
+                      {branchSummaries.map((loc: any) => (
+                        <option key={loc._id} value={loc._id}>
+                          {loc.name} ({loc.address}, {loc.city})
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                )}
+
                 <div className={styles.guestNameField}>
                   <label className={styles.label} htmlFor="guest-name">
                     {t.reviewsSection?.yourName || "Your Name *"}
@@ -741,7 +847,12 @@ export default function ReviewsSection({
                     </span>
                     {review.isVerified && (
                       <span className={styles.verifiedBadge}>
-                        <CheckCircle size={11} /> Verified
+                        <CheckCircle size={11} /> {locale === "hy" ? "Հաստատված այցելություն" : "Verified"}
+                      </span>
+                    )}
+                    {review.location?.name && (
+                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/10 text-emerald-700 dark:text-emerald-300">
+                        <MapPin size={10} /> {review.location.name}
                       </span>
                     )}
                     <span className={styles.reviewTime}>{timeAgo(review.createdAt, locale)}</span>

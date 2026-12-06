@@ -932,6 +932,9 @@ export const en = {
     discoverTitle: "Discover Businesses | Treeo",
     discoverDesc: "Search and discover businesses on Treeo.",
     categoryCityTitle: "{{category}} in {{city}} | Treeo"
+  },
+  menuCards: {
+    viewMenu: "View Menu"
   }
 };
 

@@ -1,10 +1,12 @@
 "use client";
 import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
-import { Eye, MessageSquare, Star, TrendingUp, TrendingDown, Minus, ArrowUpRight, Award, Gem, AlertTriangle, Lock, ShieldAlert, Sparkles, CheckCircle, Bell, MapPin, BadgeCheck, Bookmark } from "lucide-react";
+import Link from "next/link";
+import { Eye, MessageSquare, Star, TrendingUp, TrendingDown, Minus, ArrowUpRight, Award, Gem, AlertTriangle, Lock, ShieldAlert, Sparkles, CheckCircle, Bell, MapPin, BadgeCheck, Bookmark, Building2 } from "lucide-react";
 import DashboardPublish from "./DashboardPublish";
 import ProtectedRoute from "@/components/auth/ProtectedRoute";
 import { useAuth } from "@/context/AuthContext";
+import { getValidPendingMenuReturn } from "@/lib/pendingCustomMenu";
 import api from "@/lib/api";
 import styles from "@/components/dashboard/Dashboard.module.scss";
 import TotalViewsChart from "@/components/dashboard/TotalViewsChart";
@@ -65,6 +67,8 @@ export default function DashboardPage() {
   const [savedCount, setSavedCount] = useState(0);
   const [loading, setLoading] = useState(true);
   const [businessId, setBusinessId] = useState<string | null>(null);
+  const [businessSlug, setBusinessSlug] = useState<string>("");
+  const [branchMetrics, setBranchMetrics] = useState<any[]>([]);
   const [userBusinesses, setUserBusinesses] = useState<any[]>([]);
   const [bookingBreakdown, setBookingBreakdown] = useState<any[]>([]);
   const [showInquiriesPopover, setShowInquiriesPopover] = useState(false);
@@ -158,7 +162,15 @@ export default function DashboardPage() {
 
         const biz = businesses[0];
         setBusinessId(biz._id);
+        setBusinessSlug(biz.slug || "");
         setIsVerified(biz.verified || false);
+
+        try {
+          const branchRes = await api.get(`/businesses/${biz._id}/locations?includeInactive=true&withStats=true`);
+          if (branchRes.data?.success && Array.isArray(branchRes.data.data)) {
+            setBranchMetrics(branchRes.data.data);
+          }
+        } catch { /* ignore */ }
 
         // Load active subscription
         try {
@@ -255,7 +267,8 @@ export default function DashboardPage() {
 
   useEffect(() => {
     if (currentUser && (currentUser.accountType === "personal" || currentUser.role === "user")) {
-      router.replace("/profile");
+      const pendingReturn = getValidPendingMenuReturn(false);
+      router.replace(pendingReturn || "/profile");
     }
   }, [currentUser, router]);
 
@@ -380,6 +393,78 @@ export default function DashboardPage() {
             >
               Ակտիվացնել Pro / Premium
             </button>
+          </div>
+        )}
+
+        {!loading && branchMetrics.length > 0 && (
+          <div className="rounded-2xl border border-[hsl(var(--border))] bg-[hsl(var(--card))] p-5 mb-8 space-y-4">
+            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+              <div>
+                <h3 className="text-base font-bold flex items-center gap-2">
+                  <Building2 className="w-4 h-4 text-emerald-500" />
+                  {locale === "hy" ? "Մասնաճյուղերի վարկանիշ և մոնիթորինգ" : "Branch Performance & Ratings"}
+                </h3>
+                <p className="text-xs text-[hsl(var(--muted-foreground))]">
+                  {locale === "hy"
+                    ? "Հետևեք յուրաքանչյուր մասնաճյուղի առանձին գնահատականներին ու ամրագրումներին։"
+                    : "Monitor rating, reviews, and bookings for each individual branch."}
+                </p>
+              </div>
+              <Link
+                href="/dashboard/locations"
+                className="text-xs font-bold text-emerald-600 dark:text-emerald-400 hover:underline shrink-0"
+              >
+                {locale === "hy" ? "Կառավարել մասնաճյուղերը →" : "Manage branches →"}
+              </Link>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+              {branchMetrics.map((loc) => {
+                const branchRating = Number(loc.rating || 0);
+                const needsAttention = (loc.reviewCount || 0) > 0 && branchRating < 3.5;
+                return (
+                  <div
+                    key={loc._id}
+                    className={`rounded-xl border p-3.5 flex flex-col justify-between gap-2 ${
+                      needsAttention
+                        ? "border-amber-500/40 bg-amber-500/5"
+                        : "border-[hsl(var(--border))] bg-[hsl(var(--background))]/50"
+                    }`}
+                  >
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="min-w-0">
+                        <p className="text-xs font-bold truncate">{loc.name}</p>
+                        <p className="text-[11px] text-[hsl(var(--muted-foreground))] truncate">
+                          {loc.city} • {loc.address}
+                        </p>
+                      </div>
+                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold bg-amber-500/15 text-amber-600 dark:text-amber-400 shrink-0">
+                        ★ {branchRating.toFixed(1)} ({loc.reviewCount || 0})
+                      </span>
+                    </div>
+
+                    <div className="flex items-center justify-between text-[11px] pt-1 border-t border-[hsl(var(--border))]/60">
+                      <span className="text-[hsl(var(--muted-foreground))]">
+                        {loc.bookingCount || 0} {locale === "hy" ? "ամրագրում" : "bookings"}
+                        {needsAttention && (
+                          <span className="ml-2 text-amber-600 dark:text-amber-400 font-bold">
+                            • {locale === "hy" ? "Ուշադրություն" : "Needs attention"}
+                          </span>
+                        )}
+                      </span>
+                      {businessSlug && (
+                        <Link
+                          href={`/business/${businessSlug}?branch=${loc._id}`}
+                          className="font-semibold text-emerald-600 dark:text-emerald-400 hover:underline"
+                        >
+                          {locale === "hy" ? "Կարծիքներ" : "Reviews"}
+                        </Link>
+                      )}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
           </div>
         )}
 

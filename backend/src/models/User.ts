@@ -1,5 +1,6 @@
 import mongoose, { Schema, Document } from 'mongoose';
 import bcrypt from 'bcryptjs';
+import { transliterateArmenian } from '../utils/transliterate.js';
 
 export interface IUser extends Document {
   name: string;
@@ -8,6 +9,8 @@ export interface IUser extends Document {
   contactEmail?: string;
   password: string;
   phone?: string;
+  phoneCountry?: string;
+  phoneVerified?: boolean;
   avatar?: string;
   bio?: string;
   businessType?: string;
@@ -16,6 +19,14 @@ export interface IUser extends Document {
   verified: boolean;
   role: 'user' | 'business_owner' | 'admin';
   treeoCoins?: number;
+  inviteBonusClaimed?: boolean;
+  accountStatus?: 'active' | 'frozen' | 'pending_deletion';
+  frozenAt?: Date;
+  autoUnfreezeAt?: Date;
+  deletedAt?: Date;
+  scheduledPurgeAt?: Date;
+  failedLoginAttempts?: number;
+  lockUntil?: Date;
   resetPasswordToken?: string;
   resetPasswordExpire?: Date;
   emailVerificationToken?: string;
@@ -48,7 +59,7 @@ const userSchema = new Schema<IUser>({
     required: [true, 'Please provide an email'],
     unique: true,
     lowercase: true,
-    match: [/^\w+([\.-]?\w+)*@\w+([\.-]?\w+)*(\.\w{2,3})+$/, 'Please provide a valid email'],
+    match: [/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/, 'Please provide a valid email'],
   },
   contactEmail: {
     type: String,
@@ -63,6 +74,11 @@ const userSchema = new Schema<IUser>({
     select: false,
   },
   phone: String,
+  phoneCountry: String,
+  phoneVerified: {
+    type: Boolean,
+    default: false,
+  },
   avatar: String,
   bio: String,
   businessType: String,
@@ -86,6 +102,24 @@ const userSchema = new Schema<IUser>({
     default: 0,
     min: 0,
   },
+  inviteBonusClaimed: {
+    type: Boolean,
+    default: false,
+  },
+  accountStatus: {
+    type: String,
+    enum: ['active', 'frozen', 'pending_deletion'],
+    default: 'active',
+  },
+  frozenAt: Date,
+  autoUnfreezeAt: Date,
+  deletedAt: Date,
+  scheduledPurgeAt: Date,
+  failedLoginAttempts: {
+    type: Number,
+    default: 0,
+  },
+  lockUntil: Date,
   resetPasswordToken: String,
   resetPasswordExpire: Date,
   emailVerificationToken: String,
@@ -134,9 +168,15 @@ userSchema.pre('save', async function (next) {
 // Auto-generate username from name if not provided
 userSchema.pre('save', function (next) {
   if (!this.username && this.name) {
-    const base = this.name.toLowerCase().replace(/\s+/g, '_').replace(/[^a-z0-9_]/g, '');
+    const transliterated = transliterateArmenian(this.name, 'en');
+    const base = transliterated
+      .toLowerCase()
+      .replace(/\s+/g, '_')
+      .replace(/[^a-z0-9_]/g, '')
+      .replace(/^_+|_+$/g, '');
+    const prefix = base || 'user';
     const suffix = Math.floor(Math.random() * 9000) + 1000;
-    this.username = `${base}_${suffix}`.substring(0, 30);
+    this.username = `${prefix}_${suffix}`.substring(0, 30);
   }
   next();
 });

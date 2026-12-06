@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Script from "next/script";
 import { cookies } from "next/headers";
 import { Montserrat, JetBrains_Mono } from "next/font/google";
 import "../styles/leaflet.css";
@@ -13,6 +14,8 @@ import { AuthProvider } from "@/context/AuthContext";
 import { ToastProvider } from "@/context/ToastContext";
 import { AlertProvider } from "@/context/AlertContext";
 import { ThemeProvider } from "@/context/ThemeContext";
+import GoogleAnalyticsGate from "@/components/analytics/GoogleAnalyticsGate";
+import CookieConsentBanner from "@/components/legal/CookieConsentBanner";
 
 const montserrat = Montserrat({
   variable: "--font-montserrat",
@@ -80,49 +83,40 @@ export default async function RootLayout({
   return (
     <html lang={locale} className={`${montserrat.variable} ${jetbrainsMono.variable}`} suppressHydrationWarning data-scroll-behavior="smooth">
       <head>
-        {/* Google tag (gtag.js) */}
-        <script async src="https://www.googletagmanager.com/gtag/js?id=G-ZD2LGNZF7Z"></script>
-        <script
-          dangerouslySetInnerHTML={{
-            __html: `
-              window.dataLayer = window.dataLayer || [];
-              function gtag(){dataLayer.push(arguments);}
-              gtag('js', new Date());
-
-              gtag('config', 'G-ZD2LGNZF7Z');
-            `,
-          }}
+        <link rel="preconnect" href="https://fonts.googleapis.com" />
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
+        <link
+          href="https://fonts.googleapis.com/css2?family=Montserrat:ital,wght@0,100..900;1,100..900&display=swap"
+          rel="stylesheet"
         />
-        <script
-          dangerouslySetInnerHTML={{
-            __html: `
-              (function() {
-                try {
-                  var theme = localStorage.getItem('treeo_theme') || 'system';
-                  if (theme === 'dark') {
+        <Script id="theme-init" strategy="beforeInteractive">
+          {`
+            (function() {
+              try {
+                var theme = localStorage.getItem('treeo_theme') || 'system';
+                if (theme === 'dark') {
+                  document.documentElement.classList.add('dark');
+                } else if (theme === 'light') {
+                  document.documentElement.classList.remove('dark');
+                } else {
+                  var hour = new Date().getHours();
+                  if (hour >= 17 || hour < 8) {
                     document.documentElement.classList.add('dark');
-                  } else if (theme === 'light') {
-                    document.documentElement.classList.remove('dark');
                   } else {
-                    var hour = new Date().getHours();
-                    if (hour >= 17 || hour < 8) {
-                      document.documentElement.classList.add('dark');
-                    } else {
-                      document.documentElement.classList.remove('dark');
-                    }
+                    document.documentElement.classList.remove('dark');
                   }
-                } catch (e) {}
+                }
+              } catch (e) {}
 
-                // Prevent right-clicking on images
-                document.addEventListener('contextmenu', function(e) {
-                  if (e.target && e.target.tagName === 'IMG') {
-                    e.preventDefault();
-                  }
-                });
-              })();
-            `,
-          }}
-        />
+              // Prevent right-clicking on images
+              document.addEventListener('contextmenu', function(e) {
+                if (e.target && e.target.tagName === 'IMG') {
+                  e.preventDefault();
+                }
+              });
+            })();
+          `}
+        </Script>
       </head>
       <body className="min-h-screen flex flex-col font-[family-name:var(--font-montserrat)] antialiased">
         <StoreProvider>
@@ -134,6 +128,8 @@ export default async function RootLayout({
                     <Navbar />
                     <main className="flex-1">{children}</main>
                     <Footer />
+                    <CookieConsentBanner />
+                    <GoogleAnalyticsGate />
                     <ChatWidget />
                   </AlertProvider>
                 </ToastProvider>

@@ -8,30 +8,52 @@ interface DiscoverMapProps {
   businesses: any[];
   hoveredBusinessId: string | null;
   onMapClick?: () => void;
+  selectedCity?: string;
+  selectedCategory?: string;
+  hasSearchFilter?: boolean;
 }
 
 // City coordinates mapping for fallback resolution in Armenia
 const CITY_COORDINATES: Record<string, [number, number]> = {
-  yerevan: [40.1792, 44.5152],
+  yerevan: [40.1811, 44.5136],
+  "երևան": [40.1811, 44.5136],
   gyumri: [40.7829, 43.8465],
+  "գյումրի": [40.7829, 43.8465],
   vanadzor: [40.8090, 44.4920],
+  "վանաձոր": [40.8090, 44.4920],
   dilijan: [40.7406, 44.8625],
+  "դիլիջան": [40.7406, 44.8625],
   sevan: [40.5562, 44.9542],
+  "սևան": [40.5562, 44.9542],
   tsaghkadzor: [40.5333, 44.7167],
+  "ծաղկաձոր": [40.5333, 44.7167],
   abovyan: [40.2725, 44.6272],
+  "աբովյան": [40.2725, 44.6272],
   hrazdan: [40.5000, 44.7500],
+  "հրազդան": [40.5000, 44.7500],
   echmiadzin: [40.1650, 44.2930],
+  "էջմիածին": [40.1650, 44.2930],
+  vagharshapat: [40.1650, 44.2930],
+  "վաղարշապատ": [40.1650, 44.2930],
   goris: [39.5130, 46.3380],
+  "գորիս": [39.5130, 46.3380],
   kapan: [39.2076, 46.4058],
+  "կապան": [39.2076, 46.4058],
   jermuk: [39.8433, 45.6725],
+  "ջերմուկ": [39.8433, 45.6725],
   alaverdi: [41.0950, 44.6540],
+  "ալավերդի": [41.0950, 44.6540],
   artashat: [39.9534, 44.5464],
+  "արտաշատ": [39.9534, 44.5464],
 };
 
 export default function DiscoverMap({
   businesses,
   hoveredBusinessId,
   onMapClick,
+  selectedCity,
+  selectedCategory,
+  hasSearchFilter = false,
 }: DiscoverMapProps) {
   const { t } = useI18n();
 
@@ -88,7 +110,10 @@ export default function DiscoverMap({
       };
 
       // 1. Find primary location
-      const primaryBranch = biz.locations?.find((loc: any) => loc.isPrimary);
+      const activeLocations = Array.isArray(biz.locations)
+        ? biz.locations.filter((loc: any) => loc.active !== false)
+        : [];
+      const primaryBranch = activeLocations.find((loc: any) => loc.isPrimary) || activeLocations[0];
       let pLat, pLng, pAddress, pCity;
 
       if (primaryBranch) {
@@ -103,6 +128,11 @@ export default function DiscoverMap({
         pCity = biz.city;
       }
 
+      const primaryOpenStatus =
+        primaryBranch?.operatingHours && primaryBranch.operatingHours.length > 0
+          ? getOpenStatus(primaryBranch.operatingHours, t)
+          : openStatus;
+      const primaryIsOpen = primaryOpenStatus.isOpen;
       const primaryCoords = getJitteredCoords(pLat, pLng, pCity || biz.city);
 
       const getSafeLogo = (raw: any) => {
@@ -110,45 +140,81 @@ export default function DiscoverMap({
         if (raw.startsWith("data:") && raw.length > 500000) return "";
         return raw;
       };
-      const rawLogo = (biz.logoUrl || biz.logo || (Array.isArray(biz.images) && biz.images[0]) || biz.coverImageUrl || biz.coverUrl || biz.image || biz.avatar || "") as string;
-      const logo = getSafeLogo(rawLogo);
+      const rawPrimaryImg =
+        primaryBranch?.coverImage ||
+        (Array.isArray(primaryBranch?.images) && primaryBranch.images[0]) ||
+        biz.logoUrl ||
+        biz.logo ||
+        (Array.isArray(biz.images) && biz.images[0]) ||
+        biz.coverImageUrl ||
+        biz.coverUrl ||
+        biz.image ||
+        biz.avatar ||
+        "";
+      const logo = getSafeLogo(rawPrimaryImg);
 
       allLocations.push({
         id: biz.id || biz._id,
         companyId: biz.id || biz._id,
+        locationId: primaryBranch?._id ? String(primaryBranch._id) : undefined,
         lat: primaryCoords.lat,
         lng: primaryCoords.lng,
         name: biz.name,
         addressDetails: pAddress ? `${pAddress}, ${pCity || biz.city}` : (pCity || biz.city),
         category: biz.category?.name,
         slug: biz.slug,
-        rating: biz.ratingAvg || biz.rating || 0,
-        reviewCount: biz.reviewCount || 0,
+        rating:
+          primaryBranch && typeof primaryBranch.rating === "number" && primaryBranch.reviewCount > 0
+            ? primaryBranch.rating
+            : biz.ratingAvg || biz.rating || 0,
+        reviewCount:
+          primaryBranch && typeof primaryBranch.reviewCount === "number" && primaryBranch.reviewCount > 0
+            ? primaryBranch.reviewCount
+            : biz.reviewCount || 0,
         plan: biz.plan || biz.subscriptionPlan,
-        isOpen,
+        isPromoted: Boolean(biz.isPromoted),
+        adTier: biz.adTier || "none",
+        isOpen: primaryIsOpen,
         image: logo,
       });
 
-      // 2. Add all non-primary branches
-      if (biz.locations && Array.isArray(biz.locations)) {
-        biz.locations.forEach((branch: any) => {
-          if (branch.isPrimary) return; // Already added as primary
+      // 2. Add all other active non-primary branches with their own ratings, hours, and photos
+      if (activeLocations.length > 0) {
+        activeLocations.forEach((branch: any) => {
+          if (primaryBranch && String(branch._id) === String(primaryBranch._id)) return;
 
           const branchCoords = getJitteredCoords(branch.coordinates?.latitude, branch.coordinates?.longitude, branch.city);
+          const branchOpenStatus =
+            branch.operatingHours && branch.operatingHours.length > 0
+              ? getOpenStatus(branch.operatingHours, t)
+              : openStatus;
+          const branchImg = getSafeLogo(
+            branch.coverImage || (Array.isArray(branch.images) && branch.images[0]) || rawPrimaryImg
+          );
+
           allLocations.push({
             id: branch._id,
             companyId: biz.id || biz._id,
+            locationId: String(branch._id),
             lat: branchCoords.lat,
             lng: branchCoords.lng,
             name: `${biz.name} - ${branch.name}`,
             addressDetails: `${branch.address}, ${branch.city}`,
             category: biz.category?.name,
             slug: biz.slug,
-            rating: biz.ratingAvg || biz.rating || 0,
-            reviewCount: biz.reviewCount || 0,
+            rating:
+              typeof branch.rating === "number" && branch.reviewCount > 0
+                ? branch.rating
+                : biz.ratingAvg || biz.rating || 0,
+            reviewCount:
+              typeof branch.reviewCount === "number" && branch.reviewCount > 0
+                ? branch.reviewCount
+                : biz.reviewCount || 0,
             plan: biz.plan || biz.subscriptionPlan,
-            isOpen,
-            image: logo,
+            isPromoted: Boolean(biz.isPromoted),
+            adTier: biz.adTier || "none",
+            isOpen: branchOpenStatus.isOpen,
+            image: branchImg,
           });
         });
       }
@@ -157,11 +223,27 @@ export default function DiscoverMap({
     });
   }, [businesses]);
 
+  const defaultCenter: [number, number] = useMemo(() => {
+    if (selectedCity) {
+      const key = selectedCity.toLowerCase().trim();
+      if (CITY_COORDINATES[key]) return CITY_COORDINATES[key];
+      for (const [k, coords] of Object.entries(CITY_COORDINATES)) {
+        if (key.includes(k) || k.includes(key)) return coords;
+      }
+    }
+    return [40.1811, 44.5136];
+  }, [selectedCity]);
+
+  const showHorecaPlaces = !selectedCategory || selectedCategory.toLowerCase() === "horeca";
+
   return (
     <MapWorkspace
       locations={locations}
       hoveredLocationId={hoveredBusinessId}
       onMapClick={onMapClick}
+      defaultCenter={defaultCenter}
+      fitAllBounds={Boolean(hasSearchFilter && locations.length > 0)}
+      showHorecaPlaces={showHorecaPlaces}
     />
   );
 }

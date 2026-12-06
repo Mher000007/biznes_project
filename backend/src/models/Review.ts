@@ -2,6 +2,7 @@ import mongoose, { Schema, Document } from 'mongoose';
 
 export interface IReview extends Document {
   business: mongoose.Types.ObjectId;
+  location?: mongoose.Types.ObjectId;
   author?: mongoose.Types.ObjectId;
   authorName: string;      // denormalised snapshot for fast reads
   rating: number;          // 1–5
@@ -25,6 +26,12 @@ const reviewSchema = new Schema<IReview>(
       type: Schema.Types.ObjectId,
       ref: 'Business',
       required: true,
+      index: true,
+    },
+    location: {
+      type: Schema.Types.ObjectId,
+      ref: 'BusinessLocation',
+      required: false,
       index: true,
     },
     author: {
@@ -83,34 +90,45 @@ const reviewSchema = new Schema<IReview>(
       type: String,
       trim: true,
     },
-    images: [{
-      type: String,
-      trim: true,
-    }],
-    videos: [{
-      type: String,
-      trim: true,
-    }],
+    images: [
+      {
+        type: String,
+        trim: true,
+      },
+    ],
+    videos: [
+      {
+        type: String,
+        trim: true,
+      },
+    ],
   },
   {
     timestamps: true,
   }
 );
 
-// One review per user per business (only applies to authenticated users)
+// One review per authenticated user per specific branch (location) of a business
 reviewSchema.index(
-  { business: 1, author: 1 },
-  { 
-    unique: true, 
-    partialFilterExpression: { author: { $exists: true, $ne: null } } 
+  { business: 1, location: 1, author: 1 },
+  {
+    unique: true,
+    partialFilterExpression: { author: { $exists: true, $ne: null } },
   }
 );
 
-// After saving a review, recalculate business rating atomically
-reviewSchema.post('save', async function () {
-  const Business = mongoose.model('Business');
-  const agg = await mongoose.model('Review').aggregate([
-    { $match: { business: this.business, status: { $ne: 'resolved_deleted' } } },
+export async function recalculateReviewAggregates(
+  businessId: mongoose.Types.ObjectId | string,
+  locationId?: mongoose.Types.ObjectId | string | null
+): Promise<void> {
+  const ReviewModel = mongoose.model('Review');
+  const BusinessModel = mongoose.model('Business');
+  const LocationModel = mongoose.model('BusinessLocation');
+
+  const bizObjectId = new mongoose.Types.ObjectId(String(businessId));
+
+  const bizAgg = await ReviewModel.aggregate([
+    { $match: { business: bizObjectId, status: { $ne: 'resolved_deleted' } } },
     {
       $group: {
         _id: '$business',
@@ -120,40 +138,58 @@ reviewSchema.post('save', async function () {
     },
   ]);
 
-  if (agg.length > 0) {
-    await Business.findByIdAndUpdate(this.business, {
-      rating: Math.round(agg[0].avgRating * 10) / 10,
-      reviewCount: agg[0].count,
-    });
-  }
-});
-
-// After removing a review, recalculate business rating
-reviewSchema.post('findOneAndDelete', async function (doc) {
-  if (!doc) return;
-  const Business = mongoose.model('Business');
-  const agg = await mongoose.model('Review').aggregate([
-    { $match: { business: doc.business, status: { $ne: 'resolved_deleted' } } },
-    {
-      $group: {
-        _id: '$business',
-        avgRating: { $avg: '$rating' },
-        count: { $sum: 1 },
-      },
-    },
-  ]);
-
-  if (agg.length > 0) {
-    await Business.findByIdAndUpdate(doc.business, {
-      rating: Math.round(agg[0].avgRating * 10) / 10,
-      reviewCount: agg[0].count,
+  if (bizAgg.length > 0) {
+    await BusinessModel.findByIdAndUpdate(bizObjectId, {
+      rating: Math.round(bizAgg[0].avgRating * 10) / 10,
+      reviewCount: bizAgg[0].count,
     });
   } else {
-    await Business.findByIdAndUpdate(doc.business, {
+    await BusinessModel.findByIdAndUpdate(bizObjectId, {
       rating: 0,
       reviewCount: 0,
     });
   }
+
+  if (locationId && mongoose.Types.ObjectId.isValid(String(locationId))) {
+    const locObjectId = new mongoose.Types.ObjectId(String(locationId));
+    const locAgg = await ReviewModel.aggregate([
+      {
+        $match: {
+          business: bizObjectId,
+          location: locObjectId,
+          status: { $ne: 'resolved_deleted' },
+        },
+      },
+      {
+        $group: {
+          _id: '$location',
+          avgRating: { $avg: '$rating' },
+          count: { $sum: 1 },
+        },
+      },
+    ]);
+
+    if (locAgg.length > 0) {
+      await LocationModel.findByIdAndUpdate(locObjectId, {
+        rating: Math.round(locAgg[0].avgRating * 10) / 10,
+        reviewCount: locAgg[0].count,
+      });
+    } else {
+      await LocationModel.findByIdAndUpdate(locObjectId, {
+        rating: 0,
+        reviewCount: 0,
+      });
+    }
+  }
+}
+
+reviewSchema.post('save', async function () {
+  await recalculateReviewAggregates(this.business, this.location);
+});
+
+reviewSchema.post('findOneAndDelete', async function (doc) {
+  if (!doc) return;
+  await recalculateReviewAggregates(doc.business, doc.location);
 });
 
 export default mongoose.model<IReview>('Review', reviewSchema);

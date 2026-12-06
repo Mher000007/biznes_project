@@ -4,20 +4,29 @@ import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/context/AuthContext";
 import { Eye, EyeOff } from "lucide-react";
-import AnimatedBackground from "@/components/auth/AnimatedBackground";
 import { useI18n } from "@/i18n";
-import { getApiUrl, getOAuthUrl } from "@/lib/utils";
-
+import { getOAuthUrl } from "@/lib/utils";
+import { InternationalPhoneInput } from "@/components/ui/InternationalPhoneInput";
+import { isValidInternationalPhone } from "@/lib/phone";
 import api from "@/lib/api";
+import { getValidPendingMenuReturn, isSafeInternalPath, savePendingMenuReturn } from "@/lib/pendingCustomMenu";
 
 export default function SignInPage() {
   const router = useRouter();
-  const { login, register } = useAuth();
+  const { login, register, restoreAccount } = useAuth();
   const { t, locale } = useI18n();
+  const lang: "hy" | "en" | "ru" = locale === "en" || locale === "ru" ? locale : "hy";
 
   // Mode state: "login" or "signup"
   const [mode, setMode] = useState<"login" | "signup">("login");
   const [error, setError] = useState<string | null>(null);
+  const [statusBanner, setStatusBanner] = useState<string | null>(null);
+  const [recoveryPrompt, setRecoveryPrompt] = useState<{
+    status: "frozen" | "pending_deletion";
+    until?: string;
+    restoreToken?: string;
+  } | null>(null);
+  const [restoring, setRestoring] = useState(false);
 
   // Login fields
   const [userOrEmail, setUserOrEmail] = useState("");
@@ -29,6 +38,9 @@ export default function SignInPage() {
   const [username, setUsername] = useState("");
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
+  const [phone, setPhone] = useState("");
+  const [phoneCountry, setPhoneCountry] = useState("AM");
+  const [phoneValid, setPhoneValid] = useState(false);
   const [regPassword, setRegPassword] = useState("");
   const [showRegPassword, setShowRegPassword] = useState(false);
   const [confirmPassword, setConfirmPassword] = useState("");
@@ -110,17 +122,58 @@ export default function SignInPage() {
       const urlParams = new URLSearchParams(window.location.search);
       const refParam = urlParams.get("ref") || urlParams.get("invite") || urlParams.get("code");
       const errParam = urlParams.get("error");
+      const restoreToken = urlParams.get("restoreToken");
+      const statusParam = urlParams.get("status");
+      const untilParam = urlParams.get("until");
+      const redirectParam = urlParams.get("redirect");
+
+      if (isSafeInternalPath(redirectParam)) {
+        savePendingMenuReturn(redirectParam, "");
+        setStatusBanner(
+          lang === "hy"
+            ? "Մուտք գործեք կամ գրանցվեք՝ ձեր պահպանած անհատական մենյուն խմբագրելու և պատվերը հաստատելու համար։"
+            : lang === "ru"
+            ? "Войдите или зарегистрируйтесь, чтобы отредактировать и подтвердить сохранённое меню."
+            : "Sign in or create an account to continue editing and confirm your saved custom menu."
+        );
+      }
 
       if (refParam) {
         setInviteCode(refParam);
         setMode("signup");
       }
 
+      if (urlParams.get("frozen") === "1") {
+        setStatusBanner(
+          lang === "hy"
+            ? "Ձեր հաշիվը ժամանակավորապես սառեցվել է 30 օրով։ Ձեր միավորները պահպանված են։ Կարող եք վերականգնել ցանկացած պահի մուտք գործելով։"
+            : lang === "ru"
+            ? "Ваш аккаунт временно заморожен на 30 дней. Баллы сохранены. Вы можете восстановить доступ в любой момент при входе."
+            : "Your account is temporarily frozen for 30 days. Your Coins are preserved and you can sign back in anytime."
+        );
+      } else if (urlParams.get("deleted") === "1") {
+        setStatusBanner(
+          lang === "hy"
+            ? "Հաշիվը նշանակված է ջնջման (30-օրյա վերականգնման ժամկետ)։ Միավորները զրոյացվել են։"
+            : lang === "ru"
+            ? "Аккаунт поставлен в очередь на удаление (30 дней на восстановление). Баллы обнулены."
+            : "Account scheduled for deletion (30-day recovery window). Treeo Coins have been zeroed."
+        );
+      }
+
+      if (restoreToken && (statusParam === "frozen" || statusParam === "pending_deletion")) {
+        setRecoveryPrompt({
+          status: statusParam,
+          until: untilParam || undefined,
+          restoreToken,
+        });
+      }
+
       if (errParam) {
         setError("OAuth sign in failed or was cancelled. Please try again.");
       }
     }
-  }, []);
+  }, [lang]);
 
   const handleGoogleClick = () => {
     window.location.href = `${getOAuthUrl()}/auth/google`;
@@ -145,15 +198,37 @@ export default function SignInPage() {
 
   const [loading, setLoading] = useState(false);
 
+  const resolvePostLoginRoute = (uType?: string): string => {
+    if (uType === "business" || uType === "business_owner") {
+      return "/dashboard";
+    }
+    if (typeof window !== "undefined") {
+      const redirectParam = new URLSearchParams(window.location.search).get("redirect");
+      if (isSafeInternalPath(redirectParam)) {
+        return redirectParam;
+      }
+    }
+    return getValidPendingMenuReturn(false) || "/profile";
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
+    setRecoveryPrompt(null);
     setLoading(true);
 
     try {
       const result = await login({ userOrEmail, password });
 
       if (!result.success) {
+        if (result.code === "ACCOUNT_FROZEN") {
+          setRecoveryPrompt({ status: "frozen", until: result.autoUnfreezeAt });
+          return;
+        }
+        if (result.code === "ACCOUNT_PENDING_DELETION") {
+          setRecoveryPrompt({ status: "pending_deletion", until: result.scheduledPurgeAt });
+          return;
+        }
         setError(result.error ?? "Unable to sign in.");
         return;
       }
@@ -170,13 +245,31 @@ export default function SignInPage() {
       }
 
       const uType = result.user?.accountType || (result.user as any)?.role;
-      if (uType === "business" || uType === "business_owner") {
-        router.push("/dashboard");
-      } else {
-        router.push("/profile");
-      }
+      router.push(resolvePostLoginRoute(uType));
     } finally {
       setLoading(false);
+    }
+  };
+
+  const handleRestoreAndLogin = async () => {
+    if (!recoveryPrompt) return;
+    setRestoring(true);
+    setError(null);
+    try {
+      const res = await restoreAccount(
+        recoveryPrompt.restoreToken
+          ? { restoreToken: recoveryPrompt.restoreToken }
+          : { email: userOrEmail, password }
+      );
+      if (!res.success || !res.user) {
+        setError(res.error || "Unable to restore account.");
+        return;
+      }
+      setRecoveryPrompt(null);
+      const uType = (res.user.accountType || (res.user as any)?.role) as string;
+      router.push(resolvePostLoginRoute(uType));
+    } finally {
+      setRestoring(false);
     }
   };
 
@@ -209,6 +302,17 @@ export default function SignInPage() {
       return;
     }
 
+    if (phone && !phoneValid && !isValidInternationalPhone(phone)) {
+      setError(
+        lang === "hy"
+          ? "Խնդրում ենք մուտքագրել վավեր միջազգային հեռախոսահամար:"
+          : lang === "ru"
+          ? "Пожалуйста, введите корректный международный номер телефона."
+          : "Please enter a valid international phone number."
+      );
+      return;
+    }
+
     setLoading(true);
 
     try {
@@ -216,6 +320,8 @@ export default function SignInPage() {
         username: username.trim(),
         displayName: name.trim() || username.trim(),
         email: email.trim().toLowerCase(),
+        phone: phone || undefined,
+        phoneCountry,
         password: regPassword,
         accountType: "personal",
         inviteCode: inviteCode.trim() || undefined,
@@ -236,8 +342,6 @@ export default function SignInPage() {
 
   return (
     <div className="min-h-screen relative flex items-center justify-center p-4 sm:p-6 overflow-hidden">
-      <AnimatedBackground />
-
       <div className="relative z-10 w-full max-w-[420px] rounded-3xl bg-[hsl(var(--card))]/80 backdrop-blur-xl border border-[hsl(var(--border))] shadow-2xl p-5 sm:p-7 transition-all">
         {mode === "login" ? (
           <>
@@ -247,6 +351,55 @@ export default function SignInPage() {
             </div>
 
             <form onSubmit={handleSubmit} className="space-y-3.5">
+              {statusBanner && (
+                <div className="rounded-xl border border-amber-500/30 bg-amber-500/10 px-3.5 py-2.5 text-xs text-amber-700 dark:text-amber-300">
+                  {statusBanner}
+                </div>
+              )}
+
+              {recoveryPrompt && (
+                <div className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-3.5 space-y-2.5 text-xs">
+                  <p className="font-bold text-emerald-700 dark:text-emerald-300">
+                    {recoveryPrompt.status === "frozen"
+                      ? lang === "hy"
+                        ? "Հաշիվը ժամանակավորապես սառեցված է (Coins պահպանված են)"
+                        : lang === "ru"
+                        ? "Аккаунт заморожен (баллы сохранены)"
+                        : "Account is temporarily frozen (Coins preserved)"
+                      : lang === "hy"
+                      ? "Հաշիվը գտնվում է ջնջման փուլում (Coins՝ 0)"
+                      : lang === "ru"
+                      ? "Аккаунт ожидает удаления (баллы: 0)"
+                      : "Account is pending deletion (Coins: 0)"}
+                  </p>
+                  {recoveryPrompt.until && (
+                    <p className="text-[11px] opacity-85">
+                      {recoveryPrompt.status === "frozen"
+                        ? lang === "hy"
+                          ? `Ավտոմատ կվերականգնվի՝ ${new Date(recoveryPrompt.until).toLocaleDateString()}`
+                          : `Auto-unfreeze: ${new Date(recoveryPrompt.until).toLocaleDateString()}`
+                        : lang === "hy"
+                        ? `Վերականգնման վերջնաժամկետ՝ ${new Date(recoveryPrompt.until).toLocaleDateString()}`
+                        : `Recovery deadline: ${new Date(recoveryPrompt.until).toLocaleDateString()}`}
+                    </p>
+                  )}
+                  <button
+                    type="button"
+                    disabled={restoring}
+                    onClick={handleRestoreAndLogin}
+                    className="w-full py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold transition-colors disabled:opacity-50"
+                  >
+                    {restoring
+                      ? "..."
+                      : lang === "hy"
+                      ? "Վերականգնել հաշիվը և մուտք գործել"
+                      : lang === "ru"
+                      ? "Восстановить и войти"
+                      : "Restore Account & Sign In"}
+                  </button>
+                </div>
+              )}
+
               {error && (
                 <div className="rounded-xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-sm text-red-700">
                   {error}
@@ -423,6 +576,20 @@ export default function SignInPage() {
                     </div>
                   )}
                 </div>
+              </div>
+              <div>
+                <label className="block text-xs font-semibold mb-1">
+                  {lang === "hy" ? "Հեռախոսահամար (Միջազգային)" : lang === "ru" ? "Телефон (Международный)" : "Phone (International)"}
+                </label>
+                <InternationalPhoneInput
+                  value={phone}
+                  onChange={(e164, meta) => {
+                    setPhone(e164);
+                    setPhoneCountry(meta.countryIso);
+                    setPhoneValid(meta.isValid);
+                  }}
+                  compact
+                />
               </div>
               <div>
                 <label className="block text-xs font-semibold mb-1">{t.auth.password}</label>

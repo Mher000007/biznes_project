@@ -5,10 +5,13 @@ import Link from "next/link";
 import { Lock, X, LogIn } from "lucide-react";
 import { useI18n } from "@/i18n";
 
+import { isSafeInternalPath } from "@/lib/pendingCustomMenu";
+
 interface ToastOptions {
   message?: string;
   type?: "auth" | "info" | "error" | "success";
   duration?: number;
+  redirectTo?: string;
 }
 
 interface ToastContextValue {
@@ -23,6 +26,7 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
     visible: boolean;
     message: string;
     type: "auth" | "info" | "error" | "success";
+    redirectTo?: string;
   }>({
     visible: false,
     message: "",
@@ -44,12 +48,16 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
   const showToast = useCallback((options?: ToastOptions | string) => {
     let msg = "";
     let toastType: "auth" | "info" | "error" | "success" = "auth";
+    let redirectTo: string | undefined;
 
     if (typeof options === "string") {
       msg = options;
     } else if (options) {
       msg = options.message || "";
       if (options.type) toastType = options.type;
+      if (isSafeInternalPath(options.redirectTo)) {
+        redirectTo = options.redirectTo;
+      }
     }
 
     if (!msg || msg === "Սրանցից օգտվելու համար անհրաժեշտ է գրանցվել որպես user") {
@@ -66,9 +74,10 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
     setToast({
       visible: true,
       message: msg,
-      type: toastType
+      type: toastType,
+      redirectTo,
     });
-  }, [locale]);
+  }, [locale, t]);
 
   useEffect(() => {
     if (toast.visible && !isClosing) {
@@ -142,7 +151,7 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
             </div>
             <div className="flex items-center gap-2 shrink-0">
               <Link
-                href="/signin"
+                href={toast.redirectTo ? `/signin?redirect=${encodeURIComponent(toast.redirectTo)}` : "/signin"}
                 onClick={() => hideToast()}
                 className="px-3.5 py-2 bg-emerald-500 hover:bg-emerald-600 active:scale-95 !text-white text-white text-xs font-bold rounded-xl transition-all duration-200 shadow-md shadow-emerald-500/25 hover:shadow-lg hover:shadow-emerald-500/35 flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
               >

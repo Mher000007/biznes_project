@@ -17,7 +17,7 @@ const nextConfig: NextConfig = {
         destination: `${BACKEND_URL}/:path*`,
       },
       {
-        source: '/api/:path((?!ai/chat|translate|geocode).*)',
+        source: '/api/:path((?!ai/chat|translate|geocode|places).*)',
         destination: `${BACKEND_URL}/:path*`,
       },
     ];

@@ -2,15 +2,34 @@ import mongoose, { Schema, Document } from 'mongoose';
 
 export interface IBooking extends Document {
   business: mongoose.Types.ObjectId;
+  customerUserId?: mongoose.Types.ObjectId;
   customerName: string;
   customerPhone: string;
   date: Date;
   timeSlot: string;
   serviceName: string;
   totalPrice: number;
+  depositAmount?: number;
+  paidAmount?: number;
+  paymentStatus?: 'unpaid' | 'deposit_paid' | 'fully_paid';
+  paymentCardLast4?: string;
+  customMenuItems?: Array<{
+    itemId?: string;
+    name: string;
+    itemType: 'dish' | 'set' | 'custom';
+    quantity: number;
+    unitPrice: number;
+    weight?: string;
+    notes?: string;
+  }>;
+  customRequests?: string;
   locationId?: mongoose.Types.ObjectId;
   status: 'pending' | 'confirmed' | 'cancelled' | 'completed';
   qrToken?: string;
+  verificationCode?: string;
+  codeRedeemed?: boolean;
+  redeemedCode?: string;
+  qrVerifiedAt?: Date;
   webhookTriggered: boolean;
   notes?: string;
   createdAt: Date;
@@ -22,6 +41,10 @@ const bookingSchema = new Schema<IBooking>({
     type: Schema.Types.ObjectId,
     ref: 'Business',
     required: [true, 'Booking must belong to a business'],
+  },
+  customerUserId: {
+    type: Schema.Types.ObjectId,
+    ref: 'User',
   },
   customerName: {
     type: String,
@@ -49,6 +72,34 @@ const bookingSchema = new Schema<IBooking>({
     type: Number,
     required: [true, 'Please provide total price'],
   },
+  depositAmount: {
+    type: Number,
+    default: 0,
+  },
+  paidAmount: {
+    type: Number,
+    default: 0,
+  },
+  paymentStatus: {
+    type: String,
+    enum: ['unpaid', 'deposit_paid', 'fully_paid'],
+    default: 'unpaid',
+  },
+  paymentCardLast4: {
+    type: String,
+  },
+  customMenuItems: [{
+    itemId: String,
+    name: { type: String, required: true },
+    itemType: { type: String, enum: ['dish', 'set', 'custom'], default: 'dish' },
+    quantity: { type: Number, default: 1 },
+    unitPrice: { type: Number, default: 0 },
+    weight: String,
+    notes: String,
+  }],
+  customRequests: {
+    type: String,
+  },
   locationId: {
     type: Schema.Types.ObjectId,
     ref: 'BusinessLocation',
@@ -62,6 +113,21 @@ const bookingSchema = new Schema<IBooking>({
     type: String,
     unique: true,
     sparse: true,
+  },
+  verificationCode: {
+    type: String,
+    unique: true,
+    sparse: true,
+  },
+  codeRedeemed: {
+    type: Boolean,
+    default: false,
+  },
+  redeemedCode: {
+    type: String,
+  },
+  qrVerifiedAt: {
+    type: Date,
   },
   webhookTriggered: {
     type: Boolean,

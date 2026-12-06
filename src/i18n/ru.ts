@@ -765,5 +765,8 @@ export const ru: Translations = {
     discoverTitle: "Откройте для себя бизнесы | Treeo",
     discoverDesc: "Ищите и находите компании на Treeo.",
     categoryCityTitle: "{{category}} в {{city}} | Treeo"
+  },
+  menuCards: {
+    viewMenu: "Посмотреть меню"
   }
 };

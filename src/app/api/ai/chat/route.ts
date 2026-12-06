@@ -1067,7 +1067,7 @@ export async function POST(request: NextRequest) {
         try {
           if (session.selectedBizId && session.selectedBizId.match(/^[0-9a-fA-F]{24}$/)) {
             const rawDetails = session.bookingDetails || "";
-            const phoneMatch = rawDetails.match(/(\+?374\d{8}|\d{9}|\d{8})/);
+            const phoneMatch = rawDetails.match(/(\+\d{7,15}|0\d{8}|\d{8,15})/);
             const nameMatch = rawDetails.split(/[,;\n]/)[0]?.replace(phoneMatch ? phoneMatch[0] : "", "").trim();
 
             const bookingPayload = {

@@ -34,6 +34,13 @@ export default function MyBookingsPage() {
       }
     }
     loadBookings();
+    const handleRefresh = () => loadBookings();
+    window.addEventListener("bookingsUpdated", handleRefresh);
+    window.addEventListener("focus", handleRefresh);
+    return () => {
+      window.removeEventListener("bookingsUpdated", handleRefresh);
+      window.removeEventListener("focus", handleRefresh);
+    };
   }, [currentUser]);
 
   if (loading) {
@@ -44,9 +51,9 @@ export default function MyBookingsPage() {
     );
   }
 
-  // Filter out completed/cancelled bookings from active view
-  const activeBookings = bookings.filter(b => b.status === "pending" || b.status === "confirmed");
-  const pastBookings = bookings.filter(b => b.status === "completed" || b.status === "cancelled");
+  // Filter out completed/cancelled/redeemed bookings from active QR/code view
+  const activeBookings = bookings.filter(b => (b.status === "pending" || b.status === "confirmed") && !b.codeRedeemed);
+  const pastBookings = bookings.filter(b => b.status === "completed" || b.status === "cancelled" || b.codeRedeemed);
 
   return (
     <div className="max-w-4xl mx-auto py-8 px-4">
@@ -98,9 +105,14 @@ export default function MyBookingsPage() {
                   {/* Service Details */}
                   <div className="p-4 flex-1">
                     <div className="text-sm font-medium mb-1">{booking.serviceName}</div>
-                    <div className="text-xs text-[hsl(var(--muted-foreground))] mb-4">
+                    <div className="text-xs text-[hsl(var(--muted-foreground))] mb-2">
                       {booking.totalPrice > 0 ? `${Number(booking.totalPrice).toLocaleString()} AMD` : "Price upon request"}
                     </div>
+                    {booking.depositAmount > 0 && booking.paymentStatus === "deposit_paid" && (
+                      <div className="inline-flex mr-2 mb-2 px-2 py-1 rounded-md text-[10px] font-bold bg-emerald-500/10 text-emerald-600 dark:text-emerald-400">
+                        50% Deposit Paid ({Number(booking.depositAmount).toLocaleString()} AMD)
+                      </div>
+                    )}
                     
                     {/* Status Badge */}
                     <div className={`inline-flex px-2 py-1 rounded-md text-[10px] font-bold uppercase tracking-wider ${
@@ -110,20 +122,20 @@ export default function MyBookingsPage() {
                     </div>
                   </div>
 
-                  {/* QR Code Section */}
-                  <div className="p-4 bg-[hsl(var(--muted))]/20 border-t border-[hsl(var(--border))]/50 flex flex-col items-center justify-center">
-                    <p className="text-xs text-[hsl(var(--muted-foreground))] mb-3 text-center">
-                      Present this QR code to the business upon arrival to complete your booking.
-                    </p>
-                    <div className="p-3 bg-white rounded-xl shadow-sm border border-slate-200">
-                      <QRCodeSVG value={booking.qrToken || booking._id} size={120} />
-                    </div>
-                    {booking.qrToken && (
-                      <div className="mt-3 font-mono text-xs bg-[hsl(var(--background))] border border-[hsl(var(--border))] px-3 py-1.5 rounded-lg tracking-widest font-bold">
-                        {booking.qrToken}
+                  {/* QR & Text Verification Code Section (automatically removed once verified/completed) */}
+                  {!booking.codeRedeemed && booking.status !== "completed" && (booking.qrToken || booking.verificationCode) && (
+                    <div className="p-4 bg-[hsl(var(--muted))]/20 border-t border-[hsl(var(--border))]/50 flex flex-col items-center justify-center">
+                      <p className="text-xs text-[hsl(var(--muted-foreground))] mb-3 text-center">
+                        Ներկայացրեք QR կամ տեքստային կոդը ռեստորանում: Ստուգումից հետո այն ավտոմատ կհեռացվի:
+                      </p>
+                      <div className="p-3 bg-white rounded-xl shadow-sm border border-slate-200">
+                        <QRCodeSVG value={booking.verificationCode || booking.qrToken} size={120} />
                       </div>
-                    )}
-                  </div>
+                      <div className="mt-3 font-mono text-xs bg-[hsl(var(--background))] border border-[hsl(var(--border))] px-3 py-1.5 rounded-lg tracking-widest font-bold select-all">
+                        {booking.verificationCode || booking.qrToken}
+                      </div>
+                    </div>
+                  )}
                 </div>
               ))}
             </div>

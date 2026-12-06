@@ -14,6 +14,9 @@ import {
   checkBusinessDateStatus,
   toggleSaveBusiness,
   getPremiumSliderBusinesses,
+  getShowcaseMenus,
+  activatePromotion,
+  deactivatePromotion,
 } from '../controllers/businessController.js';
 import {
   getLocations,
@@ -32,6 +35,7 @@ router.post('/onboard', authenticate, createBusiness);
 
 // ── Public routes ────────────────────────────────────────────────────────────
 router.get('/slider-businesses', getPremiumSliderBusinesses);
+router.get('/showcase-menus', getShowcaseMenus);
 router.get('/', getBusinesses);
 router.get('/slug/:slug', getBusinessBySlug);
 router.get('/:id/calendar/check-date', checkBusinessDateStatus);
@@ -43,6 +47,8 @@ router.put('/:id', authenticate, requireVerified, updateBusiness);
 router.delete('/:id', authenticate, requireVerified, deleteBusiness);
 router.post('/:id/rate', rateBusiness);
 router.post('/:id/toggle-save', toggleSaveBusiness);
+router.post('/:id/promotions', authenticate, requireVerified, activatePromotion);
+router.delete('/:id/promotions/:promoId', authenticate, requireVerified, deactivatePromotion);
 router.get('/:id/analytics', authenticate, requireVerified, getBusinessAnalytics);
 router.get('/:id/calendar', authenticate, requireVerified, getCalendarSummaries);
 router.post('/:id/calendar/:date', authenticate, requireVerified, updateDailySummary);

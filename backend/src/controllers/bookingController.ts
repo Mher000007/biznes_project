@@ -1,5 +1,6 @@
 import { Request, Response } from 'express';
 import crypto from 'crypto';
+import { tryOptionalAuth } from '../middleware/auth.js';
 import Booking from '../models/Booking.js';
 import Business from '../models/Business.js';
 import User from '../models/User.js';
@@ -7,9 +8,37 @@ import DailySummary from '../models/DailySummary.js';
 import { asyncHandler } from '../middleware/errorHandler.js';
 import { triggerBookingWebhook } from '../utils/n8n.js';
 
+function generateVerificationCode(): string {
+  const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  const bytes = crypto.randomBytes(8);
+  let part1 = '';
+  let part2 = '';
+  for (let i = 0; i < 4; i++) {
+    part1 += chars[bytes[i] % chars.length];
+    part2 += chars[bytes[i + 4] % chars.length];
+  }
+  return `TR-${part1}-${part2}`;
+}
+
 // Create Booking
 export const createBooking = asyncHandler(async (req: Request & { user?: any }, res: Response): Promise<void> => {
-  const { businessId, customerName, customerPhone, date, timeSlot, serviceName, totalPrice, notes, locationId } = req.body;
+  const {
+    businessId,
+    customerName,
+    customerPhone,
+    date,
+    timeSlot,
+    serviceName,
+    totalPrice,
+    notes,
+    locationId,
+    customMenuItems,
+    customRequests,
+    depositAmount,
+    paidAmount,
+    paymentStatus,
+    paymentCardLast4,
+  } = req.body;
 
   if (!businessId || !customerName || !customerPhone || !date || !timeSlot || !serviceName || totalPrice === undefined) {
     res.status(400).json({ success: false, message: 'Please provide all required fields' });
@@ -38,20 +67,38 @@ export const createBooking = asyncHandler(async (req: Request & { user?: any }, 
     return;
   }
 
-  const qrToken = crypto.randomBytes(8).toString('hex').toUpperCase();
+  // Extract optional logged-in userId from cookie or Bearer header
+  let customerUserId = req.user?.id;
+  if (!customerUserId) {
+    customerUserId = tryOptionalAuth(req)?.id;
+  }
+
+  const verificationCode = generateVerificationCode();
+  const numericTotal = Number(totalPrice) || 0;
+  const computedDeposit = depositAmount !== undefined ? Number(depositAmount) : Math.round(numericTotal / 2);
+  const isDepositPaid = paymentStatus === 'deposit_paid' || (Number(paidAmount) > 0);
 
   const booking = new Booking({
     business: businessId,
+    customerUserId: customerUserId || undefined,
     customerName,
     customerPhone,
     date: new Date(date),
     timeSlot,
     serviceName,
-    totalPrice,
+    totalPrice: numericTotal,
+    depositAmount: computedDeposit,
+    paidAmount: isDepositPaid ? (Number(paidAmount) || computedDeposit) : 0,
+    paymentStatus: isDepositPaid ? 'deposit_paid' : (paymentStatus || 'unpaid'),
+    paymentCardLast4: paymentCardLast4 || undefined,
+    customMenuItems: Array.isArray(customMenuItems) ? customMenuItems : undefined,
+    customRequests: customRequests || undefined,
     notes,
     locationId: locationId || undefined,
-    status: 'pending',
-    qrToken,
+    status: isDepositPaid ? 'confirmed' : 'pending',
+    qrToken: verificationCode,
+    verificationCode,
+    codeRedeemed: false,
   });
 
   await booking.save();
@@ -65,7 +112,9 @@ export const createBooking = asyncHandler(async (req: Request & { user?: any }, 
 
   res.status(201).json({
     success: true,
-    message: 'Booking created successfully and notification sent to staff',
+    message: isDepositPaid
+      ? 'Reservation confirmed with 50% deposit payment'
+      : 'Booking created successfully and notification sent to staff',
     data: booking,
   });
 });
@@ -177,45 +226,61 @@ export const getUserBookings = asyncHandler(async (req: Request & { user?: any }
   }
 
   let query: any = {};
-  const orConditions = [];
+  const orConditions: any[] = [{ customerUserId: userId }];
 
   if (user.phone) {
     const cleanPhone = user.phone.replace(/\D/g, "");
     orConditions.push({ customerPhone: user.phone });
-    orConditions.push({ customerPhone: cleanPhone });
-    orConditions.push({ customerPhone: new RegExp(cleanPhone, 'i') });
+    if (cleanPhone) {
+      orConditions.push({ customerPhone: cleanPhone });
+      orConditions.push({ customerPhone: new RegExp(cleanPhone, 'i') });
+    }
   }
 
   if (user.name) {
     orConditions.push({ customerName: new RegExp(`^${user.name.trim()}$`, "i") });
   }
 
-  if (orConditions.length > 0) {
-    query = { $or: orConditions };
-  } else {
-    res.status(200).json({ success: true, data: [] });
-    return;
-  }
+  query = { $or: orConditions };
 
-  const bookings = await Booking.find(query).populate('business', 'name slug logo').sort({ date: -1, timeSlot: -1 });
+  const bookings = await Booking.find(query).populate('business', 'name slug logo').sort({ createdAt: -1, date: -1, timeSlot: -1 });
+
+  // Remove QR/verification code from completed/redeemed bookings on customer view
+  const sanitized = bookings.map((b) => {
+    const obj = b.toObject() as any;
+    if (obj.status === 'completed' || obj.codeRedeemed) {
+      delete obj.qrToken;
+      delete obj.verificationCode;
+      delete obj.redeemedCode;
+    }
+    return obj;
+  });
 
   res.status(200).json({
     success: true,
-    data: bookings,
+    data: sanitized,
   });
 });
 
-// Verify Booking QR Code
+// Verify Booking QR Code or Text Verification Code
 export const verifyBookingQr = asyncHandler(async (req: Request & { user?: any }, res: Response): Promise<void> => {
-  const { qrToken } = req.body;
-  if (!qrToken) {
-    res.status(400).json({ success: false, message: 'Please provide a QR token' });
+  const rawToken = req.body.qrToken || req.body.verificationCode || req.body.code;
+  const cleanCode = typeof rawToken === 'string' ? rawToken.trim().toUpperCase() : '';
+  if (!cleanCode) {
+    res.status(400).json({ success: false, message: 'Please provide a QR or verification code' });
     return;
   }
 
-  const booking = await Booking.findOne({ qrToken }).populate('business');
+  const booking = await Booking.findOne({
+    $or: [
+      { qrToken: cleanCode },
+      { verificationCode: cleanCode },
+      { redeemedCode: cleanCode },
+    ]
+  }).populate('business');
+
   if (!booking) {
-    res.status(404).json({ success: false, message: 'Booking not found or invalid QR code' });
+    res.status(404).json({ success: false, message: 'Booking not found or invalid verification code' });
     return;
   }
 
@@ -225,13 +290,18 @@ export const verifyBookingQr = asyncHandler(async (req: Request & { user?: any }
     return;
   }
 
-  if (booking.status === 'completed') {
+  if (booking.status === 'completed' || booking.codeRedeemed) {
     res.status(400).json({ success: false, message: 'This booking has already been completed' });
     return;
   }
 
-  const previousStatus = booking.status;
+  const archivedCode = booking.verificationCode || booking.qrToken || cleanCode;
   booking.status = 'completed';
+  booking.codeRedeemed = true;
+  booking.redeemedCode = archivedCode;
+  booking.qrVerifiedAt = new Date();
+  booking.qrToken = undefined;
+  booking.verificationCode = undefined;
   await booking.save();
 
   // 1% Cashback Coins Reward logic when business completes booking
@@ -239,7 +309,10 @@ export const verifyBookingQr = asyncHandler(async (req: Request & { user?: any }
     const coinsToCredit = Math.floor(booking.totalPrice * 0.01);
     if (coinsToCredit > 0) {
       let customerUser = null;
-      if (booking.customerPhone) {
+      if (booking.customerUserId) {
+        customerUser = await User.findById(booking.customerUserId);
+      }
+      if (!customerUser && booking.customerPhone) {
         const cleanPhone = booking.customerPhone.replace(/\D/g, "");
         customerUser = await User.findOne({
           $or: [
@@ -263,6 +336,9 @@ export const verifyBookingQr = asyncHandler(async (req: Request & { user?: any }
   res.status(200).json({
     success: true,
     message: 'Booking verified and completed successfully',
-    data: booking,
+    data: {
+      ...booking.toObject(),
+      verifiedCode: archivedCode,
+    },
   });
 });

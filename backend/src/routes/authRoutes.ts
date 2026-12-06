@@ -13,6 +13,12 @@ import {
   resetPassword,
   sendEmailVerification,
   verifyEmail,
+  sendPhoneOtp,
+  verifyPhoneOtp,
+  freezeAccount,
+  restoreAccount,
+  getSessions,
+  logoutAllDevices,
   deleteAccount,
   oauthSuccessCallback,
 } from '../controllers/authController.js';
@@ -55,10 +61,16 @@ router.post('/forgot-password', passwordResetLimiter, forgotPassword);
 router.post('/reset-password', passwordResetLimiter, resetPassword);
 router.post('/send-verification', authenticate, verificationLimiter, sendEmailVerification);
 router.post('/verify-email', verifyEmail);
+router.post('/send-phone-otp', verificationLimiter, sendPhoneOtp);
+router.post('/verify-phone-otp', verificationLimiter, verifyPhoneOtp);
 
 router.get('/me', authenticate, getCurrentUser);
 router.put('/profile', authenticate, updateProfile);
 router.put('/change-password', authenticate, changePassword);
+router.get('/sessions', authenticate, getSessions);
+router.post('/logout-all', authenticate, logoutAllDevices);
+router.post('/freeze-account', authenticate, freezeAccount);
+router.post('/restore-account', authLimiter, restoreAccount);
 router.delete('/account', authenticate, deleteAccount);
 
 export default router;

@@ -1,7 +1,7 @@
 "use client";
-import React, { useState, useEffect, useRef } from "react";
-import { useParams, useRouter } from "next/navigation";
-import { Star, MapPin, BadgeCheck, Globe, Phone, Mail, Clock, Users, Calendar, ArrowLeft, Send, X, Compass, ChevronLeft, ChevronRight, CheckCircle, Maximize2, ChevronDown, Heart, Bookmark, Sparkles, Coins, Info } from "lucide-react";
+import React, { useState, useEffect, useRef, useMemo } from "react";
+import { useParams, useRouter, useSearchParams } from "next/navigation";
+import { Star, MapPin, BadgeCheck, Globe, Phone, Mail, Clock, Users, Calendar, ArrowLeft, Send, X, Compass, ChevronLeft, ChevronRight, CheckCircle, Maximize2, ChevronDown, Heart, Bookmark, Sparkles, Coins, Info, Images, Building2 } from "lucide-react";
 import Link from "next/link";
 import axios from "axios";
 import { getApiUrl } from "@/lib/utils";
@@ -16,6 +16,9 @@ import dynamic from "next/dynamic";
 import { getOpenStatus } from "@/components/discover/BusinessCard";
 import CustomServiceSelect from "@/components/ui/CustomServiceSelect";
 import { safeSetLocalStorage } from "@/lib/storage";
+import MenuAndCustomOrderSection from "@/components/business/MenuAndCustomOrderSection";
+import { InternationalPhoneInput } from "@/components/ui/InternationalPhoneInput";
+import { isValidInternationalPhone, parseInternationalPhone } from "@/lib/phone";
 
 const BusinessMap = dynamic(() => import("@/components/map/BusinessMap"), {
   ssr: false,
@@ -90,6 +93,8 @@ const formatAddress = (address: string, city: string) => {
 
 export default function BusinessProfilePage() {
   const { slug } = useParams() as { slug: string };
+  const searchParams = useSearchParams();
+  const branchParam = searchParams.get("branch") || "";
   const { t, locale } = useI18n();
   const { currentUser } = useAuth();
   const { showToast } = useToast();
@@ -101,6 +106,59 @@ export default function BusinessProfilePage() {
   const [activeHighlightIdx, setActiveHighlightIdx] = useState<number>(-1);
   const [activeGalleryIdx, setActiveGalleryIdx] = useState<number | null>(null);
   const [activeCoverIdx, setActiveCoverIdx] = useState(0);
+  const [activeBranchId, setActiveBranchId] = useState<string>(branchParam);
+  const [branchGalleryModal, setBranchGalleryModal] = useState<{ title: string; images: string[]; idx: number } | null>(null);
+
+  useEffect(() => {
+    setActiveBranchId(branchParam);
+  }, [branchParam]);
+
+  const activeLocations = useMemo(() => {
+    if (!business?.locations || !Array.isArray(business.locations)) return [];
+    return business.locations.filter((l: any) => l?.active !== false);
+  }, [business?.locations]);
+
+  const activeBranch = useMemo(() => {
+    if (!activeLocations.length || !activeBranchId) return null;
+    return activeLocations.find((l: any) => String(l._id || l.id) === String(activeBranchId)) || null;
+  }, [activeLocations, activeBranchId]);
+
+  const getBranchPhotos = (loc: any): string[] => {
+    const photos: string[] = [];
+    if (loc?.coverImage && typeof loc.coverImage === "string" && !isDefaultImage(loc.coverImage)) {
+      photos.push(loc.coverImage);
+    }
+    if (Array.isArray(loc?.images)) {
+      loc.images.forEach((img: any) => {
+        if (typeof img === "string" && img.trim() && !isDefaultImage(img) && !photos.includes(img.trim())) {
+          photos.push(img.trim());
+        }
+      });
+    }
+    return photos;
+  };
+
+  useEffect(() => {
+    if (!branchGalleryModal) return;
+    const handleKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setBranchGalleryModal(null);
+      else if (e.key === "ArrowLeft") {
+        setBranchGalleryModal((prev) =>
+          prev && prev.images.length > 0
+            ? { ...prev, idx: (prev.idx - 1 + prev.images.length) % prev.images.length }
+            : null
+        );
+      } else if (e.key === "ArrowRight") {
+        setBranchGalleryModal((prev) =>
+          prev && prev.images.length > 0
+            ? { ...prev, idx: (prev.idx + 1) % prev.images.length }
+            : null
+        );
+      }
+    };
+    window.addEventListener("keydown", handleKey);
+    return () => window.removeEventListener("keydown", handleKey);
+  }, [branchGalleryModal]);
 
   // Extract cover URLs
   const coverUrls: string[] = (() => {
@@ -259,18 +317,14 @@ export default function BusinessProfilePage() {
 
 
 
-  const formatPhoneDigits = (raw: string) => {
-    if (!raw) return "";
-    const clean = raw.replace(/^\+374/, "").replace(/\D/g, "").slice(0, 8);
-    return clean.match(/.{1,2}/g)?.join(" ") || "";
-  };
-
   const isBusinessUser = currentUser?.role === "business_owner" || currentUser?.accountType === "business";
   // Booking Modal State
   const [isBookingOpen, setIsBookingOpen] = useState(false);
   const [selectedService, setSelectedService] = useState<any>(null);
   const [customerName, setCustomerName] = useState(currentUser?.name || currentUser?.username || "");
-  const [customerPhone, setCustomerPhone] = useState(formatPhoneDigits(currentUser?.phone || ""));
+  const [customerPhone, setCustomerPhone] = useState(
+    currentUser?.phone ? parseInternationalPhone(currentUser.phone).e164 : ""
+  );
   const [bookingDate, setBookingDate] = useState("");
 
   useEffect(() => {
@@ -279,7 +333,7 @@ export default function BusinessProfilePage() {
       setCustomerName(displayName);
     }
     if (currentUser?.phone && !customerPhone) {
-      setCustomerPhone(formatPhoneDigits(currentUser.phone));
+      setCustomerPhone(parseInternationalPhone(currentUser.phone).e164);
     }
   }, [currentUser, customerName, customerPhone]);
   const [bookingTime, setBookingTime] = useState("");
@@ -635,9 +689,9 @@ export default function BusinessProfilePage() {
 
   // handleRateSubmit is now handled inside ReviewsSection
 
-  // Extract coordinates supporting both flat and nested database formats
-  const lat = business.coordinates?.latitude || business.latitude || 40.1872;
-  const lng = business.coordinates?.longitude || business.longitude || 44.5152;
+  // Extract coordinates supporting active branch first, then flat/nested business formats
+  const lat = activeBranch?.coordinates?.latitude || business.coordinates?.latitude || business.latitude || 40.1872;
+  const lng = activeBranch?.coordinates?.longitude || business.coordinates?.longitude || business.longitude || 44.5152;
 
   // Handle Navigator Direction Redirects
   const handleDirections = (provider: 'google' | 'yandex') => {
@@ -653,6 +707,10 @@ export default function BusinessProfilePage() {
     if (!currentUser) {
       showToast();
       return;
+    }
+    const preferredBranch = activeBranch?._id || activeBranch?.id || activeLocations[0]?._id || activeLocations[0]?.id || "";
+    if (preferredBranch) {
+      setBookingLocation(String(preferredBranch));
     }
     setSelectedService(item);
     setIsBookingOpen(true);
@@ -710,10 +768,10 @@ export default function BusinessProfilePage() {
       return;
     }
 
-    const cleanPhoneDigits = customerPhone.replace(/\D/g, "");
-    const fullCustomerPhone = cleanPhoneDigits ? `+374${cleanPhoneDigits}` : "";
+    const parsedPhone = parseInternationalPhone(customerPhone);
+    const fullCustomerPhone = parsedPhone.e164;
 
-    if (!customerName.trim() || !fullCustomerPhone || !bookingDate || !bookingTime) {
+    if (!customerName.trim() || !fullCustomerPhone || !isValidInternationalPhone(fullCustomerPhone) || !bookingDate || !bookingTime) {
       setBookingLoading(false);
       return;
     }
@@ -1002,11 +1060,11 @@ export default function BusinessProfilePage() {
       {/* Highlights Section (Story circles) */}
       {(() => {
         const defaultSmartHighlights = [
-          ...(business?.menu && business.menu.length > 0 ? [{
+          ...((business?.menu && business.menu.length > 0) || (business?.sets && business.sets.length > 0) ? [{
             id: 'highlight-menu',
             title: locale === 'hy' ? 'Մենյու' : locale === 'ru' ? 'Меню' : 'Menu',
             icon: '🍽️',
-            sectionId: 'hours-section'
+            sectionId: 'menu-section'
           }] : []),
           ...(business?.services && business.services.length > 0 ? [{
             id: 'highlight-services',
@@ -1136,23 +1194,226 @@ export default function BusinessProfilePage() {
         </section>
       )}
 
+      {/* Restaurant Menu, Combo Sets & Custom Menu Builder (50% deposit + QR/code) */}
+      <MenuAndCustomOrderSection
+        business={business}
+        isBusinessUser={isBusinessUser}
+        isClosed={isClosed}
+      />
+
       {/* Main Grid Content */}
       <div className={styles.gridContent}>
         {/* Left Column: digital catalogs */}
         <div>
 
+          {/* Branches / Locations Section */}
+          {activeLocations.length > 0 && (
+            <section id="branches-section" className="mb-8">
+              <div className="flex items-center justify-between gap-2 mb-3">
+                <h2 className="text-lg font-bold">
+                  {locale === "hy"
+                    ? `Մասնաճյուղեր (${activeLocations.length})`
+                    : locale === "ru"
+                    ? `Филиалы (${activeLocations.length})`
+                    : `Branches (${activeLocations.length})`}
+                </h2>
+                {activeBranch && (
+                  <button
+                    type="button"
+                    onClick={() => setActiveBranchId("")}
+                    className="text-xs font-medium text-[hsl(var(--muted-foreground))] hover:text-[hsl(var(--foreground))] underline underline-offset-4 cursor-pointer transition-colors"
+                  >
+                    {locale === "hy" ? "Ցուցադրել բոլորը" : locale === "ru" ? "Показать все" : "Show all"}
+                  </button>
+                )}
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                {activeLocations.map((loc: any) => {
+                  const locId = String(loc._id || loc.id || "");
+                  const isSelected = String(activeBranchId) === locId;
+                  const photos = getBranchPhotos(loc);
+                  const thumb = photos[0] || "";
+                  const branchHoursArr = Array.isArray(loc.operatingHours) && loc.operatingHours.length > 0 ? loc.operatingHours : [];
+                  const todayName = new Date().toLocaleDateString("en-US", { weekday: "long" }).toLowerCase();
+                  const todayHours = branchHoursArr.find((h: any) => (h.dayName || h.day || "").toLowerCase() === todayName);
+                  const branchRating = Number(loc.rating || 0);
+                  const branchReviews = Number(loc.reviewCount || 0);
+                  const branchTitle = loc.name || loc.city || business.name;
+
+                  return (
+                    <div
+                      key={locId}
+                      role="button"
+                      tabIndex={0}
+                      onClick={() => setActiveBranchId(isSelected ? "" : locId)}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter" || e.key === " ") {
+                          e.preventDefault();
+                          setActiveBranchId(isSelected ? "" : locId);
+                        }
+                      }}
+                      className={`rounded-xl border p-4 transition-colors bg-[hsl(var(--card))] flex flex-col justify-between gap-3 text-left cursor-pointer ${
+                        isSelected
+                          ? "border-[hsl(var(--foreground))] bg-[hsl(var(--muted))]/25"
+                          : "border-[hsl(var(--border))] hover:border-[hsl(var(--foreground))]/35"
+                      }`}
+                    >
+                      <div className="space-y-2">
+                        {thumb && (
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setBranchGalleryModal({ title: branchTitle, images: photos, idx: 0 });
+                            }}
+                            className="relative w-full h-32 rounded-lg bg-[hsl(var(--muted))] overflow-hidden group text-left block"
+                          >
+                            <img
+                              src={thumb}
+                              alt={branchTitle}
+                              className="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-300"
+                            />
+                            {photos.length > 1 && (
+                              <span className="absolute bottom-2 right-2 inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-medium bg-black/65 text-white">
+                                <Images className="h-3 w-3" />
+                                {photos.length}
+                              </span>
+                            )}
+                          </button>
+                        )}
+
+                        <div className="flex items-baseline justify-between gap-2">
+                          <h3 className="font-semibold text-[15px] text-[hsl(var(--foreground))] leading-snug">
+                            {branchTitle}
+                            {loc.isPrimary && branchTitle.toLowerCase() !== "main location" && (
+                              <span className="font-normal text-xs text-[hsl(var(--muted-foreground))] ml-1.5">
+                                · {locale === "hy" ? "Հիմնական" : locale === "ru" ? "Главный" : "Main"}
+                              </span>
+                            )}
+                          </h3>
+                          {branchReviews > 0 && (
+                            <span className="inline-flex items-center gap-1 text-xs font-medium text-[hsl(var(--foreground))] shrink-0 tabular-nums">
+                              <Star className="h-3.5 w-3.5 fill-amber-400 text-amber-400" />
+                              {branchRating.toFixed(1)}
+                              <span className="text-[hsl(var(--muted-foreground))]">({branchReviews})</span>
+                            </span>
+                          )}
+                        </div>
+
+                        <div className="space-y-1 text-[13px] text-[hsl(var(--muted-foreground))] leading-snug">
+                          {(loc.address || loc.city) && (
+                            <p>{formatAddress(loc.address, loc.city)}</p>
+                          )}
+
+                          {(loc.phone || todayHours) && (
+                            <p className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs">
+                              {loc.phone && (
+                                <a
+                                  href={`tel:${loc.phone}`}
+                                  onClick={(e) => e.stopPropagation()}
+                                  className="hover:text-[hsl(var(--foreground))] transition-colors"
+                                >
+                                  {loc.phone}
+                                </a>
+                              )}
+                              {loc.phone && todayHours && <span aria-hidden="true">·</span>}
+                              {todayHours && (
+                                todayHours.closed || todayHours.isClosed ? (
+                                  <span className="text-red-500">{t.business?.closed || "Փակ է"}</span>
+                                ) : (
+                                  <span className="tabular-nums">
+                                    {todayHours.open || todayHours.openTime}–{todayHours.close || todayHours.closeTime}
+                                  </span>
+                                )
+                              )}
+                            </p>
+                          )}
+
+                          {loc.description && (
+                            <p className="text-xs line-clamp-2 pt-0.5">{loc.description}</p>
+                          )}
+                        </div>
+                      </div>
+
+                      <div className="pt-2 border-t border-[hsl(var(--border))]/60 flex items-center justify-between gap-3 text-xs">
+                        <span
+                          className={`font-medium ${
+                            isSelected ? "text-[hsl(var(--foreground))]" : "text-[hsl(var(--muted-foreground))]"
+                          }`}
+                        >
+                          {isSelected
+                            ? locale === "hy"
+                              ? "Ընտրված է քարտեզում"
+                              : locale === "ru"
+                              ? "Выбран на карте"
+                              : "Selected on map"
+                            : locale === "hy"
+                            ? "Ցույց տալ քարտեզում"
+                            : locale === "ru"
+                            ? "Показать на карте"
+                            : "Show on map"}
+                        </span>
+
+                        <div className="flex items-center gap-3 shrink-0">
+                          {photos.length > 0 && (
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                setBranchGalleryModal({ title: branchTitle, images: photos, idx: 0 });
+                              }}
+                              className="text-[hsl(var(--muted-foreground))] hover:text-[hsl(var(--foreground))] hover:underline underline-offset-4 cursor-pointer"
+                            >
+                              {locale === "hy" ? `Նկարներ (${photos.length})` : locale === "ru" ? `Фото (${photos.length})` : `Photos (${photos.length})`}
+                            </button>
+                          )}
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setActiveBranchId(locId);
+                              document.getElementById("reviews-section")?.scrollIntoView({ behavior: "smooth" });
+                            }}
+                            className="font-medium text-[hsl(var(--muted-foreground))] hover:text-[hsl(var(--foreground))] hover:underline underline-offset-4 cursor-pointer"
+                          >
+                            {locale === "hy" ? "Կարծիքներ" : locale === "ru" ? "Отзывы" : "Reviews"}
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </section>
+          )}
+
           <div className="grid grid-cols-1 md:grid-cols-[1fr_280px] lg:grid-cols-[1fr_300px] gap-6 mb-6 items-stretch">
             {/* Operating hours */}
             <section id="hours-section" className="flex flex-col h-full">
-              <h2 className="text-lg font-bold mb-3">{t.business?.operatingHours || "Operating Hours"}</h2>
+              <div className="flex items-center justify-between gap-2 mb-3">
+                <h2 className="text-lg font-bold">{t.business?.operatingHours || "Operating Hours"}</h2>
+                {activeBranch?.operatingHours && activeBranch.operatingHours.length > 0 && (
+                  <span className="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-[hsl(var(--primary))]/10 text-[hsl(var(--primary))]">
+                    {activeBranch.name || activeBranch.city}
+                  </span>
+                )}
+              </div>
               <div className="flex flex-col gap-1 flex-1">
-                {(business.operatingHours && business.operatingHours.length > 0
-                  ? business.operatingHours.map((h: any) => ({
-                    day: h.dayName || h.day,
-                    open: h.openTime || h.open,
-                    close: h.closeTime || h.close,
-                    closed: h.isClosed ?? h.closed
-                  }))
+                {((activeBranch?.operatingHours && activeBranch.operatingHours.length > 0
+                  ? activeBranch.operatingHours
+                  : business.operatingHours && business.operatingHours.length > 0
+                  ? business.operatingHours
+                  : null)
+                  ? (activeBranch?.operatingHours && activeBranch.operatingHours.length > 0
+                      ? activeBranch.operatingHours
+                      : business.operatingHours
+                    ).map((h: any) => ({
+                      day: h.dayName || h.day,
+                      open: h.openTime || h.open,
+                      close: h.closeTime || h.close,
+                      closed: h.isClosed ?? h.closed
+                    }))
                   : DEFAULT_HOURS
                 ).map((h: any) => {
                   const isToday = h.day?.toLowerCase() === new Date().toLocaleDateString("en-US", { weekday: 'long' }).toLowerCase();
@@ -1302,8 +1563,9 @@ export default function BusinessProfilePage() {
               lat={lat}
               lng={lng}
               name={business.name}
-              address={business.address || ""}
-              locations={business.locations}
+              address={activeBranch?.address || business.address || ""}
+              locations={activeLocations}
+              focusedBranchId={activeBranch ? String(activeBranch._id || activeBranch.id) : undefined}
             />
           </div>
 
@@ -1471,35 +1733,22 @@ export default function BusinessProfilePage() {
                       </span>
                     )}
                   </label>
-                  <div className={`flex w-full border rounded-lg overflow-hidden transition-all ${bookingSubmitAttempted && !customerPhone.trim()
-                    ? "border-red-500 bg-red-500/5"
-                    : "border-[hsl(var(--border))]"
-                    } ${currentUser ? "opacity-80 cursor-not-allowed bg-[hsl(var(--muted))]/50" : "bg-transparent focus-within:border-[hsl(var(--primary))] focus-within:ring-1 focus-within:ring-[hsl(var(--primary))]"
-                    }`}>
-                    <div className="px-3 py-2 bg-[hsl(var(--muted))]/50 text-sm font-medium border-r border-[hsl(var(--border))] flex items-center justify-center text-[hsl(var(--foreground))] select-none shrink-0">
-                      +374
-                    </div>
-                    <input
-                      required
-                      type="tel"
-                      inputMode="numeric"
-                      value={customerPhone}
-                      onChange={e => {
-                        const digitsOnly = e.target.value.replace(/\D/g, "").slice(0, 8);
-                        const formatted = digitsOnly.match(/.{1,2}/g)?.join(" ") || "";
-                        setCustomerPhone(formatted);
-                      }}
-                      disabled={Boolean(currentUser)}
-                      readOnly={Boolean(currentUser)}
-                      maxLength={11}
-                      placeholder="99 12 34 56"
-                      className={`flex-1 px-3 py-2 text-sm outline-none w-full font-medium tracking-wider bg-transparent ${currentUser ? "cursor-not-allowed" : ""
-                        }`}
-                    />
-                  </div>
-                  {bookingSubmitAttempted && !customerPhone.trim() && (
-                    <p className="text-red-500 text-[10px] mt-1 font-medium">{locale === 'hy' ? "Այս դաշտը պարտադիր է" : locale === 'ru' ? "Это поле обязательно" : "This field is required"}</p>
-                  )}
+                  <InternationalPhoneInput
+                    value={customerPhone}
+                    onChange={(e164) => setCustomerPhone(e164)}
+                    disabled={Boolean(currentUser?.phone)}
+                    required
+                    compact
+                    error={
+                      bookingSubmitAttempted && (!customerPhone.trim() || !isValidInternationalPhone(customerPhone))
+                        ? locale === 'hy'
+                          ? "Մուտքագրեք վավեր միջազգային հեռախոսահամար"
+                          : locale === 'ru'
+                          ? "Введите корректный международный номер"
+                          : "Please enter a valid international phone number"
+                        : undefined
+                    }
+                  />
                 </div>
 
                 {business.locations && business.locations.length > 0 && (
@@ -1725,6 +1974,8 @@ export default function BusinessProfilePage() {
           businessSlug={slug}
           initialRating={business.ratingAvg || business.rating || 0}
           initialReviewCount={business.reviewCount || 0}
+          locations={activeLocations}
+          selectedLocationId={activeBranchId || undefined}
           onRatingUpdate={(rating, count) => {
             setLiveRating(rating);
             setLiveReviewCount(count);
@@ -1805,6 +2056,65 @@ export default function BusinessProfilePage() {
                   }}
                   className={styles.lightboxNext}
                   aria-label="Next image"
+                >
+                  <ChevronRight className="h-6 w-6" />
+                </button>
+              </>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* ── Branch Gallery Fullscreen Lightbox Modal ── */}
+      {branchGalleryModal && branchGalleryModal.images.length > 0 && (
+        <div
+          className={styles.lightboxOverlay}
+          onClick={() => setBranchGalleryModal(null)}
+        >
+          <div className={styles.galleryLightboxContent} onClick={(e) => e.stopPropagation()}>
+            <button
+              onClick={() => setBranchGalleryModal(null)}
+              className={styles.lightboxClose}
+              aria-label="Close lightbox"
+            >
+              <X className="h-6 w-6" />
+            </button>
+
+            <div className={styles.lightboxMediaWrapper}>
+              <img
+                src={branchGalleryModal.images[branchGalleryModal.idx]}
+                alt={`${branchGalleryModal.title} ${branchGalleryModal.idx + 1}`}
+                className={styles.galleryLightboxImage}
+              />
+              <div className={styles.lightboxText}>
+                <h3>{branchGalleryModal.title}</h3>
+                <p>{t.business.gallery} ({branchGalleryModal.idx + 1} / {branchGalleryModal.images.length})</p>
+              </div>
+            </div>
+
+            {branchGalleryModal.images.length > 1 && (
+              <>
+                <button
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setBranchGalleryModal((prev) =>
+                      prev ? { ...prev, idx: (prev.idx - 1 + prev.images.length) % prev.images.length } : null
+                    );
+                  }}
+                  className={styles.lightboxPrev}
+                  aria-label="Previous branch photo"
+                >
+                  <ChevronLeft className="h-6 w-6" />
+                </button>
+                <button
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setBranchGalleryModal((prev) =>
+                      prev ? { ...prev, idx: (prev.idx + 1) % prev.images.length } : null
+                    );
+                  }}
+                  className={styles.lightboxNext}
+                  aria-label="Next branch photo"
                 >
                   <ChevronRight className="h-6 w-6" />
                 </button>

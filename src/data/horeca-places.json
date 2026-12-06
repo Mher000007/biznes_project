@@ -1,0 +1,4061 @@
+[
+  {
+    "id": "ChIJs3BWE029akARWyV9LxV6SSk",
+    "types": [
+      "restaurant",
+      "food",
+      "point_of_interest",
+      "establishment"
+    ],
+    "formattedAddress": "1/1 Աբովյանի փողոց, Երևան 0010, Հայաստան",
+    "location": {
+      "latitude": 40.1792381,
+      "longitude": 44.513422500000004
+    },
+    "rating": 4.7,
+    "userRatingCount": 129,
+    "displayName": {
+      "text": "Yerevan Jan Restaurant",
+      "languageCode": "en"
+    },
+    "currentOpeningHours": {
+      "openNow": true
+    },
+    "primaryType": "restaurant",
+    "_group": "restaurant"
+  },
+  {
+    "id": "ChIJG0i7gF-9akARhiHqvcYfbkw",
+    "types": [
+      "restaurant",
+      "fine_dining_restaurant",
+      "breakfast_restaurant",
+      "mediterranean_restaurant",
+      "cafe",
+      "bar",
+      "food",
+      "point_of_interest",
+      "establishment"
+    ],
+    "formattedAddress": "5 Հյուսիսային պողոտա, Երևան, Հայաստան",
+    "location": {
+      "latitude": 40.182024999999996,
+      "longitude": 44.515436699999995
+    },
+    "rating": 4.8,
+    "userRatingCount": 291,
+    "displayName": {
+      "text": "Կորպուս Գաստրո Բար",
+      "languageCode": "hy"
+    },
+    "currentOpeningHours": {
+      "openNow": true
+    },
+    "primaryType": "restaurant",
+    "_group": "restaurant"
+  },
+  {
+    "id": "ChIJ473oXNW9akARD5nB_W0ThX8",
+    "types": [
+      "restaurant",
+      "food",
+      "point_of_interest",
+      "establishment"
+    ],
+    "formattedAddress": "41 Իսահակյան փողոց, Երևան 0060, Հայաստան",
+    "location": {
+      "latitude": 40.1884655,
+      "longitude": 44.5189635
+    },
+    "rating": 4.6,
+    "userRatingCount": 96,
+    "displayName": {
+      "text": "Լունա Երևան",
+      "languageCode": "hy"
+    },
+    "currentOpeningHours": {
+      "openNow": true
+    },
+    "primaryType": "restaurant",
+    "_group": "restaurant"
+  },
+  {
+    "id": "ChIJFZeFNJK9akARkPWTLH7gwI0",
+    "types": [
+      "restaurant",
+      "food",
+      "point_of_interest",
+      "establishment"
+    ],
+    "formattedAddress": "40 Պուշկինի փողոց, Երևան 0010, Հայաստան",
+    "location": {
+      "latitude": 40.1826419,
+      "longitude": 44.5130054
+    },
+    "rating": 4.7,
+    "userRatingCount": 1125,
+    "displayName": {
+      "text": "Collective Yerevan",
+      "languageCode": "en"
+    },
+    "currentOpeningHours": {
+      "openNow": true
+    },
+    "primaryType": "restaurant",
+    "_group": "restaurant"
+  },
+  {
+    "id": "ChIJS1gwY-O8akARrP1lURXqe_g",
+    "types": [
+      "eastern_european_restaurant",
+      "european_restaurant",
+      "restaurant",
+      "food",
+      "point_of_interest",
+      "establishment"
+    ],
+    "formattedAddress": "21 Թումանյան փողոց, Երևան 0001, Հայաստան",
+    "location": {
+      "latitude": 40.1830394,
+      "longitude": 44.516282
+    },
+    "rating": 4.5,
+    "userRatingCount": 5369,
+    "displayName": {
+      "text": "Լավաշ ռեստորան",
+      "languageCode": "hy"
+    },
+    "currentOpeningHours": {
+      "openNow": true
+    },
+    "primaryType": "eastern_european_restaurant",
+    "_group": "restaurant"
+  },
+  {
+    "id": "ChIJBWMj2o-9akARY16jKAYkKe0",
+    "types": [
+      "restaurant",
+      "food",
+      "point_of_interest",
+      "establishment"
+    ],
+    "formattedAddress": "5 Հյուսիսային պողոտա, Երևան 0001, Հայաստան",
+    "location": {
+      "latitude": 40.1823276,
+      "longitude": 44.5154127
+    },
+    "rating": 4.6,
+    "userRatingCount": 693,
+    "displayName": {
+      "text": "Սիռովարնյա",
+      "languageCode": "hy"
+    },
+    "currentOpeningHours": {
+      "openNow": true
+    },
+    "primaryType": "restaurant",
+    "_group": "restaurant"
+  },
+  {
+    "id": "ChIJAU6HWSO9akARTs64ADoeyFI",
+    "types": [
+      "restaurant",
+      "food",
+      "point_of_interest",
+      "establishment"
+    ],
+    "formattedAddress": "M, 1/1 Եկմալյան փողոց, Երևան 0002, Հայաստան",
+    "location": {
+      "latitude": 40.1846706,
+      "longitude": 44.50785260000001
+    },
+    "rating": 4.7,
+    "userRatingCount": 1022,
+    "displayName": {
+      "text": "Յասաման Երևանի ռեստորան",
+      "languageCode": "hy"
+    },
+    "currentOpeningHours": {
+      "openNow": true
+    },
+    "primaryType": "restaurant",
+    "_group": "restaurant"
+  },
+  {
+    "id": "ChIJBcsJT-C9akARCboV5xUPAgk",
+    "types": [
+      "italian_restaurant",
+      "european_restaurant",
+      "restaurant",
+      "food",
+      "point_of_interest",
+      "establishment"
+    ],
+    "formattedAddress": "25 Պուշկինի փողոց, Երևան 0002, Հայաստան",
+    "location": {
+      "latitude": 40.182266899999995,
+      "longitude": 44.512867899999996
+    },
+    "rating": 4.8,
+    "userRatingCount": 409,
+    "displayName": {
+      "text": "Կոմո",
+      "languageCode": "hy"
+    },
+    "currentOpeningHours": {
+      "openNow": true
+    },
+    "primaryType": "italian_restaurant",
+    "_group": "restaurant"
+  },
+  {
+    "id": "ChIJo1x7Gxe9akARMsKVku5BhQg",
+    "types": [
+      "eastern_european_restaurant",
+      "european_restaurant",
+      "restaurant",
+      "food",
+      "point_of_interest",
+      "establishment"
+    ],
+    "formattedAddress": "5 Փավստոս Բուզանդի փողոց, Երևան, Հայաստան",
+    "location": {
+      "latitude": 40.1791933,
+      "longitude": 44.512621200000005
+    },
+    "rating": 4.6,
+    "userRatingCount": 351,
+    "displayName": {
+      "text": "LALI - KITCHEN & BAR",
+      "languageCode": "en"
+    },
+    "currentOpeningHours": {
+      "openNow": true
+    },
+    "primaryType": "eastern_european_restaurant",
+    "_group": "restaurant"
+  },
+  {
+    "id": "ChIJ9SK6ywK9akARIHq1eSgKCw0",
+    "types": [
+      "restaurant",
+      "food",
+      "point_of_interest",
+      "establishment"
+    ],
+    "formattedAddress": "23 Թումանյան փողոց, Երևան 0002, Հայաստան",
+    "location": {
+      "latitude": 40.1840231,
+      "longitude": 44.5139821
+    },
+    "rating": 4.8,
+    "userRatingCount": 216,
+    "displayName": {
+      "text": "House of Margot",
+      "languageCode": "en"
+    },
+    "currentOpeningHours": {
+      "openNow": true
+    },
+    "primaryType": "restaurant",
+    "_group": "restaurant"
+  },
+  {
+    "id": "ChIJZeOstWS9akARcKvDEh5CqP0",
+    "types": [
+      "restaurant",
+      "brunch_restaurant",
+      "breakfast_restaurant",
+      "halal_restaurant",
+      "lebanese_restaurant",
+      "food",
+      "point_of_interest",
+      "establishment"
+    ],
+    "formattedAddress": "28/75 Եզնիկ Կողբացու փողոց, Երևան 0002, Հայաստան",
+    "location": {
+      "latitude": 40.181502599999995,
+      "longitude": 44.5110776
+    },
+    "rating": 4.6,
+    "userRatingCount": 359,
+    "displayName": {
+      "text": "Պարոն ռեստորան",
+      "languageCode": "hy"
+    },
+    "currentOpeningHours": {
+      "openNow": true
+    },
+    "primaryType": "restaurant",
+    "_group": "restaurant"
+  },
+  {
+    "id": "ChIJZ-H3Wr29akARQ8Onx2IoTQA",
+    "types": [
+      "restaurant",
+      "food",
+      "point_of_interest",
+      "establishment"
+    ],
+    "formattedAddress": "MOV, 12 Պուշկինի փողոց, Երևան, Հայաստան",
+    "location": {
+      "latitude": 40.1805501,
+      "longitude": 44.5158578
+    },
+    "rating": 4.7,
+    "userRatingCount": 252,
+    "displayName": {
+      "text": "MOV Restaurant",
+      "languageCode": "en"
+    },
+    "currentOpeningHours": {
+      "openNow": true
+    },
+    "primaryType": "restaurant",
+    "_group": "restaurant"
+  },
+  {
+    "id": "ChIJB6_KwtS9akARrrUKyCNlyUA",
+    "types": [
+      "restaurant",
+      "food",
+      "point_of_interest",
+      "establishment"
+    ],
+    "formattedAddress": "7, 1 Զաքիյան փողոց, Երևան 0010, Հայաստան",
+    "location": {
+      "latitude": 40.177805899999996,
+      "longitude": 44.5085857
+    },
+    "rating": 4.8,
+    "userRatingCount": 88,
+    "displayName": {
+      "text": "Persona Restaurant & Bar",
+      "languageCode": "ru"
+    },
+    "currentOpeningHours": {
+      "openNow": true
+    },
+    "primaryType": "restaurant",
+    "_group": "restaurant"
+  },
+  {
+    "id": "ChIJPyXRY_m8akAREOAnuQcdc0U",
+    "types": [
+      "restaurant",
+      "eastern_european_restaurant",
+      "european_restaurant",
+      "food",
+      "point_of_interest",
+      "establishment"
+    ],
+    "formattedAddress": "1 Պապ թագավորի փողոց, Երևան 0010, Հայաստան",
+    "location": {
+      "latitude": 40.1783447,
+      "longitude": 44.5110102
+    },
+    "rating": 4.6,
+    "userRatingCount": 2646,
+    "displayName": {
+      "text": "Շերեփ Ռեստորան",
+      "languageCode": "hy"
+    },
+    "currentOpeningHours": {
+      "openNow": true
+    },
+    "primaryType": "restaurant",
+    "_group": "restaurant"
+  },
+  {
+    "id": "ChIJv0IU0eO9akARdTNfg9Q88OE",
+    "types": [
+      "restaurant",
+      "food",
+      "point_of_interest",
+      "establishment"
+    ],
+    "formattedAddress": "25 Պուշկինի փողոց, Երևան 0010, Հայաստան",
+    "location": {
+      "latitude": 40.182266899999995,
+      "longitude": 44.512867899999996
+    },
+    "rating": 4.4,
+    "userRatingCount": 681,
+    "displayName": {
+      "text": "Սիրելիս",
+      "languageCode": "hy"
+    },
+    "currentOpeningHours": {
+      "openNow": true
+    },
+    "primaryType": "restaurant",
+    "_group": "restaurant"
+  },
+  {
+    "id": "ChIJE57wmJW9akARjAdWaJwYw5Y",
+    "types": [
+      "restaurant",
+      "cafe",
+      "bar",
+      "food",
+      "point_of_interest",
+      "establishment"
+    ],
+    "formattedAddress": "5, 1 Հյուսիսային պողոտա, Երևան 0001, Հայաստան",
+    "location": {
+      "latitude": 40.1811183,
+      "longitude": 44.5152601
+    },
+    "rating": 4.8,
+    "userRatingCount": 831,
+    "displayName": {
+      "text": "L'ÉTÉ Cafe & Veranda",
+      "languageCode": "hy"
+    },
+    "currentOpeningHours": {
+      "openNow": true
+    },
+    "primaryType": "restaurant",
+    "_group": "restaurant"
+  },
+  {
+    "id": "ChIJoTKy_fu8akARn1RPH3RYlLI",
+    "types": [
+      "eastern_european_restaurant",
+      "european_restaurant",
+      "restaurant",
+      "food",
+      "point_of_interest",
+      "establishment"
+    ],
+    "formattedAddress": "5 Pap Tagavor, Երևան 0010, Հայաստան",
+    "location": {
+      "latitude": 40.1790472,
+      "longitude": 44.5100731
+    },
+    "rating": 4.5,
+    "userRatingCount": 3789,
+    "displayName": {
+      "text": "Tavern Yerevan (Amiryan) Պանդոկ Երևան (Ամիրյան)",
+      "languageCode": "hy"
+    },
+    "currentOpeningHours": {
+      "openNow": true
+    },
+    "primaryType": "eastern_european_restaurant",
+    "_group": "restaurant"
+  },
+  {
+    "id": "ChIJxbeX39-8akARY_JdiPy2TZo",
+    "types": [
+      "eastern_european_restaurant",
+      "european_restaurant",
+      "restaurant",
+      "food",
+      "point_of_interest",
+      "establishment"
+    ],
+    "formattedAddress": "91 Տերյան փողոց, Երևան 0009, Հայաստան",
+    "location": {
+      "latitude": 40.1888819,
+      "longitude": 44.5213219
+    },
+    "rating": 4.7,
+    "userRatingCount": 1901,
+    "displayName": {
+      "text": "Պանդոկ Երևան",
+      "languageCode": "hy"
+    },
+    "currentOpeningHours": {
+      "openNow": true
+    },
+    "primaryType": "eastern_european_restaurant",
+    "_group": "restaurant"
+  },
+  {
+    "id": "ChIJ4d33Wvi9akARgFdtgN0TfLc",
+    "types": [
+      "american_restaurant",
+      "restaurant",
+      "food",
+      "point_of_interest",
+      "establishment"
+    ],
+    "formattedAddress": "улица Павстоса Бюзанда, 5 Փավստոս Բուզանդի փողոց, Երևան 0002, Հայաստան",
+    "location": {
+      "latitude": 40.1791215,
+      "longitude": 44.512738899999995
+    },
+    "rating": 4.7,
+    "userRatingCount": 746,
+    "displayName": {
+      "text": "Frank by Basta",
+      "languageCode": "en"
+    },
+    "currentOpeningHours": {
+      "openNow": true
+    },
+    "primaryType": "american_restaurant",
+    "_group": "restaurant"
+  },
+  {
+    "id": "ChIJaz28pPO9akARwFk_T4k5jkk",
+    "types": [
+      "bar_and_grill",
+      "eastern_european_restaurant",
+      "european_restaurant",
+      "bar",
+      "restaurant",
+      "food",
+      "point_of_interest",
+      "establishment"
+    ],
+    "formattedAddress": "32 Թումանյան փողոց, Երևան 0001, Հայաստան",
+    "location": {
+      "latitude": 40.1833811,
+      "longitude": 44.516397399999995
+    },
+    "rating": 4.5,
+    "userRatingCount": 642,
+    "displayName": {
+      "text": "Գրիլյան",
+      "languageCode": "hy"
+    },
+    "currentOpeningHours": {
+      "openNow": true
+    },
+    "primaryType": "bar_and_grill",
+    "_group": "restaurant"
+  },
+  {
+    "id": "ChIJz6H_VGS9akARn1NBdf128qQ",
+    "types": [
+      "coffee_shop",
+      "cafe",
+      "food_store",
+      "food",
+      "store",
+      "point_of_interest",
+      "establishment"
+    ],
+    "formattedAddress": "13 Թումանյան փողոց, Երևան, Հայաստան",
+    "location": {
+      "latitude": 40.1807479,
+      "longitude": 44.5192225
+    },
+    "rating": 4.6,
+    "userRatingCount": 284,
+    "displayName": {
+      "text": "Surf Coffee® x Tumanyan",
+      "languageCode": "ru"
+    },
+    "currentOpeningHours": {
+      "openNow": true
+    },
+    "primaryType": "coffee_shop",
+    "_group": "cafe"
+  },
+  {
+    "id": "ChIJkxh0dwC9akARteyvG8CjZb0",
+    "types": [
+      "coffee_shop",
+      "coffee_stand",
+      "cafe",
+      "food_store",
+      "food",
+      "store",
+      "point_of_interest",
+      "establishment"
+    ],
+    "formattedAddress": "1 Մարտիրոս Սարյան փողոց, Երևան 0043, Հայաստան",
+    "location": {
+      "latitude": 40.187191,
+      "longitude": 44.509788
+    },
+    "rating": 4.6,
+    "userRatingCount": 57,
+    "displayName": {
+      "text": "Surf Coffee x 404",
+      "languageCode": "ru"
+    },
+    "currentOpeningHours": {
+      "openNow": true
+    },
+    "primaryType": "coffee_shop",
+    "_group": "cafe"
+  },
+  {
+    "id": "ChIJc3Gtb3W9akARN10VN3fnUoY",
+    "types": [
+      "coffee_shop",
+      "cafe",
+      "food_store",
+      "food",
+      "store",
+      "point_of_interest",
+      "establishment"
+    ],
+    "formattedAddress": "Իսահակյան փողոց, Երևան, Հայաստան",
+    "location": {
+      "latitude": 40.1893017,
+      "longitude": 44.5147532
+    },
+    "rating": 4.7,
+    "userRatingCount": 90,
+    "displayName": {
+      "text": "Surf Coffee x Cascade",
+      "languageCode": "ru"
+    },
+    "currentOpeningHours": {
+      "openNow": true
+    },
+    "primaryType": "coffee_shop",
+    "_group": "cafe"
+  },
+  {
+    "id": "ChIJBUNy4rO9akARXpYPrOhJfaM",
+    "types": [
+      "coffee_shop",
+      "breakfast_restaurant",
+      "coworking_space",
+      "cafe",
+      "bakery",
+      "wine_bar",
+      "food_store",
+      "event_venue",
+      "bar",
+      "manufacturer",
+      "restaurant",
+      "food",
+      "store",
+      "point_of_interest",
+      "service",
+      "establishment"
+    ],
+    "formattedAddress": "1 Մարտիրոս Սարյան փողոց, Երևան, Հայաստան",
+    "location": {
+      "latitude": 40.1872253,
+      "longitude": 44.5099391
+    },
+    "rating": 4.2,
+    "userRatingCount": 234,
+    "displayName": {
+      "text": "Ground Zero Specialty Coffee",
+      "languageCode": "en"
+    },
+    "currentOpeningHours": {
+      "openNow": true
+    },
+    "primaryType": "coffee_shop",
+    "_group": "cafe"
+  },
+  {
+    "id": "ChIJH6LpSZ-9akAR_Cwb4iDSS1s",
+    "types": [
+      "coffee_shop",
+      "cafe",
+      "book_store",
+      "food_store",
+      "food",
+      "store",
+      "point_of_interest",
+      "establishment"
+    ],
+    "formattedAddress": "17 Ազատության պողոտա, Երևան 0014, Հայաստան",
+    "location": {
+      "latitude": 40.206479699999996,
+      "longitude": 44.5263916
+    },
+    "rating": 4.8,
+    "userRatingCount": 267,
+    "displayName": {
+      "text": "Ալտար սրճարան-գրախանութ",
+      "languageCode": "hy"
+    },
+    "currentOpeningHours": {
+      "openNow": true
+    },
+    "primaryType": "coffee_shop",
+    "_group": "cafe"
+  },
+  {
+    "id": "ChIJF631nXO9akARZcZGejr_aHs",
+    "types": [
+      "coffee_shop",
+      "cafe",
+      "food_store",
+      "food",
+      "store",
+      "point_of_interest",
+      "establishment"
+    ],
+    "formattedAddress": "5 Զաքիյան փողոց, Երևան 0001, Հայաստան",
+    "location": {
+      "latitude": 40.1779047,
+      "longitude": 44.509050099999996
+    },
+    "rating": 4.5,
+    "userRatingCount": 40,
+    "displayName": {
+      "text": "Ground Zero Specialty Coffee",
+      "languageCode": "en"
+    },
+    "currentOpeningHours": {
+      "openNow": true
+    },
+    "primaryType": "coffee_shop",
+    "_group": "cafe"
+  },
+  {
+    "id": "ChIJt1oLtvu8akARzRS0hvj5jr0",
+    "types": [
+      "cafe",
+      "food",
+      "point_of_interest",
+      "establishment"
+    ],
+    "formattedAddress": "2 Աբովյանի փողոց, Երևան 0010, Հայաստան",
+    "location": {
+      "latitude": 40.1792678,
+      "longitude": 44.5138684
+    },
+    "rating": 3.6,
+    "userRatingCount": 319,
+    "displayName": {
+      "text": "Ջազզվե Սրճարան",
+      "languageCode": "hy"
+    },
+    "currentOpeningHours": {
+      "openNow": true
+    },
+    "primaryType": "cafe",
+    "_group": "cafe"
+  },
+  {
+    "id": "ChIJD_G2fRK9akARiv9hZd12oR4",
+    "types": [
+      "coffee_shop",
+      "cafe",
+      "meal_takeaway",
+      "food_store",
+      "restaurant",
+      "food",
+      "store",
+      "point_of_interest",
+      "establishment"
+    ],
+    "formattedAddress": "8, 5 Հյուսիսային պողոտա, Երևան 0001, Հայաստան",
+    "location": {
+      "latitude": 40.182305899999996,
+      "longitude": 44.514347199999996
+    },
+    "rating": 5,
+    "userRatingCount": 18,
+    "displayName": {
+      "text": "Coffee Craft",
+      "languageCode": "en"
+    },
+    "currentOpeningHours": {
+      "openNow": true
+    },
+    "primaryType": "coffee_shop",
+    "_group": "cafe"
+  },
+  {
+    "id": "ChIJPVv9hxi9akARUx3vP-r0D_s",
+    "types": [
+      "coffee_shop",
+      "cafe",
+      "food_store",
+      "food",
+      "store",
+      "point_of_interest",
+      "establishment"
+    ],
+    "formattedAddress": "15 Մարտիրոս Սարյան փողոց, Երևան, Հայաստան",
+    "location": {
+      "latitude": 40.1861538,
+      "longitude": 44.5081834
+    },
+    "rating": 4.4,
+    "userRatingCount": 297,
+    "displayName": {
+      "text": "ՍԵԹ",
+      "languageCode": "hy"
+    },
+    "currentOpeningHours": {
+      "openNow": true
+    },
+    "primaryType": "coffee_shop",
+    "_group": "cafe"
+  },
+  {
+    "id": "ChIJ2fty5Pu8akARqMgtC2a2bcI",
+    "types": [
+      "coffee_shop",
+      "cafe",
+      "food_store",
+      "food",
+      "store",
+      "point_of_interest",
+      "establishment"
+    ],
+    "formattedAddress": "5, 4 Պապ թագավորի փողոց, Երևան 0010, Հայաստան",
+    "location": {
+      "latitude": 40.1789832,
+      "longitude": 44.5107839
+    },
+    "rating": 4.5,
+    "userRatingCount": 1107,
+    "displayName": {
+      "text": "Coffeeshop Company Yerevan",
+      "languageCode": "en"
+    },
+    "currentOpeningHours": {
+      "openNow": true
+    },
+    "primaryType": "coffee_shop",
+    "_group": "cafe"
+  },
+  {
+    "id": "ChIJE7jdgvm9akARPAZeyvaZfQA",
+    "types": [
+      "coffee_shop",
+      "cafe",
+      "food_store",
+      "food",
+      "store",
+      "point_of_interest",
+      "establishment"
+    ],
+    "formattedAddress": "15, 73 Մեսրոպ Մաշտոց պողոտա, Երևան, Հայաստան",
+    "location": {
+      "latitude": 40.1822879,
+      "longitude": 44.5081462
+    },
+    "rating": 4.7,
+    "userRatingCount": 725,
+    "displayName": {
+      "text": "Սորիզո",
+      "languageCode": "hy"
+    },
+    "currentOpeningHours": {
+      "openNow": true
+    },
+    "primaryType": "coffee_shop",
+    "_group": "cafe"
+  },
+  {
+    "id": "ChIJlegyiNq9akARMY8Bp8Gy02k",
+    "types": [
+      "coffee_shop",
+      "cafe",
+      "food_store",
+      "food",
+      "store",
+      "point_of_interest",
+      "establishment"
+    ],
+    "formattedAddress": "12/1 Հյուսիսային պողոտա, Երևան, Հայաստան",
+    "location": {
+      "latitude": 40.180939599999995,
+      "longitude": 44.513905799999996
+    },
+    "rating": 3.7,
+    "userRatingCount": 25,
+    "displayName": {
+      "text": "Coffee House Northern Ave 12/1",
+      "languageCode": "en"
+    },
+    "currentOpeningHours": {
+      "openNow": true
+    },
+    "primaryType": "coffee_shop",
+    "_group": "cafe"
+  },
+  {
+    "id": "ChIJAXyilk69akARwPz4awUZtOs",
+    "types": [
+      "coffee_shop",
+      "cafe",
+      "food_store",
+      "food",
+      "store",
+      "point_of_interest",
+      "establishment"
+    ],
+    "formattedAddress": "3 Գրիգոր Լուսավորիչի փողոց, Երևան 0015, Հայաստան",
+    "location": {
+      "latitude": 40.172160399999996,
+      "longitude": 44.5072526
+    },
+    "rating": 4.9,
+    "userRatingCount": 399,
+    "displayName": {
+      "text": "Il Gusto del Caffe",
+      "languageCode": "en"
+    },
+    "currentOpeningHours": {
+      "openNow": true
+    },
+    "primaryType": "coffee_shop",
+    "_group": "cafe"
+  },
+  {
+    "id": "ChIJUf74y-e9akARYFMdMLtOQUc",
+    "types": [
+      "coffee_shop",
+      "cafe",
+      "food_store",
+      "food",
+      "store",
+      "point_of_interest",
+      "establishment"
+    ],
+    "formattedAddress": "58 հանրապետության, Երևան, Հայաստան",
+    "location": {
+      "latitude": 40.1771068,
+      "longitude": 44.5171803
+    },
+    "rating": 4.8,
+    "userRatingCount": 46,
+    "displayName": {
+      "text": "Mah-chah",
+      "languageCode": "hy"
+    },
+    "currentOpeningHours": {
+      "openNow": true
+    },
+    "primaryType": "coffee_shop",
+    "_group": "cafe"
+  },
+  {
+    "id": "ChIJ0w85TAy9akARYoBAUbIrhJo",
+    "types": [
+      "coffee_shop",
+      "cafe",
+      "food_store",
+      "food",
+      "store",
+      "point_of_interest",
+      "establishment"
+    ],
+    "formattedAddress": "3A Տերյան փողոց, Երևան 0010, Հայաստան",
+    "location": {
+      "latitude": 40.181810899999995,
+      "longitude": 44.5122791
+    },
+    "rating": 4.7,
+    "userRatingCount": 569,
+    "displayName": {
+      "text": "Լումըն Քաֆի",
+      "languageCode": "hy"
+    },
+    "currentOpeningHours": {
+      "openNow": true
+    },
+    "primaryType": "coffee_shop",
+    "_group": "cafe"
+  },
+  {
+    "id": "ChIJKxIRX-O8akAR2X73KXCxDb8",
+    "types": [
+      "cafe",
+      "food",
+      "point_of_interest",
+      "establishment"
+    ],
+    "formattedAddress": "2 Հին Երևանցու փողոց, Երևան 0001, Հայաստան",
+    "location": {
+      "latitude": 40.182456599999995,
+      "longitude": 44.5156776
+    },
+    "rating": 4.7,
+    "userRatingCount": 673,
+    "displayName": {
+      "text": "Քոֆիշոփ Քոմփանի",
+      "languageCode": "hy"
+    },
+    "currentOpeningHours": {
+      "openNow": true
+    },
+    "primaryType": "cafe",
+    "_group": "cafe"
+  },
+  {
+    "id": "ChIJeXBLMC29akAR86pzsz3L-_o",
+    "types": [
+      "coffee_shop",
+      "cafe",
+      "food_store",
+      "food",
+      "store",
+      "point_of_interest",
+      "establishment"
+    ],
+    "formattedAddress": "20, 1 Մարտիրոս Սարյան փողոց, Երևան 0002, Հայաստան",
+    "location": {
+      "latitude": 40.185129499999995,
+      "longitude": 44.5058382
+    },
+    "rating": 4.7,
+    "userRatingCount": 173,
+    "displayName": {
+      "text": "Ոչ Լույս Ոչ Մութ",
+      "languageCode": "hy"
+    },
+    "currentOpeningHours": {
+      "openNow": true
+    },
+    "primaryType": "coffee_shop",
+    "_group": "cafe"
+  },
+  {
+    "id": "ChIJlfhR0ke9akARSYAiJ_iE_Ic",
+    "types": [
+      "ice_cream_shop",
+      "dessert_shop",
+      "confectionery",
+      "food_store",
+      "food",
+      "store",
+      "point_of_interest",
+      "establishment"
+    ],
+    "formattedAddress": "Isahakyan 10, 28 Աբովյանի փողոց, Երևան 0009, Հայաստան",
+    "location": {
+      "latitude": 40.1886713,
+      "longitude": 44.5158589
+    },
+    "rating": 5,
+    "userRatingCount": 153,
+    "displayName": {
+      "text": "Sorriso Cafe Metronome",
+      "languageCode": "ru"
+    },
+    "currentOpeningHours": {
+      "openNow": true
+    },
+    "primaryType": "ice_cream_shop",
+    "_group": "cafe"
+  },
+  {
+    "id": "ChIJCTQiSMO9akARUJyyPwrNuak",
+    "types": [
+      "cafeteria",
+      "point_of_interest",
+      "establishment"
+    ],
+    "formattedAddress": "7 10/1 Улица Карена Демирчяна, Երևան 0001, Հայաստան",
+    "location": {
+      "latitude": 40.1795159,
+      "longitude": 44.5122559
+    },
+    "rating": 4.9,
+    "userRatingCount": 18,
+    "displayName": {
+      "text": "Քոֆիռում",
+      "languageCode": "hy"
+    },
+    "currentOpeningHours": {
+      "openNow": true
+    },
+    "primaryType": "cafeteria",
+    "_group": "cafe"
+  },
+  {
+    "id": "ChIJP-soeOC9akARyLVaP7pMuQ8",
+    "types": [
+      "cafe",
+      "food",
+      "point_of_interest",
+      "establishment"
+    ],
+    "formattedAddress": "50, 2 Եզնիկ Կողբացու փողոց, Երևան 0010, Հայաստան",
+    "location": {
+      "latitude": 40.183955499999996,
+      "longitude": 44.5138702
+    },
+    "rating": 4.2,
+    "userRatingCount": 366,
+    "displayName": {
+      "text": "•FEIN by Coffee House",
+      "languageCode": "en"
+    },
+    "currentOpeningHours": {
+      "openNow": true
+    },
+    "primaryType": "cafe",
+    "_group": "cafe"
+  },
+  {
+    "id": "ChIJVf-02Rq9akARLnpU2-JRgiE",
+    "types": [
+      "fast_food_restaurant",
+      "restaurant",
+      "food",
+      "point_of_interest",
+      "establishment"
+    ],
+    "formattedAddress": "11 Մովսես Խորենացի փողոց, Երևան, Հայաստան",
+    "location": {
+      "latitude": 40.177708100000004,
+      "longitude": 44.507689899999995
+    },
+    "rating": 4.6,
+    "userRatingCount": 77,
+    "displayName": {
+      "text": "FRYBURGER",
+      "languageCode": "en"
+    },
+    "currentOpeningHours": {
+      "openNow": true
+    },
+    "primaryType": "fast_food_restaurant",
+    "_group": "fast_food"
+  },
+  {
+    "id": "ChIJ3QF8BV68akAREUiv3SrdSQQ",
+    "types": [
+      "fast_food_restaurant",
+      "pizza_delivery",
+      "cafe",
+      "pizza_restaurant",
+      "meal_takeaway",
+      "meal_delivery",
+      "food_delivery",
+      "restaurant",
+      "food",
+      "point_of_interest",
+      "establishment"
+    ],
+    "formattedAddress": "26, 24 Մովսես Խորենացի փողոց, Երևան 0010, Հայաստան",
+    "location": {
+      "latitude": 40.17283,
+      "longitude": 44.511092
+    },
+    "rating": 3.5,
+    "userRatingCount": 61,
+    "displayName": {
+      "text": "Պարկինգ",
+      "languageCode": "hy"
+    },
+    "currentOpeningHours": {
+      "openNow": true
+    },
+    "primaryType": "fast_food_restaurant",
+    "_group": "fast_food"
+  },
+  {
+    "id": "ChIJUXRufDCXakARBT6B3U4Jmc0",
+    "types": [
+      "fast_food_restaurant",
+      "restaurant",
+      "food",
+      "point_of_interest",
+      "establishment"
+    ],
+    "formattedAddress": "18 Աշտարակի խճուղի, Քասախ, Հայաստան",
+    "location": {
+      "latitude": 40.2272368,
+      "longitude": 44.4487561
+    },
+    "rating": 4.6,
+    "userRatingCount": 21,
+    "displayName": {
+      "text": "Food Stop",
+      "languageCode": "en"
+    },
+    "currentOpeningHours": {
+      "openNow": true
+    },
+    "primaryType": "fast_food_restaurant",
+    "_group": "fast_food"
+  },
+  {
+    "id": "ChIJzRIye3G9akARR3FH5C4alZI",
+    "types": [
+      "fast_food_restaurant",
+      "restaurant",
+      "food",
+      "point_of_interest",
+      "establishment"
+    ],
+    "formattedAddress": "4, 5 Պապ թագավորի փողոց, Երևան, Հայաստան",
+    "location": {
+      "latitude": 40.1790119,
+      "longitude": 44.51077610000001
+    },
+    "rating": 4,
+    "userRatingCount": 514,
+    "displayName": {
+      "text": "Mr. Gyros",
+      "languageCode": "en"
+    },
+    "currentOpeningHours": {
+      "openNow": true
+    },
+    "primaryType": "fast_food_restaurant",
+    "_group": "fast_food"
+  },
+  {
+    "id": "ChIJ5Voa0oW9akARNlCsGMfpaC4",
+    "types": [
+      "fast_food_restaurant",
+      "kebab_shop",
+      "restaurant",
+      "food",
+      "point_of_interest",
+      "establishment"
+    ],
+    "formattedAddress": "40 Պուշկինի փողոց, Երևան, Հայաստան",
+    "location": {
+      "latitude": 40.182719,
+      "longitude": 44.5127834
+    },
+    "rating": 4.3,
+    "userRatingCount": 522,
+    "displayName": {
+      "text": "Bar B.Q.",
+      "languageCode": "en"
+    },
+    "currentOpeningHours": {
+      "openNow": true
+    },
+    "primaryType": "fast_food_restaurant",
+    "_group": "fast_food"
+  },
+  {
+    "id": "ChIJ9Uzgbfe8akAR6AsDg9OPXuA",
+    "types": [
+      "hamburger_restaurant",
+      "american_restaurant",
+      "restaurant",
+      "food",
+      "point_of_interest",
+      "establishment"
+    ],
+    "formattedAddress": "6, 3 Տիգրան Մեծի պողոտա, Երևան, Հայաստան",
+    "location": {
+      "latitude": 40.175322,
+      "longitude": 44.5140823
+    },
+    "rating": 4,
+    "userRatingCount": 89,
+    "displayName": {
+      "text": "Roses Fastfood & Cafe",
+      "languageCode": "en"
+    },
+    "currentOpeningHours": {
+      "openNow": true
+    },
+    "primaryType": "hamburger_restaurant",
+    "_group": "fast_food"
+  },
+  {
+    "id": "ChIJtyDkVui9akARmdpIO3q9fVE",
+    "types": [
+      "fast_food_restaurant",
+      "gyro_restaurant",
+      "greek_restaurant",
+      "mediterranean_restaurant",
+      "meal_takeaway",
+      "cafeteria",
+      "european_restaurant",
+      "restaurant",
+      "food",
+      "point_of_interest",
+      "establishment"
+    ],
+    "formattedAddress": "2а Կիևյան փողոց, Երևան, Հայաստան",
+    "location": {
+      "latitude": 40.1923289,
+      "longitude": 44.484415399999996
+    },
+    "rating": 3.9,
+    "userRatingCount": 51,
+    "displayName": {
+      "text": "Փարքինգ",
+      "languageCode": "hy"
+    },
+    "currentOpeningHours": {
+      "openNow": true
+    },
+    "primaryType": "fast_food_restaurant",
+    "_group": "fast_food"
+  },
+  {
+    "id": "ChIJSbEifOO8akARxjfkwHZLsVM",
+    "types": [
+      "fast_food_restaurant",
+      "restaurant",
+      "food",
+      "point_of_interest",
+      "establishment"
+    ],
+    "formattedAddress": "32, 36 Թումանյան փողոց, Երևան 0001, Հայաստան",
+    "location": {
+      "latitude": 40.1831409,
+      "longitude": 44.516696499999995
+    },
+    "rating": 3.7,
+    "userRatingCount": 839,
+    "displayName": {
+      "text": "Թումանյան Շաուրմա",
+      "languageCode": "hy"
+    },
+    "currentOpeningHours": {
+      "openNow": true
+    },
+    "primaryType": "fast_food_restaurant",
+    "_group": "fast_food"
+  },
+  {
+    "id": "ChIJ9axj3l68akARbSAJ5383IE8",
+    "types": [
+      "restaurant",
+      "food",
+      "point_of_interest",
+      "establishment"
+    ],
+    "formattedAddress": "20 Տիգրան Մեծի պողոտա, Երևան 0018, Հայաստան",
+    "location": {
+      "latitude": 40.172749499999995,
+      "longitude": 44.5140528
+    },
+    "rating": 4.2,
+    "userRatingCount": 567,
+    "displayName": {
+      "text": "Քուին Բուրգեր",
+      "languageCode": "hy"
+    },
+    "currentOpeningHours": {
+      "openNow": true
+    },
+    "primaryType": "restaurant",
+    "_group": "fast_food"
+  },
+  {
+    "id": "ChIJsVP4Pfu8akARRHkflcqjVTg",
+    "types": [
+      "restaurant",
+      "food",
+      "point_of_interest",
+      "establishment"
+    ],
+    "formattedAddress": "2/5 Աբովյանի փողոց, Երևան 0010, Հայաստան",
+    "location": {
+      "latitude": 40.180130399999996,
+      "longitude": 44.514870599999995
+    },
+    "rating": 4.6,
+    "userRatingCount": 1008,
+    "displayName": {
+      "text": "Բլեք Անգուս",
+      "languageCode": "hy"
+    },
+    "currentOpeningHours": {
+      "openNow": true
+    },
+    "primaryType": "restaurant",
+    "_group": "fast_food"
+  },
+  {
+    "id": "ChIJjdOy9R29akAR3WDpiSnel6Q",
+    "types": [
+      "restaurant",
+      "food",
+      "point_of_interest",
+      "establishment"
+    ],
+    "formattedAddress": "31 Մոսկովյան փողոց, Երևան, Հայաստան",
+    "location": {
+      "latitude": 40.1866264,
+      "longitude": 44.5134392
+    },
+    "rating": 4.1,
+    "userRatingCount": 697,
+    "displayName": {
+      "text": "Արտաշի Մոտ",
+      "languageCode": "hy"
+    },
+    "currentOpeningHours": {
+      "openNow": true
+    },
+    "primaryType": "restaurant",
+    "_group": "fast_food"
+  },
+  {
+    "id": "ChIJwQyJx9W9akARsoaByxs4weA",
+    "types": [
+      "fast_food_restaurant",
+      "restaurant",
+      "food",
+      "point_of_interest",
+      "establishment"
+    ],
+    "formattedAddress": "6HP6+394, Երևան, Հայաստան",
+    "location": {
+      "latitude": 40.2351308,
+      "longitude": 44.5609548
+    },
+    "rating": 4.4,
+    "userRatingCount": 165,
+    "displayName": {
+      "text": "Համով Տնակ",
+      "languageCode": "hy"
+    },
+    "currentOpeningHours": {
+      "openNow": true
+    },
+    "primaryType": "fast_food_restaurant",
+    "_group": "fast_food"
+  },
+  {
+    "id": "ChIJpWl69_q8akARycvjFnXC7FM",
+    "types": [
+      "mediterranean_restaurant",
+      "fast_food_restaurant",
+      "halal_restaurant",
+      "bakery",
+      "market",
+      "food_store",
+      "restaurant",
+      "food",
+      "store",
+      "point_of_interest",
+      "establishment"
+    ],
+    "formattedAddress": "9, 9 Թումանյան փողոց, Երևան, Հայաստան",
+    "location": {
+      "latitude": 40.1798931,
+      "longitude": 44.519618
+    },
+    "rating": 4.9,
+    "userRatingCount": 926,
+    "displayName": {
+      "text": "Լահմաջո Կայծ",
+      "languageCode": "hy"
+    },
+    "currentOpeningHours": {
+      "openNow": true
+    },
+    "primaryType": "mediterranean_restaurant",
+    "_group": "fast_food"
+  },
+  {
+    "id": "ChIJgX2pTPy8akAR13Hp_QBfXqY",
+    "types": [
+      "restaurant",
+      "bistro",
+      "pizza_delivery",
+      "cafe",
+      "pizza_restaurant",
+      "meal_delivery",
+      "food_delivery",
+      "food",
+      "point_of_interest",
+      "establishment"
+    ],
+    "formattedAddress": "M, 20 Մեսրոպ Մաշտոց պողոտա, Երևան 0002, Հայաստան",
+    "location": {
+      "latitude": 40.1812394,
+      "longitude": 44.508348399999996
+    },
+    "rating": 3.9,
+    "userRatingCount": 343,
+    "displayName": {
+      "text": "Կարաս",
+      "languageCode": "hy"
+    },
+    "currentOpeningHours": {
+      "openNow": true
+    },
+    "primaryType": "restaurant",
+    "_group": "fast_food"
+  },
+  {
+    "id": "ChIJ9YbteuO8akARvC6aTYOlWEc",
+    "types": [
+      "restaurant",
+      "food",
+      "point_of_interest",
+      "establishment"
+    ],
+    "formattedAddress": "21, 1 Թումանյան փողոց, Երևան 0001, Հայաստան",
+    "location": {
+      "latitude": 40.183152199999995,
+      "longitude": 44.516017399999996
+    },
+    "rating": 4.5,
+    "userRatingCount": 448,
+    "displayName": {
+      "text": "Մեր թաղը",
+      "languageCode": "hy"
+    },
+    "currentOpeningHours": {
+      "openNow": true
+    },
+    "primaryType": "restaurant",
+    "_group": "fast_food"
+  },
+  {
+    "id": "ChIJP88Heve8akARG5sTNivuNLc",
+    "types": [
+      "restaurant",
+      "food",
+      "point_of_interest",
+      "establishment"
+    ],
+    "formattedAddress": "Hanrapetutyan 24, Մհեր Մկտրչյանի փողոց, Երևան, Հայաստան",
+    "location": {
+      "latitude": 40.1752706,
+      "longitude": 44.5131978
+    },
+    "rating": 4.4,
+    "userRatingCount": 296,
+    "displayName": {
+      "text": "Զաթար պիցցա",
+      "languageCode": "hy"
+    },
+    "currentOpeningHours": {
+      "openNow": true
+    },
+    "primaryType": "restaurant",
+    "_group": "fast_food"
+  },
+  {
+    "id": "ChIJj62irsa9akARzenjeh-Beoo",
+    "types": [
+      "sandwich_shop",
+      "food_store",
+      "restaurant",
+      "food",
+      "store",
+      "point_of_interest",
+      "establishment"
+    ],
+    "formattedAddress": "6 Պարոնյան փողոց, Երևան, Հայաստան",
+    "location": {
+      "latitude": 40.178596000000006,
+      "longitude": 44.502610999999995
+    },
+    "rating": 4.9,
+    "userRatingCount": 126,
+    "displayName": {
+      "text": "“Ambar Gastroshop” Jamon & Sándwich",
+      "languageCode": "ru"
+    },
+    "currentOpeningHours": {
+      "openNow": true
+    },
+    "primaryType": "food_store",
+    "_group": "fast_food"
+  },
+  {
+    "id": "ChIJy-ErYKu9akAREjp5vgzKu8I",
+    "types": [
+      "fast_food_restaurant",
+      "restaurant",
+      "food",
+      "point_of_interest",
+      "establishment"
+    ],
+    "formattedAddress": "5HQ8+547, Երևան, Հայաստան",
+    "location": {
+      "latitude": 40.1879601,
+      "longitude": 44.5652853
+    },
+    "rating": 3.6,
+    "userRatingCount": 13,
+    "displayName": {
+      "text": "Parking Food",
+      "languageCode": "en"
+    },
+    "primaryType": "fast_food_restaurant",
+    "_group": "fast_food"
+  },
+  {
+    "id": "ChIJG35SNwC9akARDprKAgugCpg",
+    "types": [
+      "bar",
+      "seafood_restaurant",
+      "restaurant",
+      "food",
+      "point_of_interest",
+      "establishment"
+    ],
+    "formattedAddress": "44 Պուշկինի փողոց, Երևան, Հայաստան",
+    "location": {
+      "latitude": 40.183200899999996,
+      "longitude": 44.512347
+    },
+    "rating": 4.1,
+    "userRatingCount": 76,
+    "displayName": {
+      "text": "Bek Beer",
+      "languageCode": "en"
+    },
+    "currentOpeningHours": {
+      "openNow": true
+    },
+    "primaryType": "bar",
+    "_group": "fast_food"
+  },
+  {
+    "id": "ChIJU8AG3Ha9akARbEyJ9tDUJIA",
+    "types": [
+      "restaurant",
+      "food",
+      "point_of_interest",
+      "establishment"
+    ],
+    "formattedAddress": "47 Նալբանդյան փողոց, Երևան 0025, Հայաստան",
+    "location": {
+      "latitude": 40.1851628,
+      "longitude": 44.5252895
+    },
+    "rating": 3.9,
+    "userRatingCount": 17,
+    "displayName": {
+      "text": "Nalbandyan House",
+      "languageCode": "ru"
+    },
+    "currentOpeningHours": {
+      "openNow": true
+    },
+    "primaryType": "restaurant",
+    "_group": "fast_food"
+  },
+  {
+    "id": "ChIJwx6ZeQC9akARPT2F5LWX2MI",
+    "types": [
+      "restaurant",
+      "point_of_interest",
+      "food",
+      "establishment"
+    ],
+    "formattedAddress": "23 Տերյան փողոց, Երևան, Հայաստան",
+    "location": {
+      "latitude": 40.182759399999995,
+      "longitude": 44.5142986
+    },
+    "rating": 4.5,
+    "userRatingCount": 225,
+    "displayName": {
+      "text": "BOHO by Status",
+      "languageCode": "en"
+    },
+    "currentOpeningHours": {
+      "openNow": true
+    },
+    "primaryType": "restaurant",
+    "_group": "banquet"
+  },
+  {
+    "id": "ChIJwySCVqiiakARY0jXzTx2hmY",
+    "types": [
+      "restaurant",
+      "point_of_interest",
+      "food",
+      "establishment"
+    ],
+    "formattedAddress": "3 Yeghvardi highway, Dzor, Երևան 0054, Հայաստան",
+    "location": {
+      "latitude": 40.223264,
+      "longitude": 44.5092041
+    },
+    "rating": 4.4,
+    "userRatingCount": 133,
+    "displayName": {
+      "text": "Փրայմ Հոլ",
+      "languageCode": "hy"
+    },
+    "currentOpeningHours": {
+      "openNow": true
+    },
+    "primaryType": "restaurant",
+    "_group": "banquet"
+  },
+  {
+    "id": "ChIJUQ9FRSyjakAR_2d_VP0hBxE",
+    "types": [
+      "eastern_european_restaurant",
+      "european_restaurant",
+      "restaurant",
+      "point_of_interest",
+      "food",
+      "establishment"
+    ],
+    "formattedAddress": "32 Մյասնիկյան պողոտա, Երևան 0025, Հայաստան",
+    "location": {
+      "latitude": 40.198413699999996,
+      "longitude": 44.5512081
+    },
+    "rating": 4.4,
+    "userRatingCount": 99,
+    "displayName": {
+      "text": "Արքայաձոր Ռեստորանային Համալիր",
+      "languageCode": "hy"
+    },
+    "currentOpeningHours": {
+      "openNow": true
+    },
+    "primaryType": "eastern_european_restaurant",
+    "_group": "banquet"
+  },
+  {
+    "id": "ChIJib0J6aCkakARnOem20RUuYI",
+    "types": [
+      "eastern_european_restaurant",
+      "european_restaurant",
+      "restaurant",
+      "point_of_interest",
+      "food",
+      "establishment"
+    ],
+    "formattedAddress": "Джрвеж, Yerevan, Հայաստան",
+    "location": {
+      "latitude": 40.187314099999995,
+      "longitude": 44.6013345
+    },
+    "rating": 4.4,
+    "userRatingCount": 88,
+    "displayName": {
+      "text": "Astafyan Hall",
+      "languageCode": "en"
+    },
+    "currentOpeningHours": {
+      "openNow": true
+    },
+    "primaryType": "eastern_european_restaurant",
+    "_group": "banquet"
+  },
+  {
+    "id": "ChIJ04R0-Pu8akARqgva2fwHxtE",
+    "types": [
+      "family_restaurant",
+      "eastern_european_restaurant",
+      "european_restaurant",
+      "restaurant",
+      "point_of_interest",
+      "food",
+      "establishment"
+    ],
+    "formattedAddress": "4, 6 Pap Tagavori street, Երևան 0001, Հայաստան",
+    "location": {
+      "latitude": 40.1794626,
+      "longitude": 44.5101231
+    },
+    "rating": 4.3,
+    "userRatingCount": 1823,
+    "displayName": {
+      "text": "Կովկասի գերուհի",
+      "languageCode": "hy"
+    },
+    "currentOpeningHours": {
+      "openNow": true
+    },
+    "primaryType": "eastern_european_restaurant",
+    "_group": "banquet"
+  },
+  {
+    "id": "ChIJN6ENjne9akARSGp04Plr1wM",
+    "types": [
+      "eastern_european_restaurant",
+      "european_restaurant",
+      "restaurant",
+      "point_of_interest",
+      "food",
+      "establishment"
+    ],
+    "formattedAddress": "2, 80 Մարշալ Բաղրամյանի պողոտա, Երևան 0019, Հայաստան",
+    "location": {
+      "latitude": 40.1885963,
+      "longitude": 44.5147359
+    },
+    "rating": 4.2,
+    "userRatingCount": 331,
+    "displayName": {
+      "text": "Yerankyuni Yerevan Home-Restaurant",
+      "languageCode": "ru"
+    },
+    "currentOpeningHours": {
+      "openNow": true
+    },
+    "primaryType": "eastern_european_restaurant",
+    "_group": "banquet"
+  },
+  {
+    "id": "ChIJEeXkRgCjakARXUy-t3iqprc",
+    "types": [
+      "restaurant",
+      "eastern_european_restaurant",
+      "european_restaurant",
+      "point_of_interest",
+      "food",
+      "establishment"
+    ],
+    "formattedAddress": "24, Ashot, 1 Հովհաննիսյան փողոց, Երևան 0076, Հայաստան",
+    "location": {
+      "latitude": 40.1875453,
+      "longitude": 44.5817603
+    },
+    "rating": 4.5,
+    "userRatingCount": 88,
+    "displayName": {
+      "text": "Արիա Բայ Իգդիր",
+      "languageCode": "hy"
+    },
+    "currentOpeningHours": {
+      "openNow": true
+    },
+    "primaryType": "restaurant",
+    "_group": "banquet"
+  },
+  {
+    "id": "ChIJXUGVZU2jakARXli5-JPtFZo",
+    "types": [
+      "eastern_european_restaurant",
+      "european_restaurant",
+      "restaurant",
+      "point_of_interest",
+      "food",
+      "establishment"
+    ],
+    "formattedAddress": "11 2nd Street, Noravan, Վերին Պտղնի, Հայաստան",
+    "location": {
+      "latitude": 40.2411762,
+      "longitude": 44.5657487
+    },
+    "rating": 4.7,
+    "userRatingCount": 54,
+    "displayName": {
+      "text": "Nreni",
+      "languageCode": "en"
+    },
+    "currentOpeningHours": {
+      "openNow": true
+    },
+    "primaryType": "eastern_european_restaurant",
+    "_group": "banquet"
+  },
+  {
+    "id": "ChIJmQOzOEW9akARFO_N5MM0SaM",
+    "types": [
+      "restaurant",
+      "point_of_interest",
+      "food",
+      "establishment"
+    ],
+    "formattedAddress": "15, 5 Մեսրոպ Մաշտոց պողոտա, Երևան 0002, Հայաստան",
+    "location": {
+      "latitude": 40.1825724,
+      "longitude": 44.5087944
+    },
+    "rating": 4.3,
+    "userRatingCount": 692,
+    "displayName": {
+      "text": "Սիզնս Ռեստորան",
+      "languageCode": "hy"
+    },
+    "currentOpeningHours": {
+      "openNow": true
+    },
+    "primaryType": "restaurant",
+    "_group": "banquet"
+  },
+  {
+    "id": "ChIJgf-XAeO8akARJfUaaFskKVg",
+    "types": [
+      "eastern_european_restaurant",
+      "european_restaurant",
+      "restaurant",
+      "point_of_interest",
+      "food",
+      "establishment"
+    ],
+    "formattedAddress": "2 Հյուսիսային պողոտա, Երևան, Հայաստան",
+    "location": {
+      "latitude": 40.1841699,
+      "longitude": 44.5145634
+    },
+    "rating": 3.6,
+    "userRatingCount": 391,
+    "displayName": {
+      "text": "Հին Էրիվան",
+      "languageCode": "hy"
+    },
+    "currentOpeningHours": {
+      "openNow": true
+    },
+    "primaryType": "eastern_european_restaurant",
+    "_group": "banquet"
+  },
+  {
+    "id": "ChIJ-wMJ2_e8akARhURkiphDWHE",
+    "types": [
+      "eastern_european_restaurant",
+      "european_restaurant",
+      "restaurant",
+      "point_of_interest",
+      "food",
+      "establishment"
+    ],
+    "formattedAddress": "29 Մովսես Խորենացի փողոց, Երևան 0002, Հայաստան",
+    "location": {
+      "latitude": 40.172985700000005,
+      "longitude": 44.5113805
+    },
+    "rating": 4.7,
+    "userRatingCount": 1133,
+    "displayName": {
+      "text": "Պանդոկ Երևան (Խորենացի)",
+      "languageCode": "hy"
+    },
+    "currentOpeningHours": {
+      "openNow": true
+    },
+    "primaryType": "eastern_european_restaurant",
+    "_group": "banquet"
+  },
+  {
+    "id": "ChIJLS4UmH29akARoRTSrveqIHs",
+    "types": [
+      "eastern_european_restaurant",
+      "european_restaurant",
+      "restaurant",
+      "point_of_interest",
+      "food",
+      "establishment"
+    ],
+    "formattedAddress": "St, 1 Պուշկինի փողոց, Երևան 0010, Հայաստան",
+    "location": {
+      "latitude": 40.1797043,
+      "longitude": 44.516447299999996
+    },
+    "rating": 4.1,
+    "userRatingCount": 356,
+    "displayName": {
+      "text": "Դարի պանդոկ",
+      "languageCode": "hy"
+    },
+    "currentOpeningHours": {
+      "openNow": true
+    },
+    "primaryType": "eastern_european_restaurant",
+    "_group": "banquet"
+  },
+  {
+    "id": "ChIJmzy9tYT7QUARwPlLkTNGK6k",
+    "types": [
+      "fast_food_restaurant",
+      "restaurant",
+      "food",
+      "point_of_interest",
+      "establishment"
+    ],
+    "formattedAddress": "9, 1 Mikhail Saltykov-Shchedrin St, Գյումրի, Հայաստան",
+    "location": {
+      "latitude": 40.802278699999995,
+      "longitude": 43.8474481
+    },
+    "rating": 4.4,
+    "userRatingCount": 39,
+    "displayName": {
+      "text": "Շաուրմանիա",
+      "languageCode": "hy"
+    },
+    "currentOpeningHours": {
+      "openNow": true
+    },
+    "primaryType": "fast_food_restaurant",
+    "_group": "restaurant"
+  },
+  {
+    "id": "ChIJlwPNSIz7QUAR6JVAoZdVqMQ",
+    "types": [
+      "fast_food_restaurant",
+      "buffet_restaurant",
+      "restaurant",
+      "food",
+      "point_of_interest",
+      "establishment"
+    ],
+    "formattedAddress": "58\\2 Gorki Street, Գյումրի, Հայաստան",
+    "location": {
+      "latitude": 40.7870069,
+      "longitude": 43.8472709
+    },
+    "rating": 3.5,
+    "userRatingCount": 168,
+    "displayName": {
+      "text": "Ֆուդ թայմ",
+      "languageCode": "hy"
+    },
+    "currentOpeningHours": {
+      "openNow": true
+    },
+    "primaryType": "fast_food_restaurant",
+    "_group": "restaurant"
+  },
+  {
+    "id": "ChIJ5c2fWx77QUARSWmIX5vISaA",
+    "types": [
+      "fast_food_restaurant",
+      "restaurant",
+      "food",
+      "point_of_interest",
+      "establishment"
+    ],
+    "formattedAddress": "2 Ozanyan St, Գյումրի, Հայաստան",
+    "location": {
+      "latitude": 40.78593430000001,
+      "longitude": 43.8354237
+    },
+    "rating": 4.3,
+    "userRatingCount": 36,
+    "displayName": {
+      "text": "Shaurma Shop",
+      "languageCode": "ru"
+    },
+    "currentOpeningHours": {
+      "openNow": true
+    },
+    "primaryType": "fast_food_restaurant",
+    "_group": "restaurant"
+  },
+  {
+    "id": "ChIJeUkHJcn7QUARnTXcMkmo19g",
+    "types": [
+      "food_delivery",
+      "bistro",
+      "fast_food_restaurant",
+      "cafe",
+      "restaurant",
+      "food",
+      "point_of_interest",
+      "establishment"
+    ],
+    "formattedAddress": "Khrimyan Hayrik Highway, Գյումրի, Հայաստան",
+    "location": {
+      "latitude": 40.804837,
+      "longitude": 43.8659417
+    },
+    "rating": 4.7,
+    "userRatingCount": 12,
+    "displayName": {
+      "text": "Տաք կերակուր",
+      "languageCode": "hy"
+    },
+    "currentOpeningHours": {
+      "openNow": true
+    },
+    "primaryType": "food_delivery",
+    "_group": "restaurant"
+  },
+  {
+    "id": "ChIJ2xyo0oH7QUARXJUY33QPRu0",
+    "types": [
+      "fast_food_restaurant",
+      "restaurant",
+      "food",
+      "point_of_interest",
+      "establishment"
+    ],
+    "formattedAddress": "104, 25 Максима Горького, Գյումրի, Հայաստան",
+    "location": {
+      "latitude": 40.7871707,
+      "longitude": 43.858490700000004
+    },
+    "rating": 4.4,
+    "userRatingCount": 14,
+    "displayName": {
+      "text": "Meat & Beat",
+      "languageCode": "ru"
+    },
+    "currentOpeningHours": {
+      "openNow": true
+    },
+    "primaryType": "fast_food_restaurant",
+    "_group": "restaurant"
+  },
+  {
+    "id": "ChIJ8VUgMAD7QUARkkuoj72Duig",
+    "types": [
+      "fast_food_restaurant",
+      "bistro",
+      "restaurant",
+      "food",
+      "point_of_interest",
+      "establishment"
+    ],
+    "formattedAddress": "16/4 Արագած փողոց, Գյումրի, Հայաստան",
+    "location": {
+      "latitude": 40.782903999999995,
+      "longitude": 43.844421399999995
+    },
+    "rating": 5,
+    "userRatingCount": 8,
+    "displayName": {
+      "text": "Karsi Shaurma",
+      "languageCode": "ru"
+    },
+    "currentOpeningHours": {
+      "openNow": true
+    },
+    "primaryType": "fast_food_restaurant",
+    "_group": "restaurant"
+  },
+  {
+    "id": "ChIJBQktGvT7QUAR2RZFviEeMlw",
+    "types": [
+      "fast_food_restaurant",
+      "restaurant",
+      "food",
+      "point_of_interest",
+      "establishment"
+    ],
+    "formattedAddress": "8, 1 Саргсян, Գյումրի, Հայաստան",
+    "location": {
+      "latitude": 40.7895642,
+      "longitude": 43.8356449
+    },
+    "rating": 4.4,
+    "userRatingCount": 79,
+    "displayName": {
+      "text": "5x5 Food Court",
+      "languageCode": "ru"
+    },
+    "currentOpeningHours": {
+      "openNow": true
+    },
+    "primaryType": "fast_food_restaurant",
+    "_group": "restaurant"
+  },
+  {
+    "id": "ChIJkwbNKgD7QUARukSDUIMRSrY",
+    "types": [
+      "fast_food_restaurant",
+      "restaurant",
+      "food",
+      "point_of_interest",
+      "establishment"
+    ],
+    "formattedAddress": "3 Gorki Street, Գյումրի, Հայաստան",
+    "location": {
+      "latitude": 40.78743000000001,
+      "longitude": 43.84716040000001
+    },
+    "rating": 4.3,
+    "userRatingCount": 31,
+    "displayName": {
+      "text": "Tartu Fast Food",
+      "languageCode": "en"
+    },
+    "currentOpeningHours": {
+      "openNow": true
+    },
+    "primaryType": "fast_food_restaurant",
+    "_group": "restaurant"
+  },
+  {
+    "id": "ChIJiRcRmpb7QUARMGbA3HUNK3w",
+    "types": [
+      "pub",
+      "middle_eastern_restaurant",
+      "cafe",
+      "bar",
+      "restaurant",
+      "food",
+      "point_of_interest",
+      "establishment"
+    ],
+    "formattedAddress": "27 Rustaveli Street, Գյումրի, Հայաստան",
+    "location": {
+      "latitude": 40.7890768,
+      "longitude": 43.840569599999995
+    },
+    "rating": 4.9,
+    "userRatingCount": 319,
+    "displayName": {
+      "text": "AL AHWAZ Café pub & Eatery Restaurant Armenia",
+      "languageCode": "en"
+    },
+    "currentOpeningHours": {
+      "openNow": true
+    },
+    "primaryType": "restaurant",
+    "_group": "restaurant"
+  },
+  {
+    "id": "ChIJe6LoQ-b7QUARBQM5bwyV0JU",
+    "types": [
+      "eastern_european_restaurant",
+      "european_restaurant",
+      "restaurant",
+      "food",
+      "point_of_interest",
+      "establishment"
+    ],
+    "formattedAddress": "218, 1 Աբովյան փ., Գյումրի 3102, Հայաստան",
+    "location": {
+      "latitude": 40.787246499999995,
+      "longitude": 43.8410145
+    },
+    "rating": 4.7,
+    "userRatingCount": 149,
+    "displayName": {
+      "text": "Alexandrovski",
+      "languageCode": "en"
+    },
+    "currentOpeningHours": {
+      "openNow": true
+    },
+    "primaryType": "eastern_european_restaurant",
+    "_group": "restaurant"
+  },
+  {
+    "id": "ChIJ4RrMONL7QUARdvwOWhXGAQE",
+    "types": [
+      "eastern_european_restaurant",
+      "european_restaurant",
+      "restaurant",
+      "food",
+      "point_of_interest",
+      "establishment"
+    ],
+    "formattedAddress": "2 Рыжков, Գյումրի, Հայաստան",
+    "location": {
+      "latitude": 40.7872734,
+      "longitude": 43.844124799999996
+    },
+    "rating": 4.5,
+    "userRatingCount": 106,
+    "displayName": {
+      "text": "Zero cafe-restaurant",
+      "languageCode": "ru"
+    },
+    "currentOpeningHours": {
+      "openNow": true
+    },
+    "primaryType": "eastern_european_restaurant",
+    "_group": "restaurant"
+  },
+  {
+    "id": "ChIJV6LN0t_7QUARAmLvmHKUmEk",
+    "types": [
+      "hamburger_restaurant",
+      "bar_and_grill",
+      "american_restaurant",
+      "bar",
+      "restaurant",
+      "food",
+      "point_of_interest",
+      "establishment"
+    ],
+    "formattedAddress": "29/1 Rustaveli Street, Գյումրի 3118, Հայաստան",
+    "location": {
+      "latitude": 40.7890298,
+      "longitude": 43.8408346
+    },
+    "rating": 4.8,
+    "userRatingCount": 175,
+    "displayName": {
+      "text": "Basturma Shop & Grill Bar",
+      "languageCode": "ru"
+    },
+    "currentOpeningHours": {
+      "openNow": true
+    },
+    "primaryType": "hamburger_restaurant",
+    "_group": "restaurant"
+  },
+  {
+    "id": "ChIJ1wpD3oH7QUARGlf6CiVhxbo",
+    "types": [
+      "eastern_european_restaurant",
+      "european_restaurant",
+      "restaurant",
+      "food",
+      "point_of_interest",
+      "establishment"
+    ],
+    "formattedAddress": "11, 3 Tigran Mets Avenue, Գյումրի 3102, Հայաստան",
+    "location": {
+      "latitude": 40.7904311,
+      "longitude": 43.852542899999996
+    },
+    "rating": 4.8,
+    "userRatingCount": 260,
+    "displayName": {
+      "text": "Գըվուգ Գաստրո Տուն",
+      "languageCode": "hy"
+    },
+    "currentOpeningHours": {
+      "openNow": true
+    },
+    "primaryType": "eastern_european_restaurant",
+    "_group": "restaurant"
+  },
+  {
+    "id": "ChIJW7urW4z7QUARt9AoxpQuTxI",
+    "types": [
+      "bistro",
+      "restaurant",
+      "food",
+      "point_of_interest",
+      "establishment"
+    ],
+    "formattedAddress": "Ղարղանյան, Գյումրի, Հայաստան",
+    "location": {
+      "latitude": 40.7870567,
+      "longitude": 43.8462053
+    },
+    "rating": 3.9,
+    "userRatingCount": 487,
+    "displayName": {
+      "text": "Հացատուն Գյումրի",
+      "languageCode": "hy"
+    },
+    "currentOpeningHours": {
+      "openNow": true
+    },
+    "primaryType": "bistro",
+    "_group": "restaurant"
+  },
+  {
+    "id": "ChIJEyz5csT7QUAR9-9vRrzk0wc",
+    "types": [
+      "restaurant",
+      "food",
+      "point_of_interest",
+      "establishment"
+    ],
+    "formattedAddress": "Hovhannes Shiraz 25, Գյումրի, Հայաստան",
+    "location": {
+      "latitude": 40.7874401,
+      "longitude": 43.841009299999996
+    },
+    "rating": 4.2,
+    "userRatingCount": 15,
+    "displayName": {
+      "text": "Cosmo Express Restaurant",
+      "languageCode": "en"
+    },
+    "currentOpeningHours": {
+      "openNow": true
+    },
+    "primaryType": "restaurant",
+    "_group": "restaurant"
+  },
+  {
+    "id": "ChIJ8xcSmQL7QUAReJlhT6y-Xsw",
+    "types": [
+      "family_restaurant",
+      "restaurant",
+      "food",
+      "point_of_interest",
+      "establishment"
+    ],
+    "formattedAddress": "25 Gorki Street, Գյումրի 3104, Հայաստան",
+    "location": {
+      "latitude": 40.7876767,
+      "longitude": 43.8406066
+    },
+    "rating": 3.8,
+    "userRatingCount": 123,
+    "displayName": {
+      "text": "Գյումրի Էքսպրես Ռեստորան",
+      "languageCode": "hy"
+    },
+    "currentOpeningHours": {
+      "openNow": true
+    },
+    "primaryType": "family_restaurant",
+    "_group": "restaurant"
+  },
+  {
+    "id": "ChIJn-flZwD7QUARYxx2LkbzpJE",
+    "types": [
+      "fast_food_restaurant",
+      "restaurant",
+      "food",
+      "point_of_interest",
+      "establishment"
+    ],
+    "formattedAddress": "9 Գայի փ., Գյումրի, Հայաստան",
+    "location": {
+      "latitude": 40.7858389,
+      "longitude": 43.8383307
+    },
+    "rating": 5,
+    "userRatingCount": 5,
+    "displayName": {
+      "text": "Սադի Bistro",
+      "languageCode": "en"
+    },
+    "primaryType": "fast_food_restaurant",
+    "_group": "restaurant"
+  },
+  {
+    "id": "ChIJP6Z6BFD7QUARIzh6tWr5VAw",
+    "types": [
+      "eastern_european_restaurant",
+      "european_restaurant",
+      "restaurant",
+      "food",
+      "point_of_interest",
+      "establishment"
+    ],
+    "formattedAddress": "14 Գայի փ., Գյումրի, Հայաստան",
+    "location": {
+      "latitude": 40.7858215,
+      "longitude": 43.8404513
+    },
+    "rating": 4.3,
+    "userRatingCount": 158,
+    "displayName": {
+      "text": "KTOR M",
+      "languageCode": "en"
+    },
+    "currentOpeningHours": {
+      "openNow": true
+    },
+    "primaryType": "eastern_european_restaurant",
+    "_group": "restaurant"
+  },
+  {
+    "id": "ChIJH2ZxIZT5QUARpcsEVv83M_E",
+    "types": [
+      "fast_food_restaurant",
+      "restaurant",
+      "food",
+      "point_of_interest",
+      "establishment"
+    ],
+    "formattedAddress": "RRHM+MPM, Movses Khorenatsi Street, Գյումրի, Հայաստան",
+    "location": {
+      "latitude": 40.829222,
+      "longitude": 43.8342939
+    },
+    "rating": 4.4,
+    "userRatingCount": 13,
+    "displayName": {
+      "text": "Bistro",
+      "languageCode": "ru"
+    },
+    "primaryType": "fast_food_restaurant",
+    "_group": "restaurant"
+  },
+  {
+    "id": "ChIJc4Qdljk7QEARyKECrGDjX2U",
+    "types": [
+      "breakfast_restaurant",
+      "restaurant",
+      "food",
+      "point_of_interest",
+      "establishment"
+    ],
+    "formattedAddress": "GP3X+C6, Հրազդան, Հայաստան",
+    "location": {
+      "latitude": 40.503510399999996,
+      "longitude": 44.748064799999995
+    },
+    "rating": 5,
+    "userRatingCount": 8,
+    "displayName": {
+      "text": "Արագ սնունդ",
+      "languageCode": "en"
+    },
+    "currentOpeningHours": {
+      "openNow": true
+    },
+    "primaryType": "breakfast_restaurant",
+    "_group": "restaurant"
+  },
+  {
+    "id": "ChIJsZqpJeO9QUARTJNhGU5K-4A",
+    "types": [
+      "shawarma_restaurant",
+      "food_court",
+      "barbecue_restaurant",
+      "fast_food_restaurant",
+      "middle_eastern_restaurant",
+      "soul_food_restaurant",
+      "cafe",
+      "pizza_restaurant",
+      "american_restaurant",
+      "restaurant",
+      "food",
+      "point_of_interest",
+      "establishment"
+    ],
+    "formattedAddress": "1, 7 Karen Demirchyan, Վանաձոր 2007, Հայաստան",
+    "location": {
+      "latitude": 40.8177519,
+      "longitude": 44.473825999999995
+    },
+    "rating": 4.5,
+    "userRatingCount": 31,
+    "displayName": {
+      "text": "Food Garden 24H",
+      "languageCode": "en"
+    },
+    "currentOpeningHours": {
+      "openNow": true
+    },
+    "primaryType": "restaurant",
+    "_group": "restaurant"
+  },
+  {
+    "id": "ChIJe7AunUm9QUARf-cvuWWTitM",
+    "types": [
+      "fast_food_restaurant",
+      "restaurant",
+      "food",
+      "point_of_interest",
+      "establishment"
+    ],
+    "formattedAddress": "36/1 Tigran Mets Ave, Վանաձոր, Հայաստան",
+    "location": {
+      "latitude": 40.8091043,
+      "longitude": 44.4915599
+    },
+    "rating": 5,
+    "userRatingCount": 9,
+    "displayName": {
+      "text": "Bar B.Q. Vanadzor",
+      "languageCode": "en"
+    },
+    "currentOpeningHours": {
+      "openNow": true
+    },
+    "primaryType": "fast_food_restaurant",
+    "_group": "restaurant"
+  },
+  {
+    "id": "ChIJMZQOXw29QUAR_hh4sitK7co",
+    "types": [
+      "fast_food_restaurant",
+      "restaurant",
+      "food",
+      "point_of_interest",
+      "establishment"
+    ],
+    "formattedAddress": "5/1 Khorenatsi Street, Վանաձոր 2009, Հայաստան",
+    "location": {
+      "latitude": 40.8130861,
+      "longitude": 44.486460799999996
+    },
+    "rating": 5,
+    "userRatingCount": 12,
+    "displayName": {
+      "text": "FoodForce",
+      "languageCode": "en"
+    },
+    "currentOpeningHours": {
+      "openNow": true
+    },
+    "primaryType": "fast_food_restaurant",
+    "_group": "restaurant"
+  },
+  {
+    "id": "ChIJfWVcqxG9QUARpXuwrRhMlRU",
+    "types": [
+      "fast_food_restaurant",
+      "restaurant",
+      "food",
+      "point_of_interest",
+      "establishment"
+    ],
+    "formattedAddress": "RCRJ+4P3, Վանաձոր, Հայաստան",
+    "location": {
+      "latitude": 40.8402698,
+      "longitude": 44.431812
+    },
+    "rating": 1,
+    "userRatingCount": 1,
+    "displayName": {
+      "text": "Արագ սնունդ, հրուշակեղեն(fast food, sweets)",
+      "languageCode": "en"
+    },
+    "currentOpeningHours": {
+      "openNow": true
+    },
+    "primaryType": "fast_food_restaurant",
+    "_group": "restaurant"
+  },
+  {
+    "id": "ChIJDbshKc27QUARBX0b0ztgoZI",
+    "types": [
+      "restaurant",
+      "food",
+      "point_of_interest",
+      "establishment"
+    ],
+    "formattedAddress": "29 Զաքարյան փողոց, Վանաձոր 2002, Հայաստան",
+    "location": {
+      "latitude": 40.8016961,
+      "longitude": 44.4949496
+    },
+    "rating": 4.7,
+    "userRatingCount": 52,
+    "displayName": {
+      "text": "Salori Restaurant",
+      "languageCode": "en"
+    },
+    "currentOpeningHours": {
+      "openNow": true
+    },
+    "primaryType": "restaurant",
+    "_group": "restaurant"
+  },
+  {
+    "id": "ChIJu4_ZwF29QUAREcK-rnHEBtI",
+    "types": [
+      "fast_food_restaurant",
+      "restaurant",
+      "food",
+      "point_of_interest",
+      "establishment"
+    ],
+    "formattedAddress": "2 Myasnikyan St, Վանաձոր, Հայաստան",
+    "location": {
+      "latitude": 40.8115982,
+      "longitude": 44.4934209
+    },
+    "rating": 5,
+    "userRatingCount": 1,
+    "displayName": {
+      "text": "Hermes Food Vanadzor",
+      "languageCode": "en"
+    },
+    "currentOpeningHours": {
+      "openNow": true
+    },
+    "primaryType": "fast_food_restaurant",
+    "_group": "restaurant"
+  },
+  {
+    "id": "ChIJSRPTGcq9QUARYYFfjLIB8hg",
+    "types": [
+      "restaurant",
+      "food",
+      "point_of_interest",
+      "establishment"
+    ],
+    "formattedAddress": "19, 2 Vardanants St, Վանաձոր, Հայաստան",
+    "location": {
+      "latitude": 40.809966599999996,
+      "longitude": 44.4852596
+    },
+    "rating": 4.4,
+    "userRatingCount": 69,
+    "displayName": {
+      "text": "Masoor Family Restaurant",
+      "languageCode": "en"
+    },
+    "currentOpeningHours": {
+      "openNow": true
+    },
+    "primaryType": "restaurant",
+    "_group": "restaurant"
+  },
+  {
+    "id": "ChIJmR0BbOW9QUAR6jq1pr8ARv8",
+    "types": [
+      "fast_food_restaurant",
+      "restaurant",
+      "food",
+      "point_of_interest",
+      "establishment"
+    ],
+    "formattedAddress": "1 Khorenatsi Street, Վանաձոր, Հայաստան",
+    "location": {
+      "latitude": 40.8139234,
+      "longitude": 44.487026199999995
+    },
+    "rating": 4,
+    "userRatingCount": 8,
+    "displayName": {
+      "text": "ՊԻՐԱԺՈԿ",
+      "languageCode": "ru"
+    },
+    "currentOpeningHours": {
+      "openNow": true
+    },
+    "primaryType": "fast_food_restaurant",
+    "_group": "restaurant"
+  },
+  {
+    "id": "ChIJp012SGq9QUARbiUWDLw_khA",
+    "types": [
+      "bistro",
+      "restaurant",
+      "food",
+      "point_of_interest",
+      "establishment"
+    ],
+    "formattedAddress": "47, 4g Tigran Mets Ave, Վանաձոր, Հայաստան",
+    "location": {
+      "latitude": 40.8108576,
+      "longitude": 44.4866497
+    },
+    "rating": 4.5,
+    "userRatingCount": 29,
+    "displayName": {
+      "text": "Pirajok",
+      "languageCode": "hy"
+    },
+    "currentOpeningHours": {
+      "openNow": true
+    },
+    "primaryType": "bistro",
+    "_group": "restaurant"
+  },
+  {
+    "id": "ChIJJcb5RQS8QUARC4IN19t9uS0",
+    "types": [
+      "fast_food_restaurant",
+      "restaurant",
+      "food",
+      "point_of_interest",
+      "establishment"
+    ],
+    "formattedAddress": "73 Tigran Mets Ave, Վանաձոր, Հայաստան",
+    "location": {
+      "latitude": 40.808867,
+      "longitude": 44.49282040000001
+    },
+    "rating": 4.5,
+    "userRatingCount": 212,
+    "displayName": {
+      "text": "KFC",
+      "languageCode": "en"
+    },
+    "currentOpeningHours": {
+      "openNow": true
+    },
+    "primaryType": "fast_food_restaurant",
+    "_group": "restaurant"
+  },
+  {
+    "id": "ChIJxRJI8XK9QUARVJZVMFXohr8",
+    "types": [
+      "dessert_restaurant",
+      "fast_food_restaurant",
+      "bakery",
+      "food_store",
+      "restaurant",
+      "food",
+      "store",
+      "point_of_interest",
+      "establishment"
+    ],
+    "formattedAddress": "Myasnikyan St, Վանաձոր 2007, Հայաստան",
+    "location": {
+      "latitude": 40.8103522,
+      "longitude": 44.4931566
+    },
+    "rating": 4.7,
+    "userRatingCount": 123,
+    "displayName": {
+      "text": "Asteri Greek Bakery",
+      "languageCode": "ru"
+    },
+    "currentOpeningHours": {
+      "openNow": true
+    },
+    "primaryType": "dessert_restaurant",
+    "_group": "restaurant"
+  },
+  {
+    "id": "ChIJm5ltIACVQUARXA53dlS-ILA",
+    "types": [
+      "fast_food_restaurant",
+      "food_court",
+      "supermarket",
+      "grocery_store",
+      "food_store",
+      "restaurant",
+      "food",
+      "store",
+      "point_of_interest",
+      "establishment"
+    ],
+    "formattedAddress": "R8QF+632, Վանաձոր, Հայաստան",
+    "location": {
+      "latitude": 40.8374144,
+      "longitude": 44.323049
+    },
+    "rating": 4.6,
+    "userRatingCount": 178,
+    "displayName": {
+      "text": "Food court Foodopia",
+      "languageCode": "en"
+    },
+    "currentOpeningHours": {
+      "openNow": true
+    },
+    "primaryType": "fast_food_restaurant",
+    "_group": "restaurant"
+  },
+  {
+    "id": "ChIJgdgISR69QUAR9PIW78SS-vI",
+    "types": [
+      "restaurant",
+      "food",
+      "point_of_interest",
+      "establishment"
+    ],
+    "formattedAddress": "36/2 Tigran Mets Ave, Վանաձոր, Հայաստան",
+    "location": {
+      "latitude": 40.8086328,
+      "longitude": 44.4900708
+    },
+    "rating": 4.9,
+    "userRatingCount": 281,
+    "displayName": {
+      "text": "Panorama Restaurant Vanadzor",
+      "languageCode": "en"
+    },
+    "currentOpeningHours": {
+      "openNow": true
+    },
+    "primaryType": "restaurant",
+    "_group": "restaurant"
+  },
+  {
+    "id": "ChIJY1oUAQC9QUAR2OJI5Jjzf8s",
+    "types": [
+      "eastern_european_restaurant",
+      "european_restaurant",
+      "restaurant",
+      "food",
+      "point_of_interest",
+      "establishment"
+    ],
+    "formattedAddress": "53 Grigor Lusavorich, Վանաձոր 2001, Հայաստան",
+    "location": {
+      "latitude": 40.8110019,
+      "longitude": 44.4944857
+    },
+    "rating": 5,
+    "userRatingCount": 6,
+    "displayName": {
+      "text": "Skutegh cafe-restaurant",
+      "languageCode": "ru"
+    },
+    "currentOpeningHours": {
+      "openNow": true
+    },
+    "primaryType": "eastern_european_restaurant",
+    "_group": "restaurant"
+  },
+  {
+    "id": "ChIJi6yDWbe9QUARIGZn1jQiELU",
+    "types": [
+      "fast_food_restaurant",
+      "restaurant",
+      "food",
+      "point_of_interest",
+      "establishment"
+    ],
+    "formattedAddress": "16 Tigran Mets Ave, Վանաձոր 2001, Հայաստան",
+    "location": {
+      "latitude": 40.811879399999995,
+      "longitude": 44.4824774
+    },
+    "displayName": {
+      "text": "Shaurma Jan",
+      "languageCode": "en"
+    },
+    "currentOpeningHours": {
+      "openNow": true
+    },
+    "primaryType": "fast_food_restaurant",
+    "_group": "restaurant"
+  },
+  {
+    "id": "ChIJv9b7fwS8QUARMFOXolRnXkk",
+    "types": [
+      "eastern_european_restaurant",
+      "european_restaurant",
+      "restaurant",
+      "food",
+      "point_of_interest",
+      "establishment"
+    ],
+    "formattedAddress": "34-9/12 Tigran Mets Ave, Վանաձոր, Հայաստան",
+    "location": {
+      "latitude": 40.8085666,
+      "longitude": 44.4891899
+    },
+    "rating": 4.5,
+    "userRatingCount": 105,
+    "displayName": {
+      "text": "Իզագրի",
+      "languageCode": "hy"
+    },
+    "currentOpeningHours": {
+      "openNow": true
+    },
+    "primaryType": "eastern_european_restaurant",
+    "_group": "restaurant"
+  },
+  {
+    "id": "ChIJVVWlchu8QUARgPILRNDKj60",
+    "types": [
+      "cafe",
+      "coffee_stand",
+      "fast_food_restaurant",
+      "cake_shop",
+      "dessert_shop",
+      "bakery",
+      "confectionery",
+      "food_store",
+      "wholesaler",
+      "manufacturer",
+      "restaurant",
+      "food",
+      "store",
+      "point_of_interest",
+      "service",
+      "establishment"
+    ],
+    "formattedAddress": "41 Tigran Mets Ave, Վանաձոր, Հայաստան",
+    "location": {
+      "latitude": 40.8112037,
+      "longitude": 44.4858554
+    },
+    "rating": 4.8,
+    "userRatingCount": 16,
+    "displayName": {
+      "text": "Bubble House",
+      "languageCode": "en"
+    },
+    "currentOpeningHours": {
+      "openNow": true
+    },
+    "primaryType": "cafe",
+    "_group": "restaurant"
+  },
+  {
+    "id": "ChIJmWzftke5QUARNJ627pDaPnU",
+    "types": [
+      "restaurant",
+      "cottage",
+      "wildlife_park",
+      "zoo",
+      "hotel",
+      "lodging",
+      "park",
+      "hiking_area",
+      "sports_activity_location",
+      "food",
+      "point_of_interest",
+      "service",
+      "establishment"
+    ],
+    "formattedAddress": "104 Abovyan St, Վանաձոր 2009, Հայաստան",
+    "location": {
+      "latitude": 40.7864116,
+      "longitude": 44.4854073
+    },
+    "rating": 4.8,
+    "userRatingCount": 47,
+    "displayName": {
+      "text": "Vanadzor Hotel & Restaurant",
+      "languageCode": "en"
+    },
+    "currentOpeningHours": {
+      "openNow": true
+    },
+    "primaryType": "restaurant",
+    "_group": "restaurant"
+  },
+  {
+    "id": "ChIJqxWinnq9QUARvWoe8r28M7Y",
+    "types": [
+      "restaurant",
+      "food",
+      "point_of_interest",
+      "establishment"
+    ],
+    "formattedAddress": "7 Baghramyan Avenue, Վանաձոր, Հայաստան",
+    "location": {
+      "latitude": 40.8459571,
+      "longitude": 44.4237167
+    },
+    "rating": 4.3,
+    "userRatingCount": 86,
+    "displayName": {
+      "text": "Ռեստորան Լունա",
+      "languageCode": "hy"
+    },
+    "currentOpeningHours": {
+      "openNow": true
+    },
+    "primaryType": "restaurant",
+    "_group": "restaurant"
+  },
+  {
+    "id": "ChIJQwqlnZetQUAR0N5XXTInKR4",
+    "types": [
+      "eastern_european_restaurant",
+      "european_restaurant",
+      "restaurant",
+      "food",
+      "point_of_interest",
+      "establishment"
+    ],
+    "formattedAddress": "Dilijan street, Gorki 3/2 Maxim Gorky St, Դիլիջան 3901, Հայաստան",
+    "location": {
+      "latitude": 40.7371014,
+      "longitude": 44.863539599999996
+    },
+    "rating": 4.7,
+    "userRatingCount": 435,
+    "displayName": {
+      "text": "Cabinet Dilijan",
+      "languageCode": "en"
+    },
+    "currentOpeningHours": {
+      "openNow": true
+    },
+    "primaryType": "eastern_european_restaurant",
+    "_group": "restaurant"
+  },
+  {
+    "id": "ChIJjVTvUQCtQUAR6fOJZPf2JNo",
+    "types": [
+      "restaurant",
+      "food",
+      "point_of_interest",
+      "establishment"
+    ],
+    "formattedAddress": "Maksim, 41 Gorki 29, Դիլիջան 3901, Հայաստան",
+    "location": {
+      "latitude": 40.744665999999995,
+      "longitude": 44.8604993
+    },
+    "rating": 5,
+    "userRatingCount": 27,
+    "displayName": {
+      "text": "Armenita Riverside Restaurant",
+      "languageCode": "ru"
+    },
+    "currentOpeningHours": {
+      "openNow": true
+    },
+    "primaryType": "restaurant",
+    "_group": "restaurant"
+  },
+  {
+    "id": "ChIJZyEcqeGtQUARJLEhQ78DJM0",
+    "types": [
+      "restaurant",
+      "food",
+      "point_of_interest",
+      "establishment"
+    ],
+    "formattedAddress": "2, 1 Սայաթ-Նովա փողոց, Դիլիջան 3901, Հայաստան",
+    "location": {
+      "latitude": 40.7403942,
+      "longitude": 44.866688599999996
+    },
+    "rating": 4.7,
+    "userRatingCount": 421,
+    "displayName": {
+      "text": "Hamadam Restaurant",
+      "languageCode": "en"
+    },
+    "currentOpeningHours": {
+      "openNow": true
+    },
+    "primaryType": "restaurant",
+    "_group": "restaurant"
+  },
+  {
+    "id": "ChIJt-tHNGmtQUARjnb8EEpwzjg",
+    "types": [
+      "restaurant",
+      "cafe",
+      "food",
+      "point_of_interest",
+      "establishment"
+    ],
+    "formattedAddress": "33 Մյասնիկյան փողոց, Դիլիջան 3901, Հայաստան",
+    "location": {
+      "latitude": 40.7384816,
+      "longitude": 44.8657061
+    },
+    "rating": 4.7,
+    "userRatingCount": 65,
+    "displayName": {
+      "text": "Muraz Cafe & Restaurant",
+      "languageCode": "en"
+    },
+    "currentOpeningHours": {
+      "openNow": true
+    },
+    "primaryType": "restaurant",
+    "_group": "restaurant"
+  },
+  {
+    "id": "ChIJfSHyGyytQUARq2xdy2dcRIw",
+    "types": [
+      "cafe",
+      "eastern_european_restaurant",
+      "gift_shop",
+      "book_store",
+      "european_restaurant",
+      "restaurant",
+      "food",
+      "store",
+      "point_of_interest",
+      "establishment"
+    ],
+    "formattedAddress": "Parking on Getapnya St, 25 Kalinini Street, Դիլիջան, Հայաստան",
+    "location": {
+      "latitude": 40.7396132,
+      "longitude": 44.861101399999995
+    },
+    "rating": 4.5,
+    "userRatingCount": 526,
+    "displayName": {
+      "text": "Carahunge Cafe & More",
+      "languageCode": "en"
+    },
+    "currentOpeningHours": {
+      "openNow": true
+    },
+    "primaryType": "eastern_european_restaurant",
+    "_group": "restaurant"
+  },
+  {
+    "id": "ChIJZ7vsZ6CtQUARR1oHPPyYrCA",
+    "types": [
+      "restaurant",
+      "food",
+      "point_of_interest",
+      "establishment"
+    ],
+    "formattedAddress": "46 Սայաթ-Նովա փողոց, Դիլիջան, Հայաստան",
+    "location": {
+      "latitude": 40.7505418,
+      "longitude": 44.877352099999996
+    },
+    "rating": 4.9,
+    "userRatingCount": 50,
+    "displayName": {
+      "text": "Red Forest",
+      "languageCode": "en"
+    },
+    "currentOpeningHours": {
+      "openNow": true
+    },
+    "primaryType": "restaurant",
+    "_group": "restaurant"
+  },
+  {
+    "id": "ChIJX64p381SQEARWYPleD_ToNI",
+    "types": [
+      "cafe",
+      "food",
+      "point_of_interest",
+      "establishment"
+    ],
+    "formattedAddress": "17, 1 Maxim Gorky St, Դիլիջան, Հայաստան",
+    "location": {
+      "latitude": 40.7394317,
+      "longitude": 44.8649146
+    },
+    "rating": 4.6,
+    "userRatingCount": 708,
+    "displayName": {
+      "text": "Cafe No.2",
+      "languageCode": "en"
+    },
+    "currentOpeningHours": {
+      "openNow": true
+    },
+    "primaryType": "cafe",
+    "_group": "restaurant"
+  },
+  {
+    "id": "ChIJL252rbmjakAR6GURHkSHPrA",
+    "types": [
+      "eastern_european_restaurant",
+      "european_restaurant",
+      "restaurant",
+      "food",
+      "point_of_interest",
+      "establishment"
+    ],
+    "formattedAddress": "2 Moldovakan 7, Դիլիջան 3906, Հայաստան",
+    "location": {
+      "latitude": 40.7442595,
+      "longitude": 44.8289622
+    },
+    "rating": 4.5,
+    "userRatingCount": 42,
+    "displayName": {
+      "text": "Monet Restaurant Dilijan",
+      "languageCode": "ru"
+    },
+    "currentOpeningHours": {
+      "openNow": true
+    },
+    "primaryType": "eastern_european_restaurant",
+    "_group": "restaurant"
+  },
+  {
+    "id": "ChIJ0VbB5Z2tQUAR9Sc9_xpEpyk",
+    "types": [
+      "eastern_european_restaurant",
+      "european_restaurant",
+      "restaurant",
+      "food",
+      "point_of_interest",
+      "establishment"
+    ],
+    "formattedAddress": "37/3 Մյասնիկյան փողոց, Դիլիջան, Հայաստան",
+    "location": {
+      "latitude": 40.7390104,
+      "longitude": 44.866742099999996
+    },
+    "rating": 4.3,
+    "userRatingCount": 158,
+    "displayName": {
+      "text": "Hatsi Restaurant",
+      "languageCode": "en"
+    },
+    "currentOpeningHours": {
+      "openNow": true
+    },
+    "primaryType": "eastern_european_restaurant",
+    "_group": "restaurant"
+  },
+  {
+    "id": "ChIJ17EIjkOtQUAR7b9ghTDsv-Q",
+    "types": [
+      "restaurant",
+      "food",
+      "point_of_interest",
+      "establishment"
+    ],
+    "formattedAddress": "104/1 Ordzonikidze, Դիլիջան 3901, Հայաստան",
+    "location": {
+      "latitude": 40.7459373,
+      "longitude": 44.8869347
+    },
+    "rating": 4.8,
+    "userRatingCount": 24,
+    "displayName": {
+      "text": "D'Cave Restaurant",
+      "languageCode": "en"
+    },
+    "currentOpeningHours": {
+      "openNow": true
+    },
+    "primaryType": "restaurant",
+    "_group": "restaurant"
+  },
+  {
+    "id": "ChIJuzNg9GetQUARULB-8FqfJn0",
+    "types": [
+      "family_restaurant",
+      "restaurant",
+      "food",
+      "point_of_interest",
+      "establishment"
+    ],
+    "formattedAddress": "28, 5 Մյասնիկյան փողոց, Դիլիջան 3901, Հայաստան",
+    "location": {
+      "latitude": 40.7384524,
+      "longitude": 44.86735780000001
+    },
+    "rating": 4.6,
+    "userRatingCount": 966,
+    "displayName": {
+      "text": "Կեր ու Սուս",
+      "languageCode": "hy"
+    },
+    "currentOpeningHours": {
+      "openNow": true
+    },
+    "primaryType": "family_restaurant",
+    "_group": "restaurant"
+  },
+  {
+    "id": "ChIJLTMCXFetQUARGboq59krVz0",
+    "types": [
+      "eastern_european_restaurant",
+      "european_restaurant",
+      "restaurant",
+      "food",
+      "point_of_interest",
+      "establishment"
+    ],
+    "formattedAddress": "38, 1 Մյասնիկյան փողոց, Դիլիջան 3901, Հայաստան",
+    "location": {
+      "latitude": 40.739089199999995,
+      "longitude": 44.8690551
+    },
+    "rating": 4.3,
+    "userRatingCount": 155,
+    "displayName": {
+      "text": "Old Dilijan Winery Restaurant",
+      "languageCode": "en"
+    },
+    "currentOpeningHours": {
+      "openNow": true
+    },
+    "primaryType": "eastern_european_restaurant",
+    "_group": "restaurant"
+  },
+  {
+    "id": "ChIJpyP9C3OtQUARcQDIfMVq7UA",
+    "types": [
+      "restaurant",
+      "food",
+      "point_of_interest",
+      "establishment"
+    ],
+    "formattedAddress": "66 Գետափնյա փողոց, Դիլիջան 3906, Հայաստան",
+    "location": {
+      "latitude": 40.73927390000001,
+      "longitude": 44.841343599999995
+    },
+    "rating": 4.7,
+    "userRatingCount": 20,
+    "displayName": {
+      "text": "Dilijan Resort & Restaurant",
+      "languageCode": "en"
+    },
+    "primaryType": "restaurant",
+    "_group": "restaurant"
+  },
+  {
+    "id": "ChIJrWvjj8GrQUARo61x59um-0c",
+    "types": [
+      "restaurant",
+      "food",
+      "point_of_interest",
+      "establishment"
+    ],
+    "formattedAddress": "Teghut, 8 4th street, Դիլիջան 3902, Հայաստան",
+    "location": {
+      "latitude": 40.7776819,
+      "longitude": 44.9451317
+    },
+    "rating": 5,
+    "userRatingCount": 26,
+    "displayName": {
+      "text": "Green Villa Restaurant",
+      "languageCode": "en"
+    },
+    "currentOpeningHours": {
+      "openNow": true
+    },
+    "primaryType": "restaurant",
+    "_group": "restaurant"
+  },
+  {
+    "id": "ChIJCa2MZSutQUARE1rax7iOTMs",
+    "types": [
+      "eastern_european_restaurant",
+      "european_restaurant",
+      "restaurant",
+      "food",
+      "point_of_interest",
+      "establishment"
+    ],
+    "formattedAddress": "6 Սայաթ-Նովա փողոց, Դիլիջան, Հայաստան",
+    "location": {
+      "latitude": 40.7409299,
+      "longitude": 44.8689949
+    },
+    "rating": 4.2,
+    "userRatingCount": 699,
+    "displayName": {
+      "text": "Kchuch Restaurant",
+      "languageCode": "en"
+    },
+    "currentOpeningHours": {
+      "openNow": true
+    },
+    "primaryType": "eastern_european_restaurant",
+    "_group": "restaurant"
+  },
+  {
+    "id": "ChIJQ23DfACtQUARJbxzT4ZUWTs",
+    "types": [
+      "coffee_shop",
+      "cafe",
+      "food_store",
+      "food",
+      "store",
+      "point_of_interest",
+      "establishment"
+    ],
+    "formattedAddress": "10 Sharambeyan St, Դիլիջան, Հայաստան",
+    "location": {
+      "latitude": 40.739634099999996,
+      "longitude": 44.868918400000005
+    },
+    "rating": 4.7,
+    "userRatingCount": 71,
+    "displayName": {
+      "text": "Conservatory",
+      "languageCode": "en"
+    },
+    "currentOpeningHours": {
+      "openNow": true
+    },
+    "primaryType": "coffee_shop",
+    "_group": "restaurant"
+  },
+  {
+    "id": "ChIJTXUh1m2tQUARDe7LXITOVl0",
+    "types": [
+      "fast_food_restaurant",
+      "restaurant",
+      "food",
+      "point_of_interest",
+      "establishment"
+    ],
+    "formattedAddress": "32, 2 Մյասնիկյան փողոց, Դիլիջան, Հայաստան",
+    "location": {
+      "latitude": 40.7388556,
+      "longitude": 44.8680771
+    },
+    "rating": 4.7,
+    "userRatingCount": 212,
+    "displayName": {
+      "text": "Shaurmyan",
+      "languageCode": "en"
+    },
+    "currentOpeningHours": {
+      "openNow": true
+    },
+    "primaryType": "fast_food_restaurant",
+    "_group": "restaurant"
+  },
+  {
+    "id": "ChIJwetJfwytQUARgzt5W1rDJwo",
+    "types": [
+      "cafe",
+      "coffee_stand",
+      "barbecue_restaurant",
+      "candy_store",
+      "coffee_shop",
+      "sandwich_shop",
+      "confectionery",
+      "food_store",
+      "restaurant",
+      "food",
+      "store",
+      "point_of_interest",
+      "establishment"
+    ],
+    "formattedAddress": "10/1 Գետափնյա փողոց, Դիլիջան 3901, Հայաստան",
+    "location": {
+      "latitude": 40.7384582,
+      "longitude": 44.8533402
+    },
+    "rating": 4.6,
+    "userRatingCount": 84,
+    "displayName": {
+      "text": "The Spot DLJN",
+      "languageCode": "en"
+    },
+    "currentOpeningHours": {
+      "openNow": true
+    },
+    "primaryType": "cafe",
+    "_group": "restaurant"
+  },
+  {
+    "id": "ChIJoyrqoV2tQUARj0Ck9qZg-Gg",
+    "types": [
+      "eastern_european_restaurant",
+      "guest_house",
+      "lodging",
+      "european_restaurant",
+      "restaurant",
+      "food",
+      "point_of_interest",
+      "establishment"
+    ],
+    "formattedAddress": "196 Kalinina St, Դիլիջան, Հայաստան",
+    "location": {
+      "latitude": 40.740995999999996,
+      "longitude": 44.8436349
+    },
+    "rating": 4.7,
+    "userRatingCount": 122,
+    "displayName": {
+      "text": "Kanach Terev",
+      "languageCode": "en"
+    },
+    "currentOpeningHours": {
+      "openNow": true
+    },
+    "primaryType": "eastern_european_restaurant",
+    "_group": "restaurant"
+  },
+  {
+    "id": "ChIJg0KZ9KitQUARk_ArQEf-AB4",
+    "types": [
+      "eastern_european_restaurant",
+      "european_restaurant",
+      "restaurant",
+      "food",
+      "point_of_interest",
+      "establishment"
+    ],
+    "formattedAddress": "PVQ8+JFW, 6 Սայաթ-Նովա փողոց, Դիլիջան, Հայաստան",
+    "location": {
+      "latitude": 40.741040399999996,
+      "longitude": 44.869076299999996
+    },
+    "rating": 4.2,
+    "userRatingCount": 349,
+    "displayName": {
+      "text": "Tava Restaurant",
+      "languageCode": "en"
+    },
+    "currentOpeningHours": {
+      "openNow": true
+    },
+    "primaryType": "eastern_european_restaurant",
+    "_group": "restaurant"
+  },
+  {
+    "id": "ChIJHWVuasRGQEARVFcDx6dmDI4",
+    "types": [
+      "restaurant",
+      "cafe",
+      "point_of_interest",
+      "food",
+      "establishment"
+    ],
+    "formattedAddress": "14 Sayat-Nova St, Սևան 1501, Հայաստան",
+    "location": {
+      "latitude": 40.5473107,
+      "longitude": 44.957273099999995
+    },
+    "rating": 4.3,
+    "userRatingCount": 116,
+    "displayName": {
+      "text": "Barev Cafe & Restaurant",
+      "languageCode": "en"
+    },
+    "currentOpeningHours": {
+      "openNow": true
+    },
+    "primaryType": "restaurant",
+    "_group": "restaurant"
+  },
+  {
+    "id": "ChIJTyQovxBFQEARhZ3UDZHBYyw",
+    "types": [
+      "restaurant",
+      "cafe",
+      "bar",
+      "point_of_interest",
+      "food",
+      "establishment"
+    ],
+    "formattedAddress": "Dzknorsneri St, Սևան 1505, Հայաստան",
+    "location": {
+      "latitude": 40.5636953,
+      "longitude": 45.008935099999995
+    },
+    "rating": 4.6,
+    "userRatingCount": 45,
+    "displayName": {
+      "text": "HAYETSI",
+      "languageCode": "ru"
+    },
+    "currentOpeningHours": {
+      "openNow": true
+    },
+    "primaryType": "restaurant",
+    "_group": "restaurant"
+  },
+  {
+    "id": "ChIJF-BAirdFQEARh8wmo0FfJjs",
+    "types": [
+      "restaurant",
+      "point_of_interest",
+      "food",
+      "establishment"
+    ],
+    "formattedAddress": "Ծովագյուղ 1512, Հայաստան",
+    "location": {
+      "latitude": 40.5795977,
+      "longitude": 44.991659299999995
+    },
+    "rating": 4.7,
+    "userRatingCount": 1415,
+    "displayName": {
+      "text": "Yasaman Sevan's Restaurant",
+      "languageCode": "ru"
+    },
+    "currentOpeningHours": {
+      "openNow": true
+    },
+    "primaryType": "restaurant",
+    "_group": "restaurant"
+  },
+  {
+    "id": "ChIJYfQLIXtHQEARHLCN1t9Auvo",
+    "types": [
+      "restaurant",
+      "point_of_interest",
+      "food",
+      "establishment"
+    ],
+    "formattedAddress": "GXX5+8FR, 157/2 Nairyan St, Սևան, Հայաստան",
+    "location": {
+      "latitude": 40.5484091,
+      "longitude": 44.9584431
+    },
+    "rating": 4.7,
+    "userRatingCount": 256,
+    "displayName": {
+      "text": "Mirans Restaurant & Hotel",
+      "languageCode": "ru"
+    },
+    "currentOpeningHours": {
+      "openNow": true
+    },
+    "primaryType": "restaurant",
+    "_group": "restaurant"
+  },
+  {
+    "id": "ChIJoV4zvvNHQEARK2WrWnX0XLE",
+    "types": [
+      "restaurant",
+      "cafe",
+      "association_or_organization",
+      "point_of_interest",
+      "store",
+      "food",
+      "establishment"
+    ],
+    "formattedAddress": "16/13 Sayat-Nova St, Սևան 1501, Հայաստան",
+    "location": {
+      "latitude": 40.543344,
+      "longitude": 44.957871999999995
+    },
+    "rating": 4.8,
+    "userRatingCount": 268,
+    "displayName": {
+      "text": "Bohem Studio - Teahouse",
+      "languageCode": "en"
+    },
+    "currentOpeningHours": {
+      "openNow": true
+    },
+    "primaryType": "restaurant",
+    "_group": "restaurant"
+  },
+  {
+    "id": "ChIJjVqiYj1HQEARRxVNO5ssyyo",
+    "types": [
+      "restaurant",
+      "point_of_interest",
+      "food",
+      "establishment"
+    ],
+    "formattedAddress": "3, 1 Карен Демирчян, Սևան 1504, Հայաստան",
+    "location": {
+      "latitude": 40.547503899999995,
+      "longitude": 44.95595360000001
+    },
+    "rating": 5,
+    "userRatingCount": 8,
+    "displayName": {
+      "text": "Chichkhan Restoran",
+      "languageCode": "ru"
+    },
+    "currentOpeningHours": {
+      "openNow": true
+    },
+    "primaryType": "restaurant",
+    "_group": "restaurant"
+  },
+  {
+    "id": "ChIJT-eo-ABFQEARdCS36qBKLcY",
+    "types": [
+      "restaurant",
+      "point_of_interest",
+      "food",
+      "establishment"
+    ],
+    "formattedAddress": "Sevan Public beach 4, 54 Yerevan, Sevan highway, Սևան 1501, Հայաստան",
+    "location": {
+      "latitude": 40.564882999999995,
+      "longitude": 45.0001404
+    },
+    "rating": 4.4,
+    "userRatingCount": 70,
+    "displayName": {
+      "text": "Green Bay Sevan",
+      "languageCode": "en"
+    },
+    "currentOpeningHours": {
+      "openNow": true
+    },
+    "primaryType": "restaurant",
+    "_group": "restaurant"
+  },
+  {
+    "id": "ChIJHfudZSZHQEARNwg6ixxRKHs",
+    "types": [
+      "brewery",
+      "brewpub",
+      "pub",
+      "bar",
+      "restaurant",
+      "service",
+      "manufacturer",
+      "point_of_interest",
+      "food",
+      "establishment"
+    ],
+    "formattedAddress": "Yerevanyan Highway 3 Երևանյան խճուղի, 3 Ереванское шоссе, Սևան 1502, Հայաստան",
+    "location": {
+      "latitude": 40.536229899999995,
+      "longitude": 44.940967
+    },
+    "rating": 4.6,
+    "userRatingCount": 108,
+    "displayName": {
+      "text": "Սևանի գարեջրի գործարան",
+      "languageCode": "hy"
+    },
+    "currentOpeningHours": {
+      "openNow": true
+    },
+    "primaryType": "brewery",
+    "_group": "restaurant"
+  },
+  {
+    "id": "ChIJp6gI1nhFQEARd3YTQHrzHmA",
+    "types": [
+      "restaurant",
+      "point_of_interest",
+      "food",
+      "establishment"
+    ],
+    "formattedAddress": "Гехаркуникская область, М, 4 78-й километр, Սևան, Հայաստան",
+    "location": {
+      "latitude": 40.5848707,
+      "longitude": 44.9769838
+    },
+    "rating": 3.5,
+    "userRatingCount": 77,
+    "displayName": {
+      "text": "Gagari mot",
+      "languageCode": "ru"
+    },
+    "currentOpeningHours": {
+      "openNow": true
+    },
+    "primaryType": "restaurant",
+    "_group": "restaurant"
+  },
+  {
+    "id": "ChIJL6TQ325HQEARgEFluobzy6A",
+    "types": [
+      "bistro",
+      "restaurant",
+      "point_of_interest",
+      "food",
+      "establishment"
+    ],
+    "formattedAddress": "г.Севан.ул.Наиряна 165, Սևան 1501, Հայաստան",
+    "location": {
+      "latitude": 40.5484735,
+      "longitude": 44.9594993
+    },
+    "rating": 4.7,
+    "userRatingCount": 97,
+    "displayName": {
+      "text": "PARUS LUNCH",
+      "languageCode": "ru"
+    },
+    "currentOpeningHours": {
+      "openNow": true
+    },
+    "primaryType": "bistro",
+    "_group": "restaurant"
+  },
+  {
+    "id": "ChIJ3c80HgBFQEARpRIa8MDPYnY",
+    "types": [
+      "restaurant",
+      "coffee_shop",
+      "cafe",
+      "bar",
+      "point_of_interest",
+      "food_store",
+      "store",
+      "food",
+      "establishment"
+    ],
+    "formattedAddress": "Հանգստի գօտի, 32/2 4փ, Սևան, Հայաստան",
+    "location": {
+      "latitude": 40.563102199999996,
+      "longitude": 45.0084422
+    },
+    "rating": 4.8,
+    "userRatingCount": 388,
+    "displayName": {
+      "text": "Dock Side",
+      "languageCode": "ru"
+    },
+    "currentOpeningHours": {
+      "openNow": true
+    },
+    "primaryType": "restaurant",
+    "_group": "restaurant"
+  },
+  {
+    "id": "ChIJf8VGJgBFQEARNRq-A23fU68",
+    "types": [
+      "restaurant",
+      "point_of_interest",
+      "food",
+      "establishment"
+    ],
+    "formattedAddress": "H276+H7V, Սևան, Հայաստան",
+    "location": {
+      "latitude": 40.5639355,
+      "longitude": 45.0090375
+    },
+    "rating": 3.6,
+    "userRatingCount": 51,
+    "displayName": {
+      "text": "Ashot Erkat Restaurant",
+      "languageCode": "en"
+    },
+    "currentOpeningHours": {
+      "openNow": true
+    },
+    "primaryType": "restaurant",
+    "_group": "restaurant"
+  },
+  {
+    "id": "ChIJS8K8CcRGQEARzPehr4Qqe4E",
+    "types": [
+      "cafe",
+      "point_of_interest",
+      "food",
+      "establishment"
+    ],
+    "formattedAddress": "Sayat-Nova St, Սևան, Հայաստան",
+    "location": {
+      "latitude": 40.5473362,
+      "longitude": 44.9571192
+    },
+    "rating": 4.8,
+    "userRatingCount": 141,
+    "displayName": {
+      "text": "Cafe Le Petit",
+      "languageCode": "ru"
+    },
+    "currentOpeningHours": {
+      "openNow": true
+    },
+    "primaryType": "cafe",
+    "_group": "restaurant"
+  },
+  {
+    "id": "ChIJLXcZtxlFQEAR86CcuRyZFdM",
+    "types": [
+      "cafe",
+      "point_of_interest",
+      "food",
+      "establishment"
+    ],
+    "formattedAddress": "dzknorsneri 37, Սևան 1501, Հայաստան",
+    "location": {
+      "latitude": 40.562159099999995,
+      "longitude": 45.0123639
+    },
+    "rating": 4.7,
+    "userRatingCount": 58,
+    "displayName": {
+      "text": "Cafe del mar Sevan",
+      "languageCode": "ru"
+    },
+    "currentOpeningHours": {
+      "openNow": true
+    },
+    "primaryType": "cafe",
+    "_group": "restaurant"
+  },
+  {
+    "id": "ChIJnWmfOgBFQEARj-Hc6ZH8AfM",
+    "types": [
+      "family_restaurant",
+      "restaurant",
+      "point_of_interest",
+      "food",
+      "establishment"
+    ],
+    "formattedAddress": "Sevan peninsula, H272+H9M, Սևան, Հայաստան",
+    "location": {
+      "latitude": 40.5639605,
+      "longitude": 45.0010182
+    },
+    "rating": 3.6,
+    "userRatingCount": 5,
+    "displayName": {
+      "text": "Restaurant",
+      "languageCode": "pl"
+    },
+    "currentOpeningHours": {
+      "openNow": true
+    },
+    "primaryType": "family_restaurant",
+    "_group": "restaurant"
+  },
+  {
+    "id": "ChIJMcQr5wtEQEARcfGL5i88vyI",
+    "types": [
+      "restaurant",
+      "hotel",
+      "lodging",
+      "point_of_interest",
+      "food",
+      "establishment"
+    ],
+    "formattedAddress": "Ձկնորսների 7, Սևան 1505, Հայաստան",
+    "location": {
+      "latitude": 40.5627657,
+      "longitude": 45.0120132
+    },
+    "rating": 3.3,
+    "userRatingCount": 149,
+    "displayName": {
+      "text": "Sevan Writers' House",
+      "languageCode": "en"
+    },
+    "currentOpeningHours": {
+      "openNow": true
+    },
+    "primaryType": "restaurant",
+    "_group": "restaurant"
+  },
+  {
+    "id": "ChIJf4htUABFQEARfUb_bpobDM0",
+    "types": [
+      "restaurant",
+      "point_of_interest",
+      "food",
+      "establishment"
+    ],
+    "formattedAddress": "H282+XJ, Սևան, Հայաստան",
+    "location": {
+      "latitude": 40.5673874,
+      "longitude": 45.001616
+    },
+    "rating": 4.1,
+    "userRatingCount": 44,
+    "displayName": {
+      "text": "Hakobi Mot",
+      "languageCode": "ru"
+    },
+    "primaryType": "restaurant",
+    "_group": "restaurant"
+  },
+  {
+    "id": "ChIJCyFOQABFQEAR7_vW-FT1Zyk",
+    "types": [
+      "family_restaurant",
+      "restaurant",
+      "point_of_interest",
+      "food",
+      "establishment"
+    ],
+    "formattedAddress": "HXPG+58, Սևան, Հայաստան",
+    "location": {
+      "latitude": 40.5854965,
+      "longitude": 44.975777
+    },
+    "rating": 4,
+    "userRatingCount": 176,
+    "displayName": {
+      "text": "Semoyi Mot",
+      "languageCode": "en"
+    },
+    "currentOpeningHours": {
+      "openNow": true
+    },
+    "primaryType": "family_restaurant",
+    "_group": "restaurant"
+  },
+  {
+    "id": "ChIJNeBnRUpbQEARWi4AY0Zvmjk",
+    "types": [
+      "restaurant",
+      "point_of_interest",
+      "food",
+      "establishment"
+    ],
+    "formattedAddress": "J348+56, Սևան, Հայաստան",
+    "location": {
+      "latitude": 40.6054526,
+      "longitude": 45.0656213
+    },
+    "rating": 5,
+    "userRatingCount": 5,
+    "displayName": {
+      "text": "Deep Station",
+      "languageCode": "ru"
+    },
+    "currentOpeningHours": {
+      "openNow": true
+    },
+    "primaryType": "restaurant",
+    "_group": "restaurant"
+  },
+  {
+    "id": "ChIJ92IoXMFGQEARaorNetBaW50",
+    "types": [
+      "restaurant",
+      "banquet_hall",
+      "meal_takeaway",
+      "cafe",
+      "event_venue",
+      "service",
+      "point_of_interest",
+      "food",
+      "establishment"
+    ],
+    "formattedAddress": "10/30 Sayat-Nova St, Սևան, Հայաստան",
+    "location": {
+      "latitude": 40.5484979,
+      "longitude": 44.957105399999996
+    },
+    "rating": 3.4,
+    "userRatingCount": 21,
+    "displayName": {
+      "text": "Վարդգեսի մոտ",
+      "languageCode": "hy"
+    },
+    "currentOpeningHours": {
+      "openNow": true
+    },
+    "primaryType": "restaurant",
+    "_group": "restaurant"
+  }
+]

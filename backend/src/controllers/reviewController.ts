@@ -1,18 +1,20 @@
 import { Request, Response } from 'express';
 import mongoose from 'mongoose';
-import jwt from 'jsonwebtoken';
-import Review from '../models/Review.js';
+import { tryOptionalAuth, AuthRequest } from '../middleware/auth.js';
+import Review, { recalculateReviewAggregates } from '../models/Review.js';
 import Business from '../models/Business.js';
+import BusinessLocation from '../models/BusinessLocation.js';
+import Booking from '../models/Booking.js';
 import { asyncHandler } from '../middleware/errorHandler.js';
-import { AuthRequest } from '../middleware/auth.js';
 
-// ─── GET reviews for a business ──────────────────────────────────────────────
+// ─── GET reviews for a business (supports ?locationId= branch filter) ────────
 export const getReviews = asyncHandler(
   async (req: AuthRequest, res: Response): Promise<void> => {
     const { businessId } = req.params;
     const page = Math.max(1, parseInt(req.query.page as string) || 1);
     const limit = Math.min(50, parseInt(req.query.limit as string) || 10);
     const skip = (page - 1) * limit;
+    const locationFilterParam = typeof req.query.locationId === 'string' ? req.query.locationId.trim() : '';
 
     if (!businessId.match(/^[0-9a-fA-F]{24}$/)) {
       res.status(400).json({ success: false, message: 'Invalid business ID' });
@@ -25,43 +27,44 @@ export const getReviews = asyncHandler(
       return;
     }
 
-    // Optionally authenticate request to check if user is the business owner or admin
-    let requesterId: string | undefined = undefined;
-    let requesterRole: string | undefined = undefined;
-    const token = req.headers.authorization?.split(' ')[1];
-    if (token) {
-      try {
-        const decoded = jwt.verify(token, process.env.JWT_SECRET || 'your_secret_key') as any;
-        requesterId = decoded.id;
-        requesterRole = decoded.role;
-      } catch (err) {
-        // ignore invalid token for public view
-      }
-    }
+    const optionalUser = await tryOptionalAuth(req);
+    const requesterId = optionalUser?.id;
+    const requesterRole = optionalUser?.role;
 
-    const isOwnerOrAdmin = (requesterId && (business.owner.toString() === requesterId)) || (requesterRole === 'admin');
+    const isOwnerOrAdmin =
+      (requesterId && business.owner.toString() === requesterId) ||
+      requesterRole === 'admin';
 
     const query: any = { business: businessId };
     if (!isOwnerOrAdmin) {
       query.status = { $ne: 'resolved_deleted' };
     }
 
-    const matchQuery = {
+    if (locationFilterParam && locationFilterParam !== 'all' && mongoose.Types.ObjectId.isValid(locationFilterParam)) {
+      query.location = new mongoose.Types.ObjectId(locationFilterParam);
+    }
+
+    const matchQuery: any = {
       ...query,
-      business: new mongoose.Types.ObjectId(businessId)
+      business: new mongoose.Types.ObjectId(businessId),
     };
 
-    const [reviews, total, distributionRaw] = await Promise.all([
+    const [reviews, total, distributionRaw, branchSummaries] = await Promise.all([
       Review.find(query)
         .sort({ createdAt: -1 })
         .skip(skip)
         .limit(limit)
-        .populate('author', 'name avatar'),
+        .populate('author', 'name avatar')
+        .populate('location', 'name address city rating reviewCount coverImage isPrimary'),
       Review.countDocuments(query),
       Review.aggregate([
         { $match: matchQuery },
-        { $group: { _id: '$rating', count: { $sum: 1 } } }
-      ])
+        { $group: { _id: '$rating', count: { $sum: 1 } } },
+      ]),
+      BusinessLocation.find({ business: businessId, active: { $ne: false } })
+        .select('name address city rating reviewCount coverImage isPrimary')
+        .sort({ isPrimary: -1, createdAt: 1 })
+        .lean(),
     ]);
 
     const distribution: Record<number, number> = { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 };
@@ -75,6 +78,7 @@ export const getReviews = asyncHandler(
       success: true,
       data: reviews,
       distribution,
+      branchSummaries,
       pagination: {
         current: page,
         total: Math.ceil(total / limit),
@@ -85,19 +89,26 @@ export const getReviews = asyncHandler(
   }
 );
 
-// ─── CREATE review ────────────────────────────────────────────────────────────
+// ─── CREATE review (authenticated + verified users, per branch) ───────────────
 export const createReview = asyncHandler(
   async (req: AuthRequest, res: Response): Promise<void> => {
     const { businessId } = req.params;
-    const { rating, comment, image, images, videos, authorName } = req.body;
+    const { rating, comment, image, images, videos, locationId } = req.body;
 
-    // Validate business ID format
     if (!businessId.match(/^[0-9a-fA-F]{24}$/)) {
       res.status(400).json({ success: false, message: 'Invalid business ID' });
       return;
     }
 
-    // Validate inputs
+    const userId = req.user?.id;
+    if (!userId) {
+      res.status(401).json({
+        success: false,
+        message: 'Please sign in and verify your email to submit a review.',
+      });
+      return;
+    }
+
     const parsedRating = Number(rating);
     if (!parsedRating || parsedRating < 1 || parsedRating > 5 || !Number.isInteger(parsedRating)) {
       res.status(400).json({ success: false, message: 'Rating must be a whole number between 1 and 5' });
@@ -119,97 +130,95 @@ export const createReview = asyncHandler(
       return;
     }
 
-    // Check business exists
     const business = await Business.findById(businessId);
     if (!business) {
       res.status(404).json({ success: false, message: 'Business not found' });
       return;
     }
 
-    // Try optional authentication manually
-    let userId: string | undefined = undefined;
-    let userName: string | undefined = undefined;
+    if (business.owner.toString() === userId) {
+      res.status(403).json({ success: false, message: 'You cannot review your own business' });
+      return;
+    }
 
-    const token = req.headers.authorization?.split(' ')[1];
-    if (token) {
-      try {
-        const decoded = jwt.verify(token, process.env.JWT_SECRET || 'your_secret_key') as any;
-        userId = decoded.id;
-        userName = decoded.name;
-      } catch (err) {
-        // ignore invalid token for optional auth
+    // Resolve target branch location (either explicitly chosen or primary branch)
+    let resolvedLocationId: mongoose.Types.ObjectId | undefined;
+    if (locationId) {
+      if (!mongoose.Types.ObjectId.isValid(String(locationId))) {
+        res.status(400).json({ success: false, message: 'Invalid branch/location ID' });
+        return;
+      }
+      const foundBranch = await BusinessLocation.findOne({ _id: locationId, business: businessId });
+      if (!foundBranch) {
+        res.status(404).json({ success: false, message: 'Selected branch not found for this business' });
+        return;
+      }
+      resolvedLocationId = foundBranch._id;
+    } else {
+      const primaryBranch = await BusinessLocation.findOne({ business: businessId }).sort({ isPrimary: -1, createdAt: 1 });
+      if (primaryBranch) {
+        resolvedLocationId = primaryBranch._id;
       }
     }
 
-    let resolvedAuthorName = '';
+    // Auto-verify badge if user completed/confirmed a booking for this business/branch
+    const completedBooking = await Booking.exists({
+      business: businessId,
+      customerUserId: userId,
+      status: { $in: ['confirmed', 'completed'] },
+      ...(resolvedLocationId ? { locationId: resolvedLocationId } : {}),
+    });
 
-    if (userId) {
-      // Prevent owner from reviewing their own business
-      if (business.owner.toString() === userId) {
-        res.status(403).json({ success: false, message: 'You cannot review your own business' });
-        return;
-      }
+    const resolvedAuthorName = req.user?.name || 'User';
 
-      // Check for duplicate (1 review per user per business) - update existing review if present
-      const existing = await Review.findOne({
-        business: businessId,
-        author: userId,
+    // Check duplicate review for this specific branch of the business
+    const duplicateQuery: Record<string, any> = {
+      business: businessId,
+      author: userId,
+      ...(resolvedLocationId
+        ? { location: resolvedLocationId }
+        : { $or: [{ location: { $exists: false } }, { location: null }] }),
+    };
+
+    const existing = await Review.findOne(duplicateQuery);
+    if (existing) {
+      existing.rating = parsedRating;
+      existing.comment = trimmed;
+      if (Array.isArray(images)) existing.images = images;
+      if (Array.isArray(videos)) existing.videos = videos;
+      if (completedBooking) existing.isVerified = true;
+      existing.authorName = resolvedAuthorName;
+      existing.updatedAt = new Date();
+      await existing.save();
+
+      await recalculateReviewAggregates(businessId, resolvedLocationId);
+      await existing.populate('author', 'name avatar');
+      await existing.populate('location', 'name address city rating reviewCount coverImage isPrimary');
+
+      res.status(200).json({
+        success: true,
+        message: 'Your review has been updated successfully',
+        data: existing,
       });
-
-      resolvedAuthorName = userName || 'Anonymous';
-
-      if (existing) {
-        existing.rating = parsedRating;
-        existing.comment = trimmed;
-        if (Array.isArray(images)) existing.images = images;
-        if (Array.isArray(videos)) existing.videos = videos;
-        existing.authorName = resolvedAuthorName;
-        existing.createdAt = new Date();
-        await existing.save();
-
-        // Recalculate business average rating
-        const stats = await Review.aggregate([
-          { $match: { business: new mongoose.Types.ObjectId(businessId) } },
-          { $group: { _id: '$business', nRating: { $sum: 1 }, avgRating: { $avg: '$rating' } } }
-        ]);
-        business.rating = Math.round(stats[0].avgRating * 10) / 10;
-        business.reviewCount = stats[0].nRating;
-        await business.save();
-
-        res.status(200).json({
-          success: true,
-          message: 'Your review has been updated successfully',
-          data: existing,
-        });
-        return;
-      }
-    } else {
-      // Guest validation
-      if (!authorName || typeof authorName !== 'string' || authorName.trim().length < 2) {
-        res.status(400).json({ success: false, message: 'Please provide your name (minimum 2 characters)' });
-        return;
-      }
-      if (authorName.trim().length > 50) {
-        res.status(400).json({ success: false, message: 'Name cannot exceed 50 characters' });
-        return;
-      }
-      resolvedAuthorName = authorName.trim();
+      return;
     }
 
     const review = await Review.create({
       business: businessId,
-      author: userId || undefined,
+      ...(resolvedLocationId ? { location: resolvedLocationId } : {}),
+      author: userId,
       authorName: resolvedAuthorName,
       rating: parsedRating,
       comment: trimmed,
+      isVerified: Boolean(completedBooking),
       image: image || (images && images.length > 0 ? images[0] : undefined),
       images: images || [],
       videos: videos || [],
     });
 
-    if (userId) {
-      await review.populate('author', 'name avatar');
-    }
+    await recalculateReviewAggregates(businessId, resolvedLocationId);
+    await review.populate('author', 'name avatar');
+    await review.populate('location', 'name address city rating reviewCount coverImage isPrimary');
 
     res.status(201).json({
       success: true,
@@ -244,6 +253,7 @@ export const deleteReview = asyncHandler(
     }
 
     await Review.findByIdAndDelete(reviewId);
+    await recalculateReviewAggregates(review.business, review.location);
 
     res.status(200).json({
       success: true,
@@ -302,7 +312,6 @@ export const reportReview = asyncHandler(
       return;
     }
 
-    // Only business owner or admin can report reviews
     const isOwner = business.owner.toString() === req.user?.id;
     const isAdmin = req.user?.role === 'admin';
     if (!isOwner && !isAdmin) {
@@ -347,7 +356,8 @@ export const getAllReviews = asyncHandler(
       .skip(skip)
       .limit(limit)
       .populate('author', 'name avatar')
-      .populate('business', 'name slug address city images logo coverImageUrl');
+      .populate('business', 'name slug address city images logo coverImageUrl')
+      .populate('location', 'name address city rating coverImage');
 
     res.status(200).json({
       success: true,

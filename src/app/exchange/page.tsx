@@ -1,7 +1,6 @@
 "use client";
 
 import React, { useState, useEffect, useMemo, useRef } from "react";
-import Navbar from "@/components/layout/Navbar";
 import { QRCodeSVG } from "qrcode.react";
 import { ExchangeIllustration } from "@/components/ui/ExchangeIllustration";
 import { ArrowDown, ArrowUp, ArrowUpDown, Coins, ShieldCheck, Zap, X, UserPlus, Gift, Send, Heart, CheckCircle2, Sparkles } from "lucide-react";
@@ -288,7 +287,6 @@ export default function ExchangePage() {
 
   return (
     <div className="min-h-screen bg-[hsl(var(--background))] text-[hsl(var(--foreground))]">
-      <Navbar />
 
 
       <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-32 pb-20 relative">

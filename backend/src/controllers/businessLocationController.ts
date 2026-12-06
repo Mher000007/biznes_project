@@ -1,32 +1,121 @@
 import { Request, Response } from 'express';
+import mongoose from 'mongoose';
 import BusinessLocation from '../models/BusinessLocation.js';
 import Business from '../models/Business.js';
+import Booking from '../models/Booking.js';
+import ExternalPlace from '../models/ExternalPlace.js';
 import { asyncHandler } from '../middleware/errorHandler.js';
-import { AuthRequest } from '../middleware/auth.js';
+import { AuthRequest, tryOptionalAuth } from '../middleware/auth.js';
 import { isValidCity } from '../utils/locationValidator.js';
+import { normalizePhoneE164, validatePhone } from '../utils/validators.js';
+
+const ALLOWED_LOCATION_FIELDS = [
+  'name',
+  'description',
+  'address',
+  'city',
+  'coordinates',
+  'phone',
+  'workingHours',
+  'operatingHours',
+  'coverImage',
+  'images',
+  'isPrimary',
+  'active',
+] as const;
+
+function sanitizeLocationPayload(body: Record<string, any>): Record<string, any> {
+  const payload: Record<string, any> = {};
+  for (const field of ALLOWED_LOCATION_FIELDS) {
+    if (body[field] !== undefined) {
+      payload[field] = body[field];
+    }
+  }
+  if (Array.isArray(payload.images)) {
+    payload.images = payload.images
+      .filter((img: any) => typeof img === 'string' && img.trim().length > 0)
+      .slice(0, 10);
+    if (!payload.coverImage && payload.images.length > 0) {
+      payload.coverImage = payload.images[0];
+    }
+  }
+  return payload;
+}
 
 // @desc    Get all locations for a business
 // @route   GET /api/businesses/:businessId/locations
-// @access  Public
+// @access  Public (optional auth for inactive/stats visibility)
 export const getLocations = asyncHandler(async (req: Request, res: Response) => {
   const { businessId } = req.params;
+  if (!mongoose.Types.ObjectId.isValid(businessId)) {
+    res.status(400).json({ success: false, message: 'Invalid business ID' });
+    return;
+  }
 
-  const locations = await BusinessLocation.find({ business: businessId }).sort({ isPrimary: -1, createdAt: 1 });
+  const includeInactive = req.query.includeInactive === 'true';
+  const withStats = req.query.withStats === 'true';
+
+  let isOwnerOrAdmin = false;
+  if (includeInactive || withStats) {
+    const authUser = await tryOptionalAuth(req);
+    if (authUser) {
+      if (authUser.role === 'admin') {
+        isOwnerOrAdmin = true;
+      } else {
+        const biz = await Business.findById(businessId).select('owner');
+        if (biz && biz.owner.toString() === authUser.id) {
+          isOwnerOrAdmin = true;
+        }
+      }
+    }
+  }
+
+  const filter: Record<string, any> = { business: businessId };
+  if (!(includeInactive && isOwnerOrAdmin)) {
+    filter.active = { $ne: false };
+  }
+
+  const locations = await BusinessLocation.find(filter)
+    .populate('externalPlaceId', 'name address city phone status')
+    .populate('requestedExternalPlaceId', 'name address city phone status')
+    .sort({ isPrimary: -1, createdAt: 1 })
+    .lean();
+
+  let data: any[] = locations;
+
+  if (withStats && isOwnerOrAdmin && locations.length > 0) {
+    const bookingCountsRaw = await Booking.aggregate([
+      {
+        $match: {
+          business: new mongoose.Types.ObjectId(businessId),
+          locationId: { $exists: true, $ne: null },
+        },
+      },
+      { $group: { _id: '$locationId', count: { $sum: 1 } } },
+    ]);
+    const bookingMap = new Map<string, number>();
+    bookingCountsRaw.forEach((row: any) => {
+      if (row._id) bookingMap.set(row._id.toString(), row.count);
+    });
+    data = locations.map((loc: any) => ({
+      ...loc,
+      bookingCount: bookingMap.get(loc._id.toString()) || 0,
+    }));
+  }
 
   res.status(200).json({
     success: true,
-    count: locations.length,
-    data: locations,
+    count: data.length,
+    data,
   });
 });
 
-// @desc    Add a new location
+// @desc    Add a new location / branch
 // @route   POST /api/businesses/:businessId/locations
-// @access  Private (Owner only)
+// @access  Private (Owner or admin)
 export const addLocation = asyncHandler(async (req: AuthRequest, res: Response) => {
   const { businessId } = req.params;
 
-  // Check if business exists and user is owner
   const business = await Business.findById(businessId);
   if (!business) {
     res.status(404).json({ success: false, message: 'Business not found' });
@@ -38,37 +127,67 @@ export const addLocation = asyncHandler(async (req: AuthRequest, res: Response) 
     return;
   }
 
-  // If this is set as primary, unset other primary locations
-  if (req.body.isPrimary) {
+  const payload = sanitizeLocationPayload(req.body);
+
+  if (payload.city && !isValidCity(payload.city)) {
+    res.status(400).json({ success: false, message: `Invalid city/region selected: ${payload.city}` });
+    return;
+  }
+
+  if (payload.phone !== undefined && payload.phone !== '') {
+    if (!validatePhone(String(payload.phone))) {
+      res.status(400).json({ success: false, message: 'Please provide a valid phone number' });
+      return;
+    }
+    payload.phone = normalizePhoneE164(String(payload.phone));
+  }
+
+  if (payload.isPrimary) {
     await BusinessLocation.updateMany(
       { business: businessId, isPrimary: true },
       { isPrimary: false }
     );
   } else {
-    // If it's the first location, make it primary automatically
     const count = await BusinessLocation.countDocuments({ business: businessId });
     if (count === 0) {
-      req.body.isPrimary = true;
+      payload.isPrimary = true;
     }
   }
 
-  if (req.body.city && !isValidCity(req.body.city)) {
-    res.status(400).json({ success: false, message: `Invalid city/region selected: ${req.body.city}` });
-    return;
-  }
+  const requestedExternalPlaceId =
+    req.body.requestedExternalPlaceId && mongoose.Types.ObjectId.isValid(String(req.body.requestedExternalPlaceId))
+      ? new mongoose.Types.ObjectId(String(req.body.requestedExternalPlaceId))
+      : undefined;
+
+  const isAdmin = req.user?.role === 'admin';
+  const branchStatus: 'approved' | 'pending_review' =
+    requestedExternalPlaceId && !isAdmin ? 'pending_review' : 'approved';
 
   const location = await BusinessLocation.create({
-    ...req.body,
+    ...payload,
     business: businessId,
+    status: branchStatus,
+    ...(requestedExternalPlaceId ? { requestedExternalPlaceId } : {}),
+    ...(requestedExternalPlaceId && isAdmin ? { externalPlaceId: requestedExternalPlaceId } : {}),
   });
 
-  // Sync to Business model if primary
+  if (requestedExternalPlaceId && isAdmin) {
+    await ExternalPlace.findByIdAndUpdate(requestedExternalPlaceId, {
+      $set: {
+        status: 'claimed',
+        claimedByBusiness: business._id,
+        claimedByLocation: location._id,
+        updatedAt: new Date(),
+      },
+    });
+  }
+
   if (location.isPrimary) {
     await Business.findByIdAndUpdate(businessId, {
       address: location.address,
       city: location.city,
       coordinates: location.coordinates,
-      phone: location.phone
+      ...(location.phone ? { phone: location.phone } : {}),
     });
   }
 
@@ -78,9 +197,9 @@ export const addLocation = asyncHandler(async (req: AuthRequest, res: Response) 
   });
 });
 
-// @desc    Update a location
+// @desc    Update a location / branch
 // @route   PUT /api/businesses/locations/:id
-// @access  Private (Owner only)
+// @access  Private (Owner or admin)
 export const updateLocation = asyncHandler(async (req: AuthRequest, res: Response) => {
   const { id } = req.params;
 
@@ -90,38 +209,54 @@ export const updateLocation = asyncHandler(async (req: AuthRequest, res: Respons
     return;
   }
 
-  // Check ownership
   const business = await Business.findById(location.business);
   if (business?.owner.toString() !== req.user?.id && req.user?.role !== 'admin') {
     res.status(403).json({ success: false, message: 'Not authorized to update this location' });
     return;
   }
 
-  // Handle primary flag changes
-  if (req.body.isPrimary && !location.isPrimary) {
+  const payload = sanitizeLocationPayload(req.body);
+  payload.updatedAt = new Date();
+
+  if (payload.city && !isValidCity(payload.city)) {
+    res.status(400).json({ success: false, message: `Invalid city/region selected: ${payload.city}` });
+    return;
+  }
+
+  if (payload.phone !== undefined && payload.phone !== '') {
+    if (!validatePhone(String(payload.phone))) {
+      res.status(400).json({ success: false, message: 'Please provide a valid phone number' });
+      return;
+    }
+    payload.phone = normalizePhoneE164(String(payload.phone));
+  }
+
+  if (payload.isPrimary && !location.isPrimary) {
     await BusinessLocation.updateMany(
       { business: location.business, isPrimary: true },
       { isPrimary: false }
     );
   }
 
-  if (req.body.city && !isValidCity(req.body.city)) {
-    res.status(400).json({ success: false, message: `Invalid city/region selected: ${req.body.city}` });
-    return;
+  if (req.body.requestedExternalPlaceId && mongoose.Types.ObjectId.isValid(String(req.body.requestedExternalPlaceId))) {
+    const reqPlaceId = new mongoose.Types.ObjectId(String(req.body.requestedExternalPlaceId));
+    payload.requestedExternalPlaceId = reqPlaceId;
+    if (req.user?.role !== 'admin') {
+      payload.status = 'pending_review';
+    }
   }
 
-  location = await BusinessLocation.findByIdAndUpdate(id, req.body, {
+  location = await BusinessLocation.findByIdAndUpdate(id, payload, {
     new: true,
     runValidators: true,
   });
 
-  // Sync to Business model if primary
   if (location && location.isPrimary) {
     await Business.findByIdAndUpdate(location.business, {
       address: location.address,
       city: location.city,
       coordinates: location.coordinates,
-      phone: location.phone
+      ...(location.phone ? { phone: location.phone } : {}),
     });
   }
 
@@ -131,9 +266,9 @@ export const updateLocation = asyncHandler(async (req: AuthRequest, res: Respons
   });
 });
 
-// @desc    Delete a location
+// @desc    Delete a location / branch
 // @route   DELETE /api/businesses/locations/:id
-// @access  Private (Owner only)
+// @access  Private (Owner or admin)
 export const deleteLocation = asyncHandler(async (req: AuthRequest, res: Response) => {
   const { id } = req.params;
 
@@ -143,29 +278,31 @@ export const deleteLocation = asyncHandler(async (req: AuthRequest, res: Respons
     return;
   }
 
-  // Check ownership
   const business = await Business.findById(location.business);
   if (business?.owner.toString() !== req.user?.id && req.user?.role !== 'admin') {
     res.status(403).json({ success: false, message: 'Not authorized to delete this location' });
     return;
   }
 
-  // Check if it's the last location or primary
   if (location.isPrimary) {
     const otherLocation = await BusinessLocation.findOne({
       business: location.business,
-      _id: { $ne: location._id }
+      _id: { $ne: location._id },
     });
-    
     if (otherLocation) {
-      // Reassign primary to another location
       otherLocation.isPrimary = true;
       await otherLocation.save();
-    } else {
-      // If it's the only location, they shouldn't delete it?
-      // Actually, business model holds a fallback primary address. We can allow deletion.
     }
   }
+
+  // Revert any ExternalPlace claimed specifically by this branch back to unclaimed
+  await ExternalPlace.updateMany(
+    { claimedByLocation: location._id },
+    {
+      $set: { status: 'unclaimed', updatedAt: new Date() },
+      $unset: { claimedByBusiness: 1, claimedByLocation: 1 },
+    }
+  );
 
   await location.deleteOne();
 

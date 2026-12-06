@@ -9,6 +9,7 @@ import { useI18n } from "@/i18n";
 export interface LocationItem {
   id: string | number;
   companyId?: string | number;
+  locationId?: string;
   lat: number;
   lng: number;
   name: string;
@@ -18,6 +19,8 @@ export interface LocationItem {
   rating?: number;
   reviewCount?: number;
   plan?: string;
+  isPromoted?: boolean;
+  adTier?: string;
   isOpen?: boolean;
   image?: string;
 }
@@ -27,22 +30,29 @@ export interface MapWorkspaceProps {
   locations: LocationItem[];
   hoveredLocationId?: string | number | null;
   onMapClick?: () => void;
+  defaultCenter?: [number, number];
+  fitAllBounds?: boolean;
+  showHorecaPlaces?: boolean;
 }
 
 export default function MapWorkspace({
   locations,
   hoveredLocationId,
   onMapClick,
+  defaultCenter,
+  fitAllBounds = true,
+  showHorecaPlaces = true,
 }: MapWorkspaceProps) {
   const theme = useSelector((s: RootState) => s.ui.theme);
   const { locale, t } = useI18n();
 
   // Yerevan default fallback center coordinates
   const center: [number, number] = useMemo(() => {
-    return locations.length > 0
-      ? [locations[0].lat, locations[0].lng]
-      : [40.1872, 44.5152];
-  }, [locations]);
+    if (fitAllBounds && locations.length > 0) {
+      return [locations[0].lat, locations[0].lng];
+    }
+    return defaultCenter || (locations.length > 0 ? [locations[0].lat, locations[0].lng] : [40.1811, 44.5136]);
+  }, [locations, defaultCenter, fitAllBounds]);
 
   // Convert locations data to LeafletMap compatible markers
   const markers: LeafletMarkerItem[] = useMemo(() => {
@@ -54,8 +64,10 @@ export default function MapWorkspace({
         ? `<span class="popup-status is-closed">● ${closedText}</span>`
         : `<span class="popup-status is-open">● ${openText}</span>`;
 
+      const promotedText = locale === 'hy' ? '★ Առաջարկվում է' : locale === 'ru' ? '★ Рекомендуем' : '★ Recommended';
       const popupContent = `
         <div class="popup-content">
+          ${loc.isPromoted ? `<span style="display:inline-block;margin-bottom:4px;padding:2px 8px;border-radius:999px;background:linear-gradient(90deg,#f59e0b,#ea580c);color:#fff;font-size:10px;font-weight:800;">${promotedText}</span>` : ""}
           <h4 class="popup-content__title">${loc.name}</h4>
           ${loc.category ? `<p class="popup-content__category">${loc.category}</p>` : ""}
           ${loc.addressDetails ? `<p class="popup-content__address">${loc.addressDetails}</p>` : ""}
@@ -66,6 +78,7 @@ export default function MapWorkspace({
       return {
         id: loc.id,
         companyId: loc.companyId,
+        locationId: loc.locationId,
         lat: loc.lat,
         lng: loc.lng,
         popupContent,
@@ -75,6 +88,8 @@ export default function MapWorkspace({
         rating: loc.rating,
         reviewCount: loc.reviewCount,
         plan: loc.plan,
+        isPromoted: Boolean(loc.isPromoted),
+        adTier: loc.adTier,
         isOpen: loc.isOpen,
         image: loc.image,
       };
@@ -87,14 +102,15 @@ export default function MapWorkspace({
     <div className="map-viewport-wrapper">
       <LeafletMap
         center={center}
-        zoom={locations.length === 1 ? 15 : 13}
+        zoom={locations.length === 1 && fitAllBounds ? 15 : 13}
         markers={markers}
         height="100%"
         scrollWheelZoom={false}
         zoomControl={true}
         tileLayerUrl={tileLayerUrl}
         tileLayerAttribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors &copy; <a href="https://carto.com/attributions">CARTO</a>'
-        fitAllBounds={true}
+        fitAllBounds={fitAllBounds}
+        showHorecaPlaces={showHorecaPlaces}
         hoveredLocationId={hoveredLocationId}
         onMapClick={onMapClick}
       />

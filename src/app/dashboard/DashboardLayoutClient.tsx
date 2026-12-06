@@ -30,6 +30,7 @@ import {
   X,
   Receipt,
   Wallet,
+  Megaphone,
 } from "lucide-react";
 import UnverifiedBanner from "@/components/dashboard/UnverifiedBanner";
 
@@ -38,7 +39,7 @@ function DashboardLayoutInner({ children }: { children: React.ReactNode }) {
   const router = useRouter();
   const searchParams = useSearchParams();
   const { currentUser, isLoading, logout } = useAuth();
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
 
   const [profileExpanded, setProfileExpanded] = useState(true);
   const [unreadCount, setUnreadCount] = useState(0);
@@ -125,6 +126,7 @@ function DashboardLayoutInner({ children }: { children: React.ReactNode }) {
     { href: "/dashboard", label: navT.overview || "Overview", icon: LayoutDashboard },
     { href: "/dashboard/profile", label: navT.businessProfile || "Business Profile", icon: Building2 },
     { href: "/dashboard/offers", label: navT.menusOffers || "Menus & Offers", icon: Utensils },
+    { href: "/dashboard/ads", label: navT.adsBoost || (locale === "hy" ? "Գովազդներ և Բուսթ" : locale === "ru" ? "Реклама и Буст" : "Ads & Boost"), icon: Megaphone },
     { href: "/dashboard/locations", label: navT.myLocations || "My Locations", icon: MapPin },
     { href: "/dashboard/stories", label: navT.stories || "Stories", icon: Sparkles },
     { href: "/dashboard/inquiries", label: navT.inquiries || "Inquiries", icon: MessageSquare },

@@ -4,10 +4,11 @@ import { usePathname } from "next/navigation";
 import { CATEGORIES } from "@/lib/constants";
 
 import { useI18n } from "@/i18n";
+import { openCookieSettingsModal } from "@/lib/cookieConsent";
 
 export default function Footer() {
   const pathname = usePathname();
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
 
   if (pathname.startsWith("/admin-secure") || pathname.startsWith("/dashboard")) {
     return null;
@@ -71,8 +72,19 @@ export default function Footer() {
           </div>
         </div>
 
-        <div className="flex items-center justify-between border-t border-[hsl(var(--border))] py-5">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[hsl(var(--border))] py-5">
           <p className="text-[11px] text-[hsl(var(--muted-foreground))]">© 2026 TREEO</p>
+          <button
+            type="button"
+            onClick={openCookieSettingsModal}
+            className="text-[11px] text-[hsl(var(--muted-foreground))] hover:text-[hsl(var(--foreground))] underline-offset-4 hover:underline transition-colors cursor-pointer"
+          >
+            {locale === "hy"
+              ? "Cookie կարգավորումներ"
+              : locale === "ru"
+              ? "Настройки Cookie"
+              : "Cookie Settings"}
+          </button>
         </div>
       </div>
     </footer>

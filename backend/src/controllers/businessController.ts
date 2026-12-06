@@ -7,9 +7,55 @@ import BusinessLocation from '../models/BusinessLocation.js';
 import PageVisit from '../models/PageVisit.js';
 import DailySummary from '../models/DailySummary.js';
 import Offer from '../models/Offer.js';
+import User from '../models/User.js';
 import { asyncHandler } from '../middleware/errorHandler.js';
+import { tryOptionalAuth } from '../middleware/auth.js';
 import { triggerOnboardingWebhook } from '../utils/n8n.js';
 import { isValidCity } from '../utils/locationValidator.js';
+import { normalizePhoneE164, validateEmail, validatePhone } from '../utils/validators.js';
+import { verifyPhoneVerificationToken } from '../utils/tokenUtils.js';
+
+const ALLOWED_BUSINESS_UPDATE_FIELDS = [
+  'name',
+  'description',
+  'category',
+  'email',
+  'phone',
+  'website',
+  'logo',
+  'images',
+  'address',
+  'city',
+  'country',
+  'coordinates',
+  'latitude',
+  'longitude',
+  'services',
+  'menu',
+  'sets',
+  'highlights',
+  'layoutConfig',
+  'metadata',
+  'tags',
+] as const;
+
+async function canViewUnpublishedBusiness(req: Request, business: any): Promise<boolean> {
+  if (business.verified && business.active) {
+    return true;
+  }
+  const authUser = await tryOptionalAuth(req);
+  if (!authUser) {
+    return false;
+  }
+  if (authUser.role === 'admin') {
+    return true;
+  }
+  const ownerId =
+    business.owner && typeof business.owner === 'object' && business.owner._id
+      ? business.owner._id.toString()
+      : business.owner?.toString();
+  return Boolean(ownerId && ownerId === authUser.id);
+}
 
 // Get all businesses
 export const getBusinesses = asyncHandler(async (req: Request, res: Response): Promise<void> => {
@@ -25,7 +71,16 @@ export const getBusinesses = asyncHandler(async (req: Request, res: Response): P
 
   if (featuredSliderOnly === 'true') {
     filter['featuredSlider.active'] = true;
-    filter['featuredSlider.expiresAt'] = { $gt: new Date() };
+    filter.$and = [
+      ...(filter.$and || []),
+      {
+        $or: [
+          { 'featuredSlider.expiresAt': { $gt: new Date() } },
+          { 'featuredSlider.expiresAt': { $exists: false } },
+          { 'featuredSlider.expiresAt': null },
+        ],
+      },
+    ];
   }
 
   if (category) {
@@ -42,7 +97,21 @@ export const getBusinesses = asyncHandler(async (req: Request, res: Response): P
   }
 
   if (city) {
-    filter.city = new RegExp(`^${city}$`, 'i');
+    const escapedCity = city.toString().trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const cityRegex = new RegExp(`^${escapedCity}$`, 'i');
+    const branchBizIds = await BusinessLocation.find({
+      active: { $ne: false },
+      city: cityRegex,
+    }).distinct('business');
+    filter.$and = [
+      ...(filter.$and || []),
+      {
+        $or: [
+          { city: cityRegex },
+          ...(branchBizIds.length > 0 ? [{ _id: { $in: branchBizIds } }] : []),
+        ],
+      },
+    ];
   }
 
   if (featured) {
@@ -82,6 +151,7 @@ export const getBusinesses = asyncHandler(async (req: Request, res: Response): P
     if (filter.$or) {
       // If we already have a price filter, combine them with $and
       filter.$and = [
+        ...(filter.$and || []),
         { $or: filter.$or },
         { $or: searchConditions }
       ];
@@ -102,16 +172,17 @@ export const getBusinesses = asyncHandler(async (req: Request, res: Response): P
     .limit(limitNum);
 
   if (sort === '-rating') {
-    businessesQuery = businessesQuery.sort({ rating: -1, reviewCount: -1, featured: -1 });
+    businessesQuery = businessesQuery.sort({ isPromoted: -1, rating: -1, reviewCount: -1, featured: -1 });
   } else if (sort === 'featuredSliderOrder') {
     businessesQuery = businessesQuery.sort({ 'featuredSlider.order': 1 });
   } else {
-    businessesQuery = businessesQuery.sort({ featured: -1, createdAt: -1 });
+    businessesQuery = businessesQuery.sort({ isPromoted: -1, featured: -1, createdAt: -1 });
   }
 
   const businesses = await businessesQuery;
 
   const total = await Business.countDocuments(filter);
+  const now = new Date();
 
   const populatedBusinesses = await Promise.all(businesses.map(async (biz) => {
     try {
@@ -121,6 +192,20 @@ export const getBusinesses = asyncHandler(async (req: Request, res: Response): P
       const bizObj = biz.toObject() as any;
       bizObj.plan = plan;
       bizObj.locations = locations || [];
+
+      const activePromos = Array.isArray(bizObj.promotions)
+        ? bizObj.promotions.filter((p: any) => p.active && (!p.expiresAt || new Date(p.expiresAt) > now))
+        : [];
+      const hasPromotedFlag = Boolean(bizObj.isPromoted && (!bizObj.promotedUntil || new Date(bizObj.promotedUntil) > now));
+      const hasFeaturedSlider = Boolean(bizObj.featuredSlider?.active && (!bizObj.featuredSlider.expiresAt || new Date(bizObj.featuredSlider.expiresAt) > now));
+
+      bizObj.activePromotions = activePromos;
+      bizObj.hasPaidPromo = hasPromotedFlag || activePromos.length > 0;
+      bizObj.featuredSlider = hasFeaturedSlider ? bizObj.featuredSlider : { active: false };
+      bizObj.isPromoted = bizObj.hasPaidPromo || hasFeaturedSlider;
+      if (!bizObj.adTier || bizObj.adTier === 'none') {
+        bizObj.adTier = bizObj.isPromoted ? 'boost' : 'none';
+      }
 
       // Filter heavy base64 image data URLs (> 100KB) from list responses to keep payload light (< 50KB) and prevent proxy ECONNRESET
       if (Array.isArray(bizObj.images)) {
@@ -172,7 +257,7 @@ export const getBusinessById = asyncHandler(async (req: Request, res: Response):
     .populate('category')
     .populate('owner', 'name email phone');
 
-  if (!business) {
+  if (!business || !(await canViewUnpublishedBusiness(req, business))) {
     res.status(404).json({ success: false, message: 'Business not found' });
     return;
   }
@@ -195,31 +280,28 @@ export const getBusinessById = asyncHandler(async (req: Request, res: Response):
 export const getBusinessBySlug = asyncHandler(
   async (req: Request, res: Response): Promise<void> => {
     const slugOrId = req.params.slug;
-    let business = await Business.findOneAndUpdate(
-      { slug: slugOrId },
-      { $inc: { views: 1 } },
-      { new: true }
-    )
+    let business = await Business.findOne({ slug: slugOrId })
       .populate('category')
       .populate('owner', 'name email phone')
       .populate('highlights.stories')
       .populate('highlights.offers');
 
     if (!business && mongoose.Types.ObjectId.isValid(slugOrId)) {
-      business = await Business.findByIdAndUpdate(
-        slugOrId,
-        { $inc: { views: 1 } },
-        { new: true }
-      )
+      business = await Business.findById(slugOrId)
         .populate('category')
         .populate('owner', 'name email phone')
         .populate('highlights.stories')
         .populate('highlights.offers');
     }
 
-    if (!business) {
+    if (!business || !(await canViewUnpublishedBusiness(req, business))) {
       res.status(404).json({ success: false, message: 'Business not found' });
       return;
+    }
+
+    if (business.verified && business.active) {
+      await Business.updateOne({ _id: business._id }, { $inc: { views: 1 } });
+      business.views = (business.views || 0) + 1;
     }
 
     // Log the visit asynchronously
@@ -228,7 +310,7 @@ export const getBusinessBySlug = asyncHandler(
     });
 
     const sub = await Subscription.findOne({ business: business._id, status: 'active' });
-    const locations = await BusinessLocation.find({ business: business._id }).sort({ isPrimary: -1, createdAt: 1 });
+    const locations = await BusinessLocation.find({ business: business._id, active: { $ne: false } }).sort({ isPrimary: -1, createdAt: 1 });
     const offers = await Offer.find({ business: business._id }).sort({ createdAt: -1 });
     const plan = sub ? sub.plan : 'starter';
 
@@ -236,6 +318,17 @@ export const getBusinessBySlug = asyncHandler(
     bizObj.plan = plan;
     bizObj.locations = locations;
     bizObj.offers = offers;
+
+    const now = new Date();
+    const activePromos = Array.isArray(bizObj.promotions)
+      ? bizObj.promotions.filter((p: any) => p.active && (!p.expiresAt || new Date(p.expiresAt) > now))
+      : [];
+    const hasPromotedFlag = Boolean(bizObj.isPromoted && (!bizObj.promotedUntil || new Date(bizObj.promotedUntil) > now));
+    const hasFeaturedSlider = Boolean(bizObj.featuredSlider?.active && (!bizObj.featuredSlider.expiresAt || new Date(bizObj.featuredSlider.expiresAt) > now));
+    bizObj.activePromotions = activePromos;
+    bizObj.hasPaidPromo = hasPromotedFlag || activePromos.length > 0;
+    bizObj.featuredSlider = hasFeaturedSlider ? bizObj.featuredSlider : { active: false };
+    bizObj.isPromoted = bizObj.hasPaidPromo || hasFeaturedSlider;
 
     if (Array.isArray(bizObj.highlights)) {
       bizObj.highlights = bizObj.highlights.map((h: any) => {
@@ -294,6 +387,22 @@ export const createBusiness = asyncHandler(
       res.status(400).json({
         success: false,
         message: `Please provide all required fields. Missing: ${missingFields.join(', ')}`,
+      });
+      return;
+    }
+
+    if (!validateEmail(String(email))) {
+      res.status(400).json({
+        success: false,
+        message: 'Please provide a valid business email address',
+      });
+      return;
+    }
+
+    if (!validatePhone(String(phone))) {
+      res.status(400).json({
+        success: false,
+        message: 'Please provide a valid phone number',
       });
       return;
     }
@@ -358,6 +467,19 @@ export const createBusiness = asyncHandler(
     }
 
     const finalCoordinates = coordinates || (latitude !== undefined && longitude !== undefined ? { latitude: Number(latitude), longitude: Number(longitude) } : undefined);
+    const normalizedPhone = normalizePhoneE164(String(phone));
+    const ownerUser = req.user?.id ? await User.findById(req.user.id).select('verified phone phoneVerified') : null;
+    const phoneTokenValid =
+      Boolean(req.body.phoneVerificationToken) &&
+      verifyPhoneVerificationToken(String(req.body.phoneVerificationToken), normalizedPhone);
+    const isPhoneVerified = Boolean(
+      phoneTokenValid ||
+      (ownerUser?.phoneVerified && ownerUser.phone && normalizePhoneE164(ownerUser.phone) === normalizedPhone)
+    );
+    const requestedExternalPlaceId =
+      req.body.requestedExternalPlaceId && mongoose.Types.ObjectId.isValid(req.body.requestedExternalPlaceId)
+        ? req.body.requestedExternalPlaceId
+        : undefined;
 
     const business = new Business({
       name,
@@ -365,7 +487,7 @@ export const createBusiness = asyncHandler(
       category: categoryId,
       owner: req.user?.id,
       email,
-      phone,
+      phone: normalizedPhone,
       address,
       city,
       country,
@@ -375,9 +497,29 @@ export const createBusiness = asyncHandler(
       highlights,
       layoutConfig,
       coordinates: finalCoordinates,
+      verified: false,
+      active: true,
+      phoneVerified: isPhoneVerified,
+      onboardingStatus: ownerUser?.verified ? 'pending_review' : 'awaiting_email',
+      ...(requestedExternalPlaceId ? { requestedExternalPlaceId } : {}),
     });
 
     await business.save();
+
+    // Automatically create the primary BusinessLocation so branch #1 always exists cleanly
+    await BusinessLocation.create({
+      business: business._id,
+      name: business.name,
+      address: address || '',
+      city,
+      coordinates: finalCoordinates,
+      phone: normalizedPhone,
+      operatingHours: Array.isArray(req.body.metadata?.operatingHours) ? req.body.metadata.operatingHours : undefined,
+      isPrimary: true,
+      active: true,
+      status: 'approved',
+      ...(requestedExternalPlaceId ? { requestedExternalPlaceId } : {}),
+    });
 
     // Increment business count in category
     await Category.findByIdAndUpdate(categoryId, { $inc: { businessCount: 1 } });
@@ -409,7 +551,35 @@ export const updateBusiness = asyncHandler(
       return;
     }
 
-    const updateData = { ...req.body };
+    const updateData: Record<string, any> = {};
+    for (const key of ALLOWED_BUSINESS_UPDATE_FIELDS) {
+      if (req.body[key] !== undefined) {
+        updateData[key] = req.body[key];
+      }
+    }
+
+    if (typeof req.body.active === 'boolean' && business.verified) {
+      updateData.active = req.body.active;
+    }
+
+    if (updateData.email !== undefined && !validateEmail(String(updateData.email))) {
+      res.status(400).json({
+        success: false,
+        message: 'Please provide a valid business email address',
+      });
+      return;
+    }
+
+    if (updateData.phone !== undefined) {
+      if (!validatePhone(String(updateData.phone))) {
+        res.status(400).json({
+          success: false,
+          message: 'Please provide a valid phone number',
+        });
+        return;
+      }
+      updateData.phone = normalizePhoneE164(String(updateData.phone));
+    }
 
     if (updateData.city && !isValidCity(updateData.city)) {
       res.status(400).json({
@@ -477,6 +647,9 @@ export const updateBusiness = asyncHandler(
         longitude: Number(updateData.longitude)
       };
     }
+    delete updateData.latitude;
+    delete updateData.longitude;
+    updateData.updatedAt = new Date();
 
     business = await Business.findByIdAndUpdate(req.params.id, updateData, {
       new: true,
@@ -778,4 +951,360 @@ export const getPremiumSliderBusinesses = asyncHandler(async (req: Request, res:
   }).select('id name slug logo').sort({ 'premiumSlider.order': 1 });
 
   res.status(200).json({ success: true, count: businesses.length, data: businesses });
+});
+
+// @desc    Get showcase menus, dishes, sets & promoted food ads for homepage & /menus
+// @route   GET /api/businesses/showcase-menus
+// @access  Public
+export const getShowcaseMenus = asyncHandler(async (req: Request, res: Response) => {
+  const now = new Date();
+  const offerBizIds = await Offer.distinct('business');
+  const businesses = await Business.find({
+    active: true,
+    verified: true,
+    $or: [
+      { 'menu.0': { $exists: true } },
+      { 'sets.0': { $exists: true } },
+      { 'promotions.0': { $exists: true } },
+      { _id: { $in: offerBizIds } },
+    ],
+  })
+    .populate('category', 'name slug')
+    .select('name slug logo images metadata shortDescription description city rating reviewCount menu sets services promotions isPromoted promotedUntil adTier featuredSlider')
+    .sort({ isPromoted: -1, rating: -1 })
+    .limit(60);
+
+  const bizIds = businesses.map((b) => b._id);
+  const [offersAgg, activePaidSubs] = await Promise.all([
+    Offer.aggregate([
+      { $match: { business: { $in: bizIds } } },
+      { $group: { _id: '$business', count: { $sum: 1 } } },
+    ]),
+    Subscription.find({
+      business: { $in: bizIds },
+      plan: { $in: ['standard', 'premium'] },
+      status: 'active',
+      $or: [
+        { endDate: { $gt: now } },
+        { endDate: { $exists: false } },
+        { endDate: null },
+      ],
+    })
+      .select('business plan')
+      .lean(),
+  ]);
+  const offersCountMap = new Map<string, number>();
+  for (const row of offersAgg) {
+    offersCountMap.set(String(row._id), row.count);
+  }
+  const planMap = new Map<string, string>();
+  for (const sub of activePaidSubs) {
+    planMap.set(String(sub.business), sub.plan);
+  }
+
+  const promotedAds: any[] = [];
+  const restaurants: any[] = [];
+  const items: any[] = [];
+
+  for (const biz of businesses) {
+    const bObj = biz.toObject() as any;
+    const activePromos = (bObj.promotions || []).filter(
+      (p: any) => p.active && (!p.expiresAt || new Date(p.expiresAt) > now)
+    );
+    const hasFeaturedSlider = Boolean(
+      bObj.featuredSlider?.active &&
+        (!bObj.featuredSlider.expiresAt || new Date(bObj.featuredSlider.expiresAt) > now)
+    );
+    const hasPaidPromo =
+      Boolean(bObj.isPromoted && (!bObj.promotedUntil || new Date(bObj.promotedUntil) > now)) ||
+      activePromos.length > 0;
+    const bizIsPromoted = hasPaidPromo || hasFeaturedSlider;
+
+    const dishesList = Array.isArray(bObj.menu) ? bObj.menu : [];
+    const setsList = Array.isArray(bObj.sets) ? bObj.sets : [];
+    const offersCount = offersCountMap.get(String(bObj._id)) || 0;
+    const coverCandidate = Array.isArray(bObj.metadata?.coverUrl)
+      ? bObj.metadata.coverUrl[0]
+      : bObj.metadata?.coverUrl || (Array.isArray(bObj.images) && bObj.images[0]) || '';
+
+    restaurants.push({
+      id: String(bObj._id),
+      name: bObj.name,
+      slug: bObj.slug,
+      logo: bObj.logo || '',
+      coverImage: coverCandidate || bObj.logo || '',
+      city: bObj.city || 'Yerevan',
+      categoryName: typeof bObj.category === 'object' ? bObj.category?.name : bObj.category || 'HoReCa',
+      shortDescription: bObj.shortDescription || bObj.description?.slice(0, 110) || '',
+      rating: bObj.rating || 0,
+      reviewCount: bObj.reviewCount || 0,
+      dishesCount: dishesList.length,
+      setsCount: setsList.length,
+      offersCount,
+      plan: planMap.get(String(bObj._id)) || 'starter',
+      isPromoted: bizIsPromoted,
+      hasPaidPromo,
+      featuredSlider: hasFeaturedSlider ? bObj.featuredSlider : null,
+      adTier: bObj.adTier || 'none',
+      sampleItems: [
+        ...dishesList.slice(0, 2).map((d: any) => d.name),
+        ...setsList.slice(0, 1).map((s: any) => s.name),
+      ].filter(Boolean),
+    });
+
+    for (const promo of activePromos) {
+      if (promo.type === 'menu_dish_ad' || promo.type === 'vip_package') {
+        promotedAds.push({
+          id: `promo-${promo._id}`,
+          promoId: promo._id,
+          type: promo.targetItemType || 'dish',
+          name: promo.targetItemName || promo.title,
+          tagline: promo.tagline || promo.title,
+          price: promo.targetItemPrice || 0,
+          image: promo.targetItemImage || bObj.logo || '',
+          businessId: bObj._id,
+          businessName: bObj.name,
+          businessSlug: bObj.slug,
+          businessLogo: bObj.logo || '',
+          businessCity: bObj.city || 'Yerevan',
+          rating: bObj.rating || 0,
+          isAd: true,
+        });
+      }
+    }
+
+    for (const dish of dishesList) {
+      const dishPromoted = Boolean(
+        dish.isPromoted && (!dish.promotedUntil || new Date(dish.promotedUntil) > now)
+      );
+      items.push({
+        id: String(dish._id || `${bObj._id}-${dish.name}`),
+        itemType: 'dish',
+        name: dish.name,
+        description: dish.description || '',
+        ingredients: dish.ingredients || dish.description || '',
+        price: Number(dish.price) || 0,
+        weight: dish.weight || '',
+        category: dish.category || 'Dish',
+        image: dish.image || '',
+        isPromoted: dishPromoted || bizIsPromoted,
+        businessId: bObj._id,
+        businessName: bObj.name,
+        businessSlug: bObj.slug,
+        businessLogo: bObj.logo || '',
+        businessCity: bObj.city || 'Yerevan',
+        rating: bObj.rating || 0,
+      });
+    }
+
+    for (const setItem of setsList) {
+      const setPromoted = Boolean(
+        setItem.isPromoted && (!setItem.promotedUntil || new Date(setItem.promotedUntil) > now)
+      );
+      items.push({
+        id: String(setItem._id || `${bObj._id}-set-${setItem.name}`),
+        itemType: 'set',
+        name: setItem.name,
+        description: setItem.description || '',
+        ingredients: setItem.ingredients || setItem.description || '',
+        price: Number(setItem.price) || 0,
+        weight: setItem.weight || '',
+        pax: setItem.pax || 2,
+        category: 'Set',
+        image: setItem.image || '',
+        isPromoted: setPromoted || bizIsPromoted,
+        businessId: bObj._id,
+        businessName: bObj.name,
+        businessSlug: bObj.slug,
+        businessLogo: bObj.logo || '',
+        businessCity: bObj.city || 'Yerevan',
+        rating: bObj.rating || 0,
+      });
+    }
+  }
+
+  // Sort promoted restaurants first, then by total dishes+sets+offers & rating
+  restaurants.sort((a, b) => {
+    if (a.isPromoted !== b.isPromoted) return a.isPromoted ? -1 : 1;
+    const totalA = a.dishesCount + a.setsCount + a.offersCount;
+    const totalB = b.dishesCount + b.setsCount + b.offersCount;
+    if (totalB !== totalA) return totalB - totalA;
+    return (b.rating || 0) - (a.rating || 0);
+  });
+
+  // Sort promoted items first, then items with photos & high rating
+  items.sort((a, b) => {
+    if (a.isPromoted !== b.isPromoted) return a.isPromoted ? -1 : 1;
+    if (Boolean(a.image) !== Boolean(b.image)) return a.image ? -1 : 1;
+    return (b.rating || 0) - (a.rating || 0);
+  });
+
+  res.status(200).json({
+    success: true,
+    data: {
+      promotedAds,
+      restaurants,
+      items: items.slice(0, 36),
+    },
+  });
+});
+
+// @desc    Activate a paid promotion / ad package for a business
+// @route   POST /api/businesses/:id/promotions
+// @access  Private (Owner)
+export const activatePromotion = asyncHandler(async (req: Request & { user?: any }, res: Response): Promise<void> => {
+  const { id } = req.params;
+  const {
+    type,
+    title,
+    targetItemId,
+    targetItemName,
+    targetItemImage,
+    targetItemPrice,
+    targetItemType,
+    tagline,
+    durationDays = 14,
+    pricePaid,
+  } = req.body;
+
+  const allowedTypes = ['menu_dish_ad', 'recommended_restaurant', 'discover_badge_map', 'hero_banner', 'vip_package'];
+  if (!type || !allowedTypes.includes(type)) {
+    res.status(400).json({ success: false, message: 'Invalid promotion package type' });
+    return;
+  }
+
+  let business: any = null;
+  if (id === 'me') {
+    business = await Business.findOne({ owner: req.user?.id });
+  } else if (mongoose.Types.ObjectId.isValid(id)) {
+    business = await Business.findById(id);
+  }
+
+  if (!business) {
+    res.status(404).json({ success: false, message: 'Business not found' });
+    return;
+  }
+
+  if (business.owner.toString() !== req.user?.id) {
+    res.status(403).json({ success: false, message: 'Not authorized to promote this business' });
+    return;
+  }
+
+  const days = Math.max(1, Math.min(365, Number(durationDays) || 14));
+  const startsAt = new Date();
+  const expiresAt = new Date();
+  expiresAt.setDate(expiresAt.getDate() + days);
+
+  const newPromo = {
+    type,
+    title: title || type,
+    targetItemId: targetItemId || undefined,
+    targetItemName: targetItemName || undefined,
+    targetItemImage: targetItemImage || undefined,
+    targetItemPrice: targetItemPrice !== undefined ? Number(targetItemPrice) : undefined,
+    targetItemType: targetItemType || undefined,
+    tagline: tagline || undefined,
+    pricePaid: Number(pricePaid) || 0,
+    durationDays: days,
+    active: true,
+    startsAt,
+    expiresAt,
+    impressions: 0,
+    clicks: 0,
+  };
+
+  if (!Array.isArray(business.promotions)) {
+    business.promotions = [];
+  }
+  business.promotions.push(newPromo as any);
+
+  // Elevate business promotion status
+  business.isPromoted = true;
+  if (!business.promotedUntil || expiresAt > business.promotedUntil) {
+    business.promotedUntil = expiresAt;
+  }
+
+  if (type === 'vip_package' || type === 'hero_banner') {
+    business.adTier = 'spotlight';
+    business.featured = true;
+    business.featuredSlider = { active: true, expiresAt, order: 0 };
+  } else if (type === 'recommended_restaurant') {
+    if (business.adTier !== 'spotlight') business.adTier = 'vip';
+    business.featured = true;
+    business.featuredSlider = { active: true, expiresAt, order: business.featuredSlider?.order || 0 };
+  } else if (type === 'discover_badge_map') {
+    if (business.adTier === 'none') business.adTier = 'boost';
+    business.featured = true;
+  } else if (type === 'menu_dish_ad' && targetItemId) {
+    if (business.adTier === 'none') business.adTier = 'boost';
+    // Flag target dish or set as promoted
+    if (Array.isArray(business.menu)) {
+      business.menu.forEach((m: any) => {
+        if (String(m._id) === String(targetItemId) || m.name === targetItemName) {
+          m.isPromoted = true;
+          m.promotedUntil = expiresAt;
+        }
+      });
+    }
+    if (Array.isArray(business.sets)) {
+      business.sets.forEach((s: any) => {
+        if (String(s._id) === String(targetItemId) || s.name === targetItemName) {
+          s.isPromoted = true;
+          s.promotedUntil = expiresAt;
+        }
+      });
+    }
+  }
+
+  await business.save();
+
+  res.status(201).json({
+    success: true,
+    message: 'Promotion activated successfully',
+    data: business,
+  });
+});
+
+// @desc    Deactivate / pause a promotion
+// @route   DELETE /api/businesses/:id/promotions/:promoId
+// @access  Private (Owner)
+export const deactivatePromotion = asyncHandler(async (req: Request & { user?: any }, res: Response): Promise<void> => {
+  const { id, promoId } = req.params;
+
+  const business: any = id === 'me'
+    ? await Business.findOne({ owner: req.user?.id })
+    : await Business.findById(id);
+
+  if (!business) {
+    res.status(404).json({ success: false, message: 'Business not found' });
+    return;
+  }
+
+  if (business.owner.toString() !== req.user?.id) {
+    res.status(403).json({ success: false, message: 'Not authorized' });
+    return;
+  }
+
+  business.promotions = (business.promotions || []).map((p: any) => {
+    if (String(p._id) === String(promoId)) {
+      p.active = false;
+    }
+    return p;
+  });
+
+  const now = new Date();
+  const stillActive = (business.promotions || []).filter(
+    (p: any) => p.active && (!p.expiresAt || new Date(p.expiresAt) > now)
+  );
+  business.isPromoted = stillActive.length > 0;
+  if (stillActive.length === 0) {
+    business.adTier = 'none';
+  }
+
+  await business.save();
+
+  res.status(200).json({
+    success: true,
+    data: business,
+  });
 });

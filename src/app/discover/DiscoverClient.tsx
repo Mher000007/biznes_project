@@ -72,6 +72,13 @@ function normalizeBackendBusiness(b: any) {
     status: b.active ? "active" : "inactive",
     isFeatured: b.featured || false,
     isVerified: b.verified || false,
+    isPromoted: Boolean(b.isPromoted),
+    hasPaidPromo: Boolean(b.hasPaidPromo),
+    featuredSlider: b.featuredSlider || undefined,
+    promotedUntil: b.promotedUntil,
+    adTier: b.adTier || "none",
+    activePromotions: b.activePromotions || [],
+    plan: b.plan || "standard",
     viewCount: b.views || 0,
     inquiryCount: 0,
     ratingAvg: b.rating || 0,
@@ -100,6 +107,14 @@ function DiscoverContent() {
   const itemsPerPage = 6;
   const feedColumnRef = useRef<HTMLDivElement>(null);
 
+  // Mobile View Toggling: "list" or "map"
+  const [mobileView, setMobileView] = useState<"list" | "map">("list");
+  const mobileViewRef = useRef<"list" | "map">("list");
+  useEffect(() => {
+    mobileViewRef.current = mobileView;
+  }, [mobileView]);
+  const [mapKey, setMapKey] = useState(0);
+
   // Track hovered business to highlight on map
   const [hoveredBusinessId, setHoveredBusinessId] = useState<string | null>(null);
   const hoverTimeoutRef = useRef<NodeJS.Timeout | null>(null);
@@ -117,25 +132,15 @@ function DiscoverContent() {
       clearTimeout(hoverTimeoutRef.current);
     }
     hoverTimeoutRef.current = setTimeout(() => {
-      if (typeof window !== "undefined" && window.innerWidth < 1024) return;
+      if (mobileViewRef.current === "map") return;
       setHoveredBusinessId(null);
-    }, 300); // 300ms delay to allow cursor to reach the map
-  };
-
-  const handleMouseEnterMap = () => {
-    if (hoverTimeoutRef.current) {
-      clearTimeout(hoverTimeoutRef.current);
-      hoverTimeoutRef.current = null;
-    }
+    }, 80);
   };
 
   const handleMouseLeaveMap = () => {
+    if (mobileViewRef.current === "map") return;
     setHoveredBusinessId(null);
   };
-
-  // Mobile View Toggling: "list" or "map"
-  const [mobileView, setMobileView] = useState<"list" | "map">("list");
-  const [mapKey, setMapKey] = useState(0);
 
   useEffect(() => {
     if (mobileView === "map") {
@@ -207,6 +212,9 @@ function DiscoverContent() {
       return true;
     })
     .sort((a, b) => {
+      if (Boolean(a.isPromoted) !== Boolean(b.isPromoted)) {
+        return a.isPromoted ? -1 : 1;
+      }
       switch (filters.sortBy) {
         case "rating":
           return (b.ratingAvg || 0) - (a.ratingAvg || 0);
@@ -458,7 +466,6 @@ function DiscoverContent() {
         <div
           className={`${styles.mapColumn} ${mobileView === "list" ? styles.hiddenMobile : ""
             }`}
-          onMouseEnter={handleMouseEnterMap}
           onMouseLeave={handleMouseLeaveMap}
         >
           <DiscoverMap
@@ -466,6 +473,9 @@ function DiscoverContent() {
             businesses={filtered}
             hoveredBusinessId={hoveredBusinessId}
             onMapClick={() => setHoveredBusinessId(null)}
+            selectedCity={filters.city}
+            selectedCategory={filters.category}
+            hasSearchFilter={Boolean(filters.city || filters.query || (filters.category && filters.category !== "horeca"))}
           />
         </div>
       </div>
@@ -479,6 +489,8 @@ function DiscoverContent() {
             if (nextView === "map") {
               setHoveredBusinessId(null);
               setMapKey((prev) => prev + 1);
+            } else {
+              setHoveredBusinessId(null);
             }
           }}
           className={styles.mobileToggleButton}

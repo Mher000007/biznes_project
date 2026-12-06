@@ -1,6 +1,7 @@
 import { Request, Response, NextFunction } from 'express';
 import jwt from 'jsonwebtoken';
 import User from '../models/User.js';
+import { getJwtSecret } from '../utils/tokenUtils.js';
 
 declare global {
   namespace Express {
@@ -18,19 +19,84 @@ export interface AuthRequest extends Request {
   user?: any;
 }
 
-export const authenticate = (req: AuthRequest, res: Response, next: NextFunction): void => {
+export function extractToken(req: Request): string | undefined {
+  const authHeader = req.headers.authorization;
+  if (authHeader && authHeader.startsWith('Bearer ')) {
+    return authHeader.slice(7).trim();
+  }
+  return req.cookies?.armbiz_at;
+}
+
+/**
+ * Best-effort synchronous/JWT auth reader for public endpoints that show extra info
+ * or access to an owning user/admin without failing anonymous requests.
+ */
+export function tryOptionalAuth(req: Request): { id?: string; name?: string; role?: string } | null {
   try {
-    const token = req.cookies?.armbiz_at || req.headers.authorization?.split(' ')[1];
+    const token = extractToken(req);
+    if (!token) return null;
+    const decoded = jwt.verify(token, getJwtSecret()) as any;
+    return decoded || null;
+  } catch {
+    return null;
+  }
+}
+
+export const authenticate = async (req: AuthRequest, res: Response, next: NextFunction): Promise<void> => {
+  try {
+    const token = extractToken(req);
 
     if (!token) {
       res.status(401).json({ success: false, message: 'No token provided' });
       return;
     }
 
-    const decoded = jwt.verify(token, process.env.JWT_SECRET || 'armbiz_dev_secret_key_2026');
-    req.user = decoded as AuthRequest['user'];
+    const decoded = jwt.verify(token, getJwtSecret()) as AuthRequest['user'];
+    if (!decoded?.id) {
+      res.status(401).json({ success: false, message: 'Invalid token payload' });
+      return;
+    }
+
+    const userDoc = await User.findById(decoded.id).select('role verified accountStatus autoUnfreezeAt');
+    if (!userDoc) {
+      res.status(401).json({ success: false, message: 'User no longer exists' });
+      return;
+    }
+
+    if ((userDoc as any).accountStatus === 'frozen') {
+      const autoUnfreezeAt = (userDoc as any).autoUnfreezeAt;
+      if (autoUnfreezeAt && new Date(autoUnfreezeAt) <= new Date()) {
+        (userDoc as any).accountStatus = 'active';
+        (userDoc as any).frozenAt = undefined;
+        (userDoc as any).autoUnfreezeAt = undefined;
+        await userDoc.save();
+      } else {
+        res.status(403).json({
+          success: false,
+          code: 'ACCOUNT_FROZEN',
+          message: 'Your account is temporarily frozen.',
+          autoUnfreezeAt,
+        });
+        return;
+      }
+    }
+
+    if ((userDoc as any).accountStatus === 'pending_deletion') {
+      res.status(403).json({
+        success: false,
+        code: 'ACCOUNT_PENDING_DELETION',
+        message: 'Your account is scheduled for deletion.',
+      });
+      return;
+    }
+
+    req.user = {
+      ...decoded,
+      role: userDoc.role,
+      verified: userDoc.verified,
+    };
     next();
-  } catch (error) {
+  } catch {
     res.status(401).json({ success: false, message: 'Invalid or expired token' });
   }
 };
@@ -41,7 +107,6 @@ export const requireVerified = async (req: AuthRequest, res: Response, next: Nex
     return;
   }
 
-  // Fast path: if verified boolean is in JWT payload, check directly
   if (typeof req.user.verified === 'boolean') {
     if (!req.user.verified) {
       res.status(403).json({
@@ -55,7 +120,6 @@ export const requireVerified = async (req: AuthRequest, res: Response, next: Nex
     return;
   }
 
-  // Fallback for tokens where verified was omitted: query DB
   try {
     const userDoc = await User.findById(req.user.id);
     if (!userDoc || !userDoc.verified) {
@@ -68,7 +132,7 @@ export const requireVerified = async (req: AuthRequest, res: Response, next: Nex
     }
     req.user.verified = userDoc.verified;
     next();
-  } catch (err) {
+  } catch {
     res.status(403).json({
       success: false,
       code: 'EMAIL_NOT_VERIFIED',

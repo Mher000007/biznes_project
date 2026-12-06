@@ -1,4 +1,5 @@
 import mongoose, { Schema, Document } from 'mongoose';
+import { generateSlug } from '../utils/validators.js';
 
 export interface IBusiness extends Document {
   name: string;
@@ -34,11 +35,50 @@ export interface IBusiness extends Document {
     duration?: string;
   }>;
   menu?: Array<{
+    _id?: mongoose.Types.ObjectId;
     name: string;
     description?: string;
+    ingredients?: string;
     price: number;
+    weight?: string;
     category?: string;
+    image?: string;
+    isPromoted?: boolean;
+    promotedUntil?: Date;
   }>;
+  sets?: Array<{
+    _id?: mongoose.Types.ObjectId;
+    name: string;
+    description?: string;
+    ingredients?: string;
+    price: number;
+    weight?: string;
+    pax?: number;
+    image?: string;
+    isPromoted?: boolean;
+    promotedUntil?: Date;
+  }>;
+  promotions?: Array<{
+    _id?: mongoose.Types.ObjectId;
+    type: 'menu_dish_ad' | 'recommended_restaurant' | 'discover_badge_map' | 'hero_banner' | 'vip_package';
+    title: string;
+    targetItemId?: string;
+    targetItemName?: string;
+    targetItemImage?: string;
+    targetItemPrice?: number;
+    targetItemType?: string;
+    tagline?: string;
+    pricePaid: number;
+    durationDays: number;
+    active: boolean;
+    startsAt: Date;
+    expiresAt: Date;
+    impressions?: number;
+    clicks?: number;
+  }>;
+  isPromoted?: boolean;
+  promotedUntil?: Date;
+  adTier?: 'none' | 'boost' | 'vip' | 'spotlight';
   highlights?: Array<{
     imageUrl: string;
     title: string;
@@ -63,7 +103,14 @@ export interface IBusiness extends Document {
     active: boolean;
     expiresAt?: Date;
     order?: number;
+    status?: string;
+    statusLabel?: string;
+    badgeColor?: string;
+    foldColor?: string;
   };
+  requestedExternalPlaceId?: mongoose.Types.ObjectId;
+  phoneVerified?: boolean;
+  onboardingStatus?: 'awaiting_email' | 'pending_review' | 'approved' | 'rejected';
   createdAt: Date;
   updatedAt: Date;
 }
@@ -95,7 +142,7 @@ const businessSchema = new Schema<IBusiness>({
   email: {
     type: String,
     required: true,
-    match: [/^\w+([\.-]?\w+)*@\w+([\.-]?\w+)*(\.\w{2,3})+$/, 'Please provide a valid email'],
+    match: [/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/, 'Please provide a valid email'],
   },
   phone: {
     type: String,
@@ -157,9 +204,56 @@ const businessSchema = new Schema<IBusiness>({
   menu: [{
     name: { type: String, required: true },
     description: String,
+    ingredients: String,
     price: { type: Number, required: true },
+    weight: String,
     category: String,
+    image: String,
+    isPromoted: { type: Boolean, default: false },
+    promotedUntil: Date,
   }],
+  sets: [{
+    name: { type: String, required: true },
+    description: String,
+    ingredients: String,
+    price: { type: Number, required: true },
+    weight: String,
+    pax: { type: Number, default: 2 },
+    image: String,
+    isPromoted: { type: Boolean, default: false },
+    promotedUntil: Date,
+  }],
+  promotions: [{
+    type: {
+      type: String,
+      enum: ['menu_dish_ad', 'recommended_restaurant', 'discover_badge_map', 'hero_banner', 'vip_package'],
+      required: true,
+    },
+    title: { type: String, required: true },
+    targetItemId: String,
+    targetItemName: String,
+    targetItemImage: String,
+    targetItemPrice: Number,
+    targetItemType: String,
+    tagline: String,
+    pricePaid: { type: Number, default: 0 },
+    durationDays: { type: Number, default: 14 },
+    active: { type: Boolean, default: true },
+    startsAt: { type: Date, default: Date.now },
+    expiresAt: Date,
+    impressions: { type: Number, default: 0 },
+    clicks: { type: Number, default: 0 },
+  }],
+  isPromoted: {
+    type: Boolean,
+    default: false,
+  },
+  promotedUntil: Date,
+  adTier: {
+    type: String,
+    enum: ['none', 'boost', 'vip', 'spotlight'],
+    default: 'none',
+  },
   highlights: [{
     imageUrl: { type: String, required: true },
     title: { type: String, required: true },
@@ -189,7 +283,24 @@ const businessSchema = new Schema<IBusiness>({
   featuredSlider: {
     active: { type: Boolean, default: false },
     expiresAt: { type: Date },
-    order: { type: Number, default: 0 }
+    order: { type: Number, default: 0 },
+    status: { type: String, default: 'none' },
+    statusLabel: { type: String, default: '' },
+    badgeColor: { type: String, default: '' },
+    foldColor: { type: String, default: '' }
+  },
+  requestedExternalPlaceId: {
+    type: Schema.Types.ObjectId,
+    ref: 'ExternalPlace',
+  },
+  phoneVerified: {
+    type: Boolean,
+    default: false,
+  },
+  onboardingStatus: {
+    type: String,
+    enum: ['awaiting_email', 'pending_review', 'approved', 'rejected'],
+    default: 'pending_review',
   },
   createdAt: {
     type: Date,
@@ -201,20 +312,15 @@ const businessSchema = new Schema<IBusiness>({
   },
 });
 
-// Create slug from name
+// Create slug from name (supporting Armenian & Cyrillic transliteration)
 businessSchema.pre('save', async function (next) {
   if (!this.slug) {
-    const baseSlug = this.name
-      .toLowerCase()
-      .replace(/[^\w\s-]/g, '')
-      .replace(/\s+/g, '-')
-      .replace(/-+/g, '-');
-      
+    const baseSlug = generateSlug(this.name);
     let uniqueSlug = baseSlug;
     let counter = 1;
-    
+
     const BusinessModel = this.constructor as mongoose.Model<any>;
-    
+
     while (true) {
       const existing = await BusinessModel.findOne({ slug: uniqueSlug });
       if (!existing || existing._id.equals(this._id)) {

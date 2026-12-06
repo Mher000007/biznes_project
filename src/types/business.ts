@@ -29,6 +29,8 @@ export interface Business {
   foundedYear: number;
   employeeCount: EmployeeRange;
   services: Service[];
+  menu?: MenuDishItem[];
+  sets?: MenuSetItem[];
 
   // Media
   logo?: string;
@@ -36,10 +38,24 @@ export interface Business {
   coverImageUrl: string;
   images: string[];
 
-  // Status
+  // Status & Promotions
   status: BusinessStatus;
   isFeatured: boolean;
   isVerified: boolean;
+  isPromoted?: boolean;
+  hasPaidPromo?: boolean;
+  promotedUntil?: string;
+  adTier?: 'none' | 'boost' | 'vip' | 'spotlight';
+  activePromotions?: any[];
+  featuredSlider?: {
+    active?: boolean;
+    expiresAt?: string;
+    order?: number;
+    status?: string;
+    statusLabel?: string;
+    badgeColor?: string;
+    foldColor?: string;
+  };
 
   // Metrics
   viewCount: number;
@@ -75,6 +91,34 @@ export interface Service {
   name: string;
   description: string;
   priceRange?: string;
+}
+
+export interface MenuDishItem {
+  _id?: string;
+  id?: string;
+  name: string;
+  description?: string;
+  ingredients?: string;
+  price: number;
+  weight?: string;
+  category?: string;
+  image?: string;
+  isPromoted?: boolean;
+  promotedUntil?: string;
+}
+
+export interface MenuSetItem {
+  _id?: string;
+  id?: string;
+  name: string;
+  description?: string;
+  ingredients?: string;
+  price: number;
+  weight?: string;
+  pax?: number;
+  image?: string;
+  isPromoted?: boolean;
+  promotedUntil?: string;
 }
 
 export interface OperatingHours {

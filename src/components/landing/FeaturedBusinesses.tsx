@@ -73,6 +73,10 @@ function normalizeBusiness(b: any): Business {
     operatingHours: b.operatingHours || b.metadata?.operatingHours || [],
     tags: b.tags || [],
     plan: b.plan || 'premium',
+    isPromoted: Boolean(b.isPromoted),
+    hasPaidPromo: Boolean(b.hasPaidPromo),
+    featuredSlider: b.featuredSlider || undefined,
+    adTier: b.adTier || 'none',
   };
 }
 
@@ -111,14 +115,26 @@ export default function FeaturedBusinesses() {
         setBusinesses([]);
       }
 
-      // 2. Load Featured Businesses for the Slider
+      // 2. Load Featured & Promoted Businesses for the Slider
       try {
-        const pRes = await axios.get(`${api}/businesses?featuredSliderOnly=true&sort=featuredSliderOrder&limit=50`);
-        let featuredList: Business[] = [];
-        if (pRes.data?.success && pRes.data.data?.length > 0) {
-          featuredList = pRes.data.data.map(normalizeBusiness);
+        const [pRes, promoRes] = await Promise.all([
+          axios.get(`${api}/businesses?featuredSliderOnly=true&sort=featuredSliderOrder&limit=50`),
+          axios.get(`${api}/businesses?limit=25`),
+        ]);
+        const sliderRaw: any[] = pRes.data?.success && pRes.data.data?.length > 0 ? pRes.data.data : [];
+        const promotedRaw: any[] =
+          promoRes.data?.success && Array.isArray(promoRes.data.data)
+            ? promoRes.data.data.filter((b: any) => b.isPromoted)
+            : [];
+
+        const mergedMap = new Map<string, Business>();
+        for (const b of [...sliderRaw, ...promotedRaw]) {
+          const norm = normalizeBusiness(b);
+          if (!mergedMap.has(norm.id)) {
+            mergedMap.set(norm.id, norm);
+          }
         }
-        setPremiumBusinesses(featuredList);
+        setPremiumBusinesses(Array.from(mergedMap.values()));
       } catch (err) {
         setPremiumBusinesses([]);
       }
@@ -205,7 +221,7 @@ export default function FeaturedBusinesses() {
                   </div>
                 </div>
 
-                <div className={`flex overflow-x-auto gap-6 pb-4 snap-x snap-mandatory custom-scrollbar ${styles.greenScrollbar}`}>
+                <div className={`flex overflow-x-auto gap-6 pt-2 pb-4 px-3 -mx-3 snap-x snap-mandatory custom-scrollbar ${styles.greenScrollbar}`}>
                   {premiumBusinesses.map((biz) => (
                     <div key={biz.id} className="w-[85vw] sm:w-[calc(50%-12px)] lg:w-[calc(33.333%-16px)] shrink-0 snap-start">
                       <BusinessCard business={biz} viewMode="grid" />

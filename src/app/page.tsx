@@ -2,6 +2,7 @@ import StoriesSection from "@/components/landing/StoriesSection";
 import HeroSection from "@/components/landing/HeroSection";
 import InstagramReviewFeed from "@/components/landing/InstagramReviewFeed";
 import FeaturedBusinesses from "@/components/landing/FeaturedBusinesses";
+import MenuShowcaseSection from "@/components/landing/MenuShowcaseSection";
 import StatsSection from "@/components/landing/StatsSection";
 
 import PremiumLogoSlider from "@/components/landing/PremiumLogoSlider";
@@ -47,6 +48,7 @@ export default function HomePage() {
       <StoriesSection />
       <div className="homepage-grid">
         <PremiumLogoSlider />
+        <MenuShowcaseSection />
         <FeaturedBusinesses />
         <InstagramReviewFeed />
         {/* <StatsSection /> */}

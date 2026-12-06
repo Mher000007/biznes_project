@@ -13,14 +13,22 @@ const Popup = dynamic(() => import('react-leaflet').then(mod => mod.Popup), { ss
 let customIcon: any = null;
 if (typeof window !== 'undefined') {
   const L = require('leaflet');
-  customIcon = new L.Icon({
-    iconUrl: 'https://unpkg.com/leaflet@1.9.4/dist/images/marker-icon.png',
-    iconRetinaUrl: 'https://unpkg.com/leaflet@1.9.4/dist/images/marker-icon-2x.png',
-    shadowUrl: 'https://unpkg.com/leaflet@1.9.4/dist/images/marker-shadow.png',
-    iconSize: [25, 41],
-    iconAnchor: [12, 41],
-    popupAnchor: [1, -34],
-    shadowSize: [41, 41]
+  customIcon = L.divIcon({
+    html: `
+      <svg width="28" height="36" viewBox="0 0 28 36" fill="none" xmlns="http://www.w3.org/2000/svg"
+           style="filter:drop-shadow(0 3px 6px rgba(0,0,0,0.30));display:block;opacity:1;">
+        <path d="M14 0C6.268 0 0 6.268 0 14c0 9.5 14 22 14 22S28 23.5 28 14C28 6.268 21.732 0 14 0z" fill="#10b981"/>
+        <circle cx="14" cy="14" r="6.5" fill="white" fill-opacity="0.95"/>
+        <rect x="10" y="10" width="8" height="8" rx="0.8" fill="#10b981"/>
+        <rect x="12" y="14" width="2" height="4" fill="white"/>
+        <rect x="11" y="11" width="2.2" height="2.2" fill="white" fill-opacity="0.75"/>
+        <rect x="14.8" y="11" width="2.2" height="2.2" fill="white" fill-opacity="0.75"/>
+      </svg>
+    `,
+    className: 'leaflet-custom-pin-icon',
+    iconSize: [28, 36],
+    iconAnchor: [14, 36],
+    popupAnchor: [0, -36],
   });
 }
 

@@ -3,11 +3,13 @@ import Link from "next/link";
 import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { Building2, User, ArrowRight, ChevronLeft } from "lucide-react";
-import { AccountType, getUsers } from "@/lib/auth";
+import { AccountType } from "@/lib/auth";
 import { useAuth } from "@/context/AuthContext";
 import { useI18n } from "@/i18n";
 import axios from "axios";
 import { getApiUrl, getOAuthUrl } from "@/lib/utils";
+import { InternationalPhoneInput } from "@/components/ui/InternationalPhoneInput";
+import { isValidInternationalPhone } from "@/lib/phone";
 
 export default function SignUpPage() {
   const router = useRouter();
@@ -17,13 +19,15 @@ export default function SignUpPage() {
   const [username, setUsername] = useState("");
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
+  const [phone, setPhone] = useState("");
+  const [phoneCountry, setPhoneCountry] = useState("AM");
+  const [phoneValid, setPhoneValid] = useState(false);
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [inviteCode, setInviteCode] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [usernameError, setUsernameError] = useState<string | null>(null);
   const [emailError, setEmailError] = useState<string | null>(null);
-  const [nameError, setNameError] = useState<string | null>(null);
 
   // Live password validation rules
   const pwdMinLength = password.length >= 8;
@@ -87,31 +91,7 @@ export default function SignUpPage() {
     return () => clearTimeout(timer);
   }, [email]);
 
-  // Debounced check for Name availability
-  useEffect(() => {
-    if (!name.trim()) {
-      setNameError(null);
-      return;
-    }
-    const timer = setTimeout(async () => {
-      try {
-        const res = await axios.get(`${getApiUrl()}/auth/check-availability?name=${encodeURIComponent(name.trim())}`);
-        if (res.data?.available === false) {
-          setNameError("Այս Անունը (Name) արդեն զբաղված է:");
-        } else {
-          setNameError(null);
-        }
-      } catch (err) {
-        const users = getUsers();
-        if (users.some((u) => u.displayName && u.displayName.toLowerCase() === name.trim().toLowerCase())) {
-          setNameError("Այս Անունը (Name) արդեն զբաղված է:");
-        } else {
-          setNameError(null);
-        }
-      }
-    }, 400);
-    return () => clearTimeout(timer);
-  }, [name]);
+  // Duplicate display names are allowed across both personal & business accounts
 
   const handleGoogleClick = () => {
     window.location.href = `${getOAuthUrl()}/auth/google`;
@@ -128,8 +108,19 @@ export default function SignUpPage() {
       return;
     }
 
-    if (usernameError || emailError || nameError) {
-      setError(usernameError || emailError || nameError || "Please fix input errors before submitting.");
+    if (usernameError || emailError) {
+      setError(usernameError || emailError || "Please fix input errors before submitting.");
+      return;
+    }
+
+    if (!phone || (!phoneValid && !isValidInternationalPhone(phone))) {
+      setError(
+        locale === "hy"
+          ? "Խնդրում ենք մուտքագրել վավեր միջազգային հեռախոսահամար:"
+          : locale === "ru"
+          ? "Пожалуйста, введите действительный международный номер телефона."
+          : "Please enter a valid international phone number."
+      );
       return;
     }
 
@@ -150,6 +141,8 @@ export default function SignUpPage() {
         username,
         displayName: name,
         email,
+        phone,
+        phoneCountry,
         password,
         accountType,
         inviteCode,
@@ -261,9 +254,6 @@ export default function SignUpPage() {
               required
               className="w-full rounded-lg border border-[hsl(var(--border))] px-3 py-2 text-sm outline-none transition-colors focus:border-[hsl(var(--foreground))]"
             />
-            {nameError && (
-              <p className="text-xs text-red-500 mt-1">{nameError}</p>
-            )}
           </div>
           <div>
             <label className="block text-sm font-medium mb-1">{t.auth.email}</label>
@@ -273,6 +263,28 @@ export default function SignUpPage() {
               type="email"
               required
               className="w-full rounded-lg border border-[hsl(var(--border))] px-3 py-2 text-sm outline-none transition-colors focus:border-[hsl(var(--foreground))]"
+            />
+            {emailError && (
+              <p className="text-xs text-red-500 mt-1">{emailError}</p>
+            )}
+          </div>
+          <div>
+            <label className="block text-sm font-medium mb-1">
+              {locale === "hy"
+                ? "Հեռախոսահամար (Միջազգային)"
+                : locale === "ru"
+                ? "Телефон (Международный)"
+                : "Phone Number (International)"}
+            </label>
+            <InternationalPhoneInput
+              value={phone}
+              onChange={(e164, meta) => {
+                setPhone(e164);
+                setPhoneCountry(meta.countryIso);
+                setPhoneValid(meta.isValid);
+              }}
+              required
+              compact
             />
           </div>
           <div>
@@ -359,7 +371,7 @@ export default function SignUpPage() {
           </div>
           <button
             type="submit"
-            disabled={loading || !!usernameError || !!nameError}
+            disabled={loading || !!usernameError || !!emailError}
             className="w-full h-10 rounded-lg text-sm font-medium btn-primary mt-1 disabled:opacity-50 disabled:cursor-not-allowed"
           >
             {loading ? "..." : accountType === "business" ? "Continue" : "Create account"}

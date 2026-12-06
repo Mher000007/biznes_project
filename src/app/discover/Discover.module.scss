@@ -7,7 +7,7 @@
   min-height: 100vh;
   height: 100vh;
   overflow: hidden;
-  padding-top: 64px; // Spacing for the sticky global header (64px)
+  padding-top: 92px; // Spacing for floating pill navbar (16px top + 62px height + 14px gap)
   display: flex;
   flex-direction: column;
 
@@ -15,6 +15,7 @@
     height: auto;
     min-height: 100vh;
     overflow: visible;
+    padding-top: 74px; // Spacing for mobile floating pill navbar (10px top + 54px height + 10px gap)
 
     &.mapActiveMobile {
       height: 100vh;
@@ -49,7 +50,7 @@
   overflow: visible;
 
   @include mq-down("md") {
-    top: 64px;
+    top: 74px;
     min-height: 60px;
   }
 }
@@ -160,8 +161,8 @@
   max-width: 1440px;
   margin: 0 auto;
   position: relative;
-  height: calc(100vh - 64px);
-  max-height: calc(100vh - 64px);
+  height: calc(100vh - 92px);
+  max-height: calc(100vh - 92px);
   min-height: 0;
   overflow: hidden;
 
@@ -229,6 +230,8 @@
 .feedList {
   display: flex;
   flex-direction: column;
+  gap: 16px;
+  padding: 4px 16px 24px 16px;
 }
 
 /* Right Column: Sticky Interactive Map (40% width) */
@@ -241,7 +244,7 @@
 
   @include mq-down("md") {
     width: 100%;
-    height: calc(100vh - 64px - 60px); // Full viewport height minus header and mobile footer gap
+    height: calc(100vh - 74px - 60px); // Full viewport height minus header and mobile footer gap
 
     &.hiddenMobile {
       display: none;
@@ -351,6 +354,10 @@
   border-radius: 999px;
   border: 1px solid transparent;
   flex-shrink: 0;
+
+  @include mq-down("md") {
+    display: none;
+  }
 
   button {
     background: transparent;

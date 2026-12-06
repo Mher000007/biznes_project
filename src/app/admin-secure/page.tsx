@@ -4,12 +4,17 @@ import axios from "axios";
 import api from "@/lib/api";
 import { getApiUrl } from "@/lib/utils";
 import { useAlert } from "@/context/AlertContext";
+import StatusRibbon, {
+  FEATURED_STATUS_PRESETS,
+  resolveFeaturedStatusDisplay,
+} from "@/components/common/StatusRibbon";
 import {
   BarChart3, Building2, CalendarDays, Gem, Flag, Users,
   Mail, Phone, Trash2, CheckCircle2,
   X, Ban, RefreshCw, LogOut, CheckCircle, AlertOctagon,
-  UserCircle2, Crown, Briefcase, Star, Eye, Tag, Award,
-  MessageSquare, Send, CheckSquare, Square, HeadphonesIcon, Coins, ImageIcon, PlusCircle, GripVertical, Sparkles
+  UserCircle2, Crown, Briefcase, Star, Eye, EyeOff, Tag, Award,
+  MessageSquare, Send, CheckSquare, Square, HeadphonesIcon, Coins, ImageIcon, PlusCircle, GripVertical, Sparkles,
+  MapPin, Link2, Search
 } from "lucide-react";
 
 const API = getApiUrl();
@@ -81,17 +86,60 @@ const C = {
 
 
 
+interface ExternalPlaceCandidate {
+  _id: string;
+  name: string;
+  address?: string;
+  city?: string;
+  phone?: string;
+  lat?: number;
+  lng?: number;
+  status?: string;
+  category?: string;
+  phoneMatchStatus?: "matched" | "mismatch" | "unavailable";
+}
+
 interface Business {
   _id: string; name: string; slug: string; email: string;
   phone?: string; city?: string; address?: string; description?: string;
   website?: string; verified: boolean; active: boolean;
+  phoneVerified?: boolean; emailVerified?: boolean; onboardingStatus?: string;
+  requestedExternalPlaceId?: ExternalPlaceCandidate | string;
+  linkedExternalPlace?: ExternalPlaceCandidate | null;
+  suggestedExternalPlaces?: ExternalPlaceCandidate[];
+  phoneMatchStatus?: "matched" | "mismatch" | "unavailable";
+  officialMapPhone?: string | null;
+  locations?: Array<{
+    _id: string;
+    name: string;
+    address: string;
+    city: string;
+    phone?: string;
+    rating?: number;
+    reviewCount?: number;
+    isPrimary?: boolean;
+    active?: boolean;
+    status?: string;
+    externalPlaceId?: ExternalPlaceCandidate;
+    requestedExternalPlaceId?: ExternalPlaceCandidate;
+    suggestedExternalPlaces?: ExternalPlaceCandidate[];
+  }>;
+  pendingBranchLinksCount?: number;
   rating: number; reviewCount: number; views: number; createdAt: string;
-  owner?: { name: string; email: string; username?: string; plainPassword?: string; phone?: string; contactEmail?: string; };
+  owner?: { name: string; email: string; username?: string; phone?: string; phoneVerified?: boolean; verified?: boolean; contactEmail?: string; };
   category?: { name: string };
   gallery?: string[];
   operatingHours?: Array<{ day: string; open: string; close: string; closed: boolean }>;
   premiumSlider?: { active: boolean; expiresAt?: string; order?: number; };
-  featuredSlider?: { active: boolean; expiresAt?: string; order?: number; };
+  featuredSlider?: {
+    active: boolean;
+    expiresAt?: string;
+    order?: number;
+    status?: string;
+    statusLabel?: string;
+    badgeColor?: string;
+    foldColor?: string;
+  };
 }
 interface Booking {
   _id: string; customerName: string; customerPhone: string;
@@ -346,6 +394,13 @@ function AdminDashboard({ onLogout }: { onLogout: () => void }) {
   const [adminReply, setAdminReply] = useState("");
   const [resolveAction, setResolveAction] = useState<"keep" | "delete" | null>(null);
   const [selectedBusiness, setSelectedBusiness] = useState<Business | null>(null);
+  const [selectedLinkPlaceMap, setSelectedLinkPlaceMap] = useState<Record<string, string>>({});
+  const [branchLinkPlaceMap, setBranchLinkPlaceMap] = useState<Record<string, string>>({});
+  const [showExtManager, setShowExtManager] = useState(false);
+  const [extPlaces, setExtPlaces] = useState<any[]>([]);
+  const [extSearch, setExtSearch] = useState("");
+  const [extStatusFilter, setExtStatusFilter] = useState<"all" | "unclaimed" | "claimed" | "hidden">("unclaimed");
+  const [extLoading, setExtLoading] = useState(false);
 
   const [promos, setPromos] = useState<PromoCode[]>([]);
   const [gifts, setGifts] = useState<SubscriptionGift[]>([]);
@@ -411,12 +466,60 @@ function AdminDashboard({ onLogout }: { onLogout: () => void }) {
   const [featuredModalOpen, setFeaturedModalOpen] = useState(false);
   const [featuredSelectedBizId, setFeaturedSelectedBizId] = useState("");
   const [featuredDuration, setFeaturedDuration] = useState(30);
+  const [featuredStatusKey, setFeaturedStatusKey] = useState<string>("vip");
+  const [featuredStatusLabel, setFeaturedStatusLabel] = useState<string>("");
+  const [featuredBadgeColor, setFeaturedBadgeColor] = useState<string>("#6d28d9");
+  const [featuredFoldColor, setFeaturedFoldColor] = useState<string>("#3e1c96");
+  const [featuredUpdatingId, setFeaturedUpdatingId] = useState<string | null>(null);
   const [featuredSaving, setFeaturedSaving] = useState(false);
   const [featuredSearchTerm, setFeaturedSearchTerm] = useState("");
   const [featuredReordering, setFeaturedReordering] = useState(false);
   const [featuredDraggedId, setFeaturedDraggedId] = useState<string | null>(null);
   const [featuredDragOverId, setFeaturedDragOverId] = useState<string | null>(null);
   const [featuredToastState, setFeaturedToastState] = useState<"hidden" | "visible" | "hiding">("hidden");
+  const [featuredToastMsg, setFeaturedToastMsg] = useState("Դիրքերը պահպանված են!");
+
+  const triggerFeaturedToast = (msg: string) => {
+    setFeaturedToastMsg(msg);
+    setFeaturedToastState("visible");
+    setTimeout(() => {
+      setFeaturedToastState("hiding");
+      setTimeout(() => setFeaturedToastState("hidden"), 300);
+    }, 3000);
+  };
+
+  const openFeaturedModalForBusiness = (biz?: Business) => {
+    if (biz) {
+      setFeaturedSelectedBizId(biz._id);
+      const fs = biz.featuredSlider;
+      const isCurrentlyActive = Boolean(
+        fs?.active && (!fs.expiresAt || new Date(fs.expiresAt) > new Date())
+      );
+      if (isCurrentlyActive && fs) {
+        const key = fs.status || "none";
+        const preset = FEATURED_STATUS_PRESETS.find((p) => p.key === key);
+        setFeaturedStatusKey(key);
+        setFeaturedStatusLabel(fs.statusLabel || "");
+        setFeaturedBadgeColor(fs.badgeColor || preset?.bgColor || "#6d28d9");
+        setFeaturedFoldColor(fs.foldColor || preset?.foldColor || "#3e1c96");
+      } else {
+        setFeaturedStatusKey("vip");
+        setFeaturedStatusLabel("");
+        setFeaturedBadgeColor("#6d28d9");
+        setFeaturedFoldColor("#3e1c96");
+      }
+      setFeaturedDuration(30);
+    } else {
+      setFeaturedSelectedBizId("");
+      setFeaturedSearchTerm("");
+      setFeaturedStatusKey("vip");
+      setFeaturedStatusLabel("");
+      setFeaturedBadgeColor("#6d28d9");
+      setFeaturedFoldColor("#3e1c96");
+      setFeaturedDuration(30);
+    }
+    setFeaturedModalOpen(true);
+  };
   const [giftingBusiness, setGiftingBusiness] = useState<Business | null>(null);
   const [giftPlan, setGiftPlan] = useState<'starter' | 'standard' | 'premium'>('standard');
   const [giftDurationValue, setGiftDurationValue] = useState(1);
@@ -583,12 +686,64 @@ function AdminDashboard({ onLogout }: { onLogout: () => void }) {
     showAlert({ message: err?.response?.data?.message || fallbackMessage, type: "error" });
   };
 
-  const approveBiz = async (id: string) => {
+  const approveBiz = async (id: string, explicitPlaceId?: string) => {
     try {
-      await axios.put(`${API}/admin/businesses/${id}/approve`, {}, { headers: authHeaders() });
+      const targetPlaceId =
+        explicitPlaceId !== undefined ? explicitPlaceId : selectedLinkPlaceMap[id];
+      await axios.put(
+        `${API}/admin/businesses/${id}/approve`,
+        targetPlaceId ? { externalPlaceId: targetPlaceId } : {},
+        { headers: authHeaders() }
+      );
+      setSelectedBusiness(null);
       load();
     } catch (err: any) {
       handleAdminActionError(err, "Failed to approve business");
+    }
+  };
+
+  const fetchExternalPlacesAdmin = async (q = extSearch, status = extStatusFilter) => {
+    setExtLoading(true);
+    try {
+      const res = await axios.get(
+        `${API}/admin/external-places?q=${encodeURIComponent(q)}&status=${encodeURIComponent(status)}`,
+        { headers: authHeaders() }
+      );
+      if (res.data?.success) {
+        setExtPlaces(res.data.data || []);
+      }
+    } catch (err: any) {
+      handleAdminActionError(err, "Failed to load map places");
+    } finally {
+      setExtLoading(false);
+    }
+  };
+
+  const toggleExternalPlaceStatus = async (placeId: string, status: "unclaimed" | "hidden") => {
+    try {
+      await axios.patch(
+        `${API}/admin/external-places/${placeId}/status`,
+        { status },
+        { headers: authHeaders() }
+      );
+      fetchExternalPlacesAdmin();
+    } catch (err: any) {
+      handleAdminActionError(err, "Failed to update map place status");
+    }
+  };
+
+  const linkBranchPlace = async (locationId: string, externalPlaceId: string) => {
+    try {
+      await axios.put(
+        `${API}/admin/locations/${locationId}/link`,
+        { externalPlaceId: externalPlaceId || "" },
+        { headers: authHeaders() }
+      );
+      showAlert({ message: "Մասնաճյուղի կապումը թարմացվեց:", type: "success" });
+      setSelectedBusiness(null);
+      load();
+    } catch (err: any) {
+      handleAdminActionError(err, "Failed to link branch to map place");
     }
   };
   const rejectBiz = async (id: string) => {
@@ -1200,15 +1355,98 @@ return (
                     flexWrap: "wrap", gap: 16
                   }}>
                     <div onClick={() => setSelectedBusiness(b)} style={{ cursor: "pointer", flex: 1 }}>
-                      <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                      <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
                         <span style={{ fontWeight: 700, fontSize: 14, color: C.text }}>{b.name}</span>
                         <span style={{
                           fontSize: 10, fontWeight: 700, padding: "2px 8px", borderRadius: 99,
                           background: b.verified ? C.greenDim : C.amberDim,
                           color: b.verified ? C.green : C.amber
                         }}>
-                          {b.verified ? "Հաստատված" : "Սպասում է"}
+                          {b.verified ? "Հաստատված" : b.onboardingStatus === "awaiting_email" ? "Սպասում է Email-ին" : "Սպասում է"}
                         </span>
+                        <span style={{
+                          fontSize: 10, fontWeight: 700, padding: "2px 8px", borderRadius: 99,
+                          background: b.phoneVerified ? C.greenDim : "rgba(148,163,184,0.16)",
+                          color: b.phoneVerified ? C.green : C.muted
+                        }}>
+                          {b.phoneVerified ? "Phone ✓" : "Phone ⏳"}
+                        </span>
+                        <span style={{
+                          fontSize: 10, fontWeight: 700, padding: "2px 8px", borderRadius: 99,
+                          background: b.emailVerified ? C.greenDim : "rgba(148,163,184,0.16)",
+                          color: b.emailVerified ? C.green : C.muted
+                        }}>
+                          {b.emailVerified ? "Email ✓" : "Email ⏳"}
+                        </span>
+                        {b.phoneMatchStatus === "matched" && (
+                          <span style={{
+                            fontSize: 10, fontWeight: 700, padding: "2px 8px", borderRadius: 99,
+                            background: C.greenDim, color: C.green
+                          }}>
+                            ✓ Համընկնում է քարտեզի համարին
+                          </span>
+                        )}
+                        {b.phoneMatchStatus === "mismatch" && (
+                          <span style={{
+                            fontSize: 10, fontWeight: 700, padding: "2px 8px", borderRadius: 99,
+                            background: C.amberDim, color: C.amber
+                          }}>
+                            ⚠ Համարը տարբերվում է քարտեզից ({b.officialMapPhone})
+                          </span>
+                        )}
+                        {b.linkedExternalPlace && (
+                          <span style={{
+                            fontSize: 10, fontWeight: 700, padding: "2px 8px", borderRadius: 99,
+                            background: "rgba(125,211,252,0.16)", color: C.sky, display: "inline-flex", alignItems: "center", gap: 4
+                          }}>
+                            <MapPin size={10} /> Կապված՝ {b.linkedExternalPlace.name}
+                          </span>
+                        )}
+                        {(b.locations?.length || 0) > 0 && (
+                          <span style={{
+                            fontSize: 10, fontWeight: 700, padding: "2px 8px", borderRadius: 99,
+                            background: "rgba(167,139,250,0.16)", color: C.violet
+                          }}>
+                            {b.locations?.length} մասնաճյուղ
+                          </span>
+                        )}
+                        {(b.pendingBranchLinksCount || 0) > 0 && (
+                          <span style={{
+                            fontSize: 10, fontWeight: 700, padding: "2px 8px", borderRadius: 99,
+                            background: C.amberDim, color: C.amber
+                          }}>
+                            {b.pendingBranchLinksCount} սպասող մասնաճյուղի կապում
+                          </span>
+                        )}
+                        {(() => {
+                          const badge = resolveFeaturedStatusDisplay(b.featuredSlider, "hy");
+                          const isFeat = Boolean(
+                            b.featuredSlider?.active &&
+                            (!b.featuredSlider.expiresAt || new Date(b.featuredSlider.expiresAt) > new Date())
+                          );
+                          if (badge) {
+                            return (
+                              <span style={{
+                                fontSize: 10, fontWeight: 800, padding: "2px 9px", borderRadius: 99,
+                                background: badge.bgColor, color: "#fff",
+                                boxShadow: `0 2px 6px ${badge.foldColor}66`
+                              }}>
+                                {badge.label}
+                              </span>
+                            );
+                          }
+                          if (isFeat) {
+                            return (
+                              <span style={{
+                                fontSize: 10, fontWeight: 700, padding: "2px 8px", borderRadius: 99,
+                                background: C.violetDim, color: C.violet
+                              }}>
+                                Առաջարկվող
+                              </span>
+                            );
+                          }
+                          return null;
+                        })()}
                       </div>
                       <p style={{ fontSize: 12, color: C.muted, margin: "6px 0 0" }}>
                         {b.category?.name || "No Category"} • {b.city}
@@ -1234,11 +1472,60 @@ return (
                         </span>
                       </div>
                     </div>
-                    <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+                    <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
+                      {!b.verified && (b.suggestedExternalPlaces?.length || 0) > 0 && (
+                        <select
+                          value={
+                            selectedLinkPlaceMap[b._id] !== undefined
+                              ? selectedLinkPlaceMap[b._id]
+                              : b.suggestedExternalPlaces?.[0]?._id || ""
+                          }
+                          onChange={(e) =>
+                            setSelectedLinkPlaceMap((prev) => ({ ...prev, [b._id]: e.target.value }))
+                          }
+                          style={{
+                            padding: "6px 10px",
+                            borderRadius: 8,
+                            border: `1px solid ${C.border}`,
+                            background: C.surface,
+                            color: C.text,
+                            fontSize: 11,
+                            maxWidth: 210,
+                          }}
+                        >
+                          <option value="">Առանց քարտեզի կապման</option>
+                          {b.suggestedExternalPlaces?.map((ep) => (
+                            <option key={ep._id} value={ep._id}>
+                              {ep.name} ({ep.address || ep.city || "Map"})
+                            </option>
+                          ))}
+                        </select>
+                      )}
                       {!b.verified
-                        ? btnSm("Հաստատել", () => approveBiz(b._id), "#16a34a", C.greenDim, <CheckCircle2 size={13} />)
+                        ? btnSm(
+                            (selectedLinkPlaceMap[b._id] ?? b.suggestedExternalPlaces?.[0]?._id)
+                              ? "Հաստատել և կապել"
+                              : "Հաստատել",
+                            () =>
+                              approveBiz(
+                                b._id,
+                                selectedLinkPlaceMap[b._id] !== undefined
+                                  ? selectedLinkPlaceMap[b._id]
+                                  : b.suggestedExternalPlaces?.[0]?._id || ""
+                              ),
+                            "#16a34a",
+                            C.greenDim,
+                            <CheckCircle2 size={13} />
+                          )
                         : btnSm("Կասեցնել", () => rejectBiz(b._id), "#b45309", C.amberDim, <Ban size={13} />)
                       }
+                      {btnSm(
+                        b.featuredSlider?.active ? "Կարգավիճակ" : "Առաջարկվող",
+                        () => openFeaturedModalForBusiness(b),
+                        "#a78bfa",
+                        "rgba(139,92,246,0.16)",
+                        <Sparkles size={13} />
+                      )}
                       {btnSm("Նվիրել Պլան", () => {
                         setGiftingBusiness(b);
                         const hasActive = subscriptions.some(s => s.business?._id === b._id && s.plan !== 'starter' && s.status === 'active' && new Date(s.endDate) > new Date());
@@ -1252,6 +1539,102 @@ return (
                 ))}
               </div>
             )}
+
+            {/* External Unclaimed Places Manager */}
+            <div style={{
+              marginTop: 28,
+              background: C.card,
+              borderRadius: 16,
+              padding: 20,
+              border: `1px solid ${C.border}`
+            }}>
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, flexWrap: "wrap" }}>
+                <div>
+                  <h3 style={{ fontSize: 15, fontWeight: 700, margin: 0, color: C.text, display: "flex", alignItems: "center", gap: 8 }}>
+                    <MapPin size={16} color={C.emerald} />
+                    Քարտեզի չգրանցված HoReCa վայրերի կառավարում
+                  </h3>
+                  <p style={{ fontSize: 12, color: C.muted, margin: "4px 0 0" }}>
+                    Որոնեք չգրանցված վայրերը, ստուգեք կապված լինելը կամ թաքցրեք փակված/կրկնվող կետերը։
+                  </p>
+                </div>
+                {btnSm(
+                  showExtManager ? "Փակել" : "Բացել ցանկը",
+                  () => {
+                    const next = !showExtManager;
+                    setShowExtManager(next);
+                    if (next && extPlaces.length === 0) fetchExternalPlacesAdmin("", extStatusFilter);
+                  },
+                  C.sky,
+                  "rgba(125,211,252,0.16)",
+                  <Search size={13} />
+                )}
+              </div>
+
+              {showExtManager && (
+                <div style={{ marginTop: 16 }}>
+                  <div style={{ display: "flex", gap: 10, flexWrap: "wrap", marginBottom: 14 }}>
+                    <input
+                      type="text"
+                      value={extSearch}
+                      onChange={(e) => setExtSearch(e.target.value)}
+                      placeholder="Որոնել անունով (օր. Lavash)..."
+                      style={{
+                        flex: 1, minWidth: 200, padding: "8px 12px", borderRadius: 10,
+                        border: `1px solid ${C.border}`, background: C.surface, color: C.text, fontSize: 12
+                      }}
+                    />
+                    <select
+                      value={extStatusFilter}
+                      onChange={(e) => {
+                        const val = e.target.value as any;
+                        setExtStatusFilter(val);
+                        fetchExternalPlacesAdmin(extSearch, val);
+                      }}
+                      style={{
+                        padding: "8px 12px", borderRadius: 10,
+                        border: `1px solid ${C.border}`, background: C.surface, color: C.text, fontSize: 12
+                      }}
+                    >
+                      <option value="unclaimed">Չգրանցված (Unclaimed)</option>
+                      <option value="claimed">Կապված (Claimed)</option>
+                      <option value="hidden">Թաքցված (Hidden)</option>
+                      <option value="all">Բոլորը</option>
+                    </select>
+                    {btnSm("Որոնել", () => fetchExternalPlacesAdmin(extSearch, extStatusFilter), C.emerald, "rgba(110,231,183,0.16)", <Search size={13} />)}
+                  </div>
+
+                  {extLoading ? (
+                    <p style={{ fontSize: 12, color: C.muted }}>Բեռնվում է...</p>
+                  ) : extPlaces.length === 0 ? (
+                    <p style={{ fontSize: 12, color: C.muted }}>Վայրեր չեն գտնվել:</p>
+                  ) : (
+                    <div style={{ display: "flex", flexDirection: "column", gap: 8, maxHeight: 340, overflowY: "auto" }}>
+                      {extPlaces.map((ep) => (
+                        <div key={ep._id} style={{
+                          display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12,
+                          padding: "10px 14px", borderRadius: 10, border: `1px solid ${C.border}`, background: C.surface
+                        }}>
+                          <div style={{ minWidth: 0 }}>
+                            <p style={{ margin: 0, fontSize: 13, fontWeight: 700, color: C.text }}>{ep.name}</p>
+                            <p style={{ margin: "2px 0 0", fontSize: 11, color: C.muted }}>
+                              {ep.city || "Armenia"} {ep.address ? `• ${ep.address}` : ""} {ep.phone ? `• ${ep.phone}` : ""} • [{ep.status}]
+                            </p>
+                          </div>
+                          <div style={{ display: "flex", gap: 6, flexShrink: 0 }}>
+                            {ep.status === "hidden"
+                              ? btnSm("Վերականգնել", () => toggleExternalPlaceStatus(ep._id, "unclaimed"), C.green, C.greenDim, <Eye size={12} />)
+                              : ep.status === "unclaimed"
+                              ? btnSm("Թաքցնել", () => toggleExternalPlaceStatus(ep._id, "hidden"), C.amber, C.amberDim, <EyeOff size={12} />)
+                              : null}
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
           </div>
         )}
 
@@ -2106,7 +2489,7 @@ return (
                                 fontSize: 10, fontWeight: 700, cursor: "pointer",
                                 backdropFilter: "blur(4px)"
                               }}
-                            >+ Add</button>
+                            >+ </button>
                           )}
                           {heroImages.includes(slide.src) && (
                             <span style={{
@@ -2141,7 +2524,7 @@ return (
                   </div>
                   {liveSlides[0]?.source !== "admin" && (
                     <p style={{ fontSize: 11, color: C.faint, marginTop: 12, textAlign: "center" }}>
-                      💡 <strong style={{ color: "#ef4444" }}>✕</strong> to remove a slide · <strong style={{ color: C.violet }}>+ Add</strong> to move it to Custom Images · then press <strong style={{ color: "#10b981" }}>Save</strong>
+                      💡 <strong style={{ color: "#ef4444" }}>✕</strong> to remove a slide · <strong style={{ color: C.violet }}>+ </strong> to move it to Custom Images · then press <strong style={{ color: "#10b981" }}>Save</strong>
                     </p>
                   )}
 
@@ -2564,7 +2947,7 @@ return (
                 <h3 style={{ margin: 0, fontSize: 16, color: C.text }}>Ակտիվ Բիզնեսներ</h3>
                 <button
                   type="button"
-                  onClick={() => setFeaturedModalOpen(true)}
+                  onClick={() => openFeaturedModalForBusiness()}
                   style={{
                     display: "flex", alignItems: "center", gap: 6,
                     padding: "8px 16px", borderRadius: 8, border: "none",
@@ -2640,12 +3023,90 @@ return (
                             <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><line x1="8" y1="6" x2="21" y2="6"></line><line x1="8" y1="12" x2="21" y2="12"></line><line x1="8" y1="18" x2="21" y2="18"></line><line x1="3" y1="6" x2="3.01" y2="6"></line><line x1="3" y1="12" x2="3.01" y2="12"></line><line x1="3" y1="18" x2="3.01" y2="18"></line></svg>
                           </div>
 
-                          <div style={{ flex: 1 }}>
-                            <div style={{ fontWeight: 600, color: C.text, fontSize: 14 }}>{b.name}</div>
-                            <div style={{ fontSize: 12, color: C.muted }}>
+                          <div style={{ flex: 1, minWidth: 160 }}>
+                            <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
+                              <span style={{ fontWeight: 600, color: C.text, fontSize: 14 }}>{b.name}</span>
+                              {(() => {
+                                const badge = resolveFeaturedStatusDisplay(b.featuredSlider, "hy");
+                                return badge ? (
+                                  <span style={{
+                                    display: "inline-flex", alignItems: "center", gap: 5,
+                                    padding: "2px 10px", borderRadius: 99,
+                                    background: badge.bgColor, color: "#fff",
+                                    fontSize: 11, fontWeight: 800,
+                                    borderLeft: `4px solid ${badge.foldColor}`
+                                  }}>
+                                    {badge.label}
+                                  </span>
+                                ) : (
+                                  <span style={{
+                                    padding: "2px 8px", borderRadius: 99,
+                                    background: "rgba(255,255,255,0.06)", color: C.muted,
+                                    fontSize: 11, fontWeight: 600
+                                  }}>
+                                    Առանց կարգավիճակի
+                                  </span>
+                                );
+                              })()}
+                            </div>
+                            <div style={{ fontSize: 12, color: C.muted, marginTop: 3 }}>
                               {b.featuredSlider?.expiresAt ? `Ակտիվ է մինչև ${new Date(b.featuredSlider.expiresAt).toLocaleDateString()}` : "Անժամկետ"}
                             </div>
                           </div>
+
+                          {/* Quick inline status selector */}
+                          <select
+                            aria-label="Ընտրել կարգավիճակ"
+                            disabled={featuredUpdatingId === b._id}
+                            value={b.featuredSlider?.status || "none"}
+                            onChange={async (e) => {
+                              const newKey = e.target.value;
+                              const preset = FEATURED_STATUS_PRESETS.find(p => p.key === newKey);
+                              setFeaturedUpdatingId(b._id);
+                              try {
+                                const res = await api.put(
+                                  `/admin/businesses/${b._id}/featured-slider`,
+                                  {
+                                    active: true,
+                                    status: newKey,
+                                    statusLabel: preset ? "" : "",
+                                    badgeColor: preset ? preset.bgColor : "",
+                                    foldColor: preset ? preset.foldColor : "",
+                                  },
+                                  { headers: authHeaders() }
+                                );
+                                if (res.data?.success) {
+                                  setBusinesses(businesses.map(biz => biz._id === b._id ? { ...biz, featuredSlider: res.data.data.featuredSlider } : biz));
+                                  triggerFeaturedToast("Կարգավիճակը թարմացված է:");
+                                }
+                              } catch (err: any) { alert(err.message || "Error"); }
+                              finally { setFeaturedUpdatingId(null); }
+                            }}
+                            style={{
+                              padding: "6px 10px", borderRadius: 8,
+                              background: "rgba(0,0,0,0.25)", color: C.text,
+                              border: `1px solid ${C.border}`, fontSize: 12, fontWeight: 600,
+                              cursor: featuredUpdatingId === b._id ? "wait" : "pointer"
+                            }}
+                          >
+                            <option value="none">Առանց կարգավիճակի</option>
+                            {FEATURED_STATUS_PRESETS.map(p => (
+                              <option key={p.key} value={p.key}>{p.adminLabel}</option>
+                            ))}
+                            {b.featuredSlider?.status === "custom" && (
+                              <option value="custom">{b.featuredSlider.statusLabel || "Անհատական"}</option>
+                            )}
+                          </select>
+
+                          <button
+                            type="button"
+                            onClick={() => openFeaturedModalForBusiness(b)}
+                            style={{
+                              background: C.violetDim, border: "none", color: C.violet,
+                              padding: "6px 12px", borderRadius: 6, fontWeight: 600, fontSize: 12, cursor: "pointer"
+                            }}
+                          >Խմբագրել</button>
+
                           <button
                             type="button"
                             onClick={async () => {
@@ -2654,6 +3115,7 @@ return (
                                   const res = await api.put(`/admin/businesses/${b._id}/featured-slider`, { active: false }, { headers: authHeaders() });
                                   if (res.data?.success) {
                                     setBusinesses(businesses.map(biz => biz._id === b._id ? { ...biz, featuredSlider: res.data.data.featuredSlider } : biz));
+                                    triggerFeaturedToast("Բիզնեսը հեռացված է առաջարկվողներից:");
                                   }
                                 } catch (err: any) { alert(err.message || "Error"); }
                               }
@@ -2677,11 +3139,7 @@ return (
                             const orderedIds = activeFeaturedBusinesses.map(b => b._id);
                             const res = await api.put(`/admin/businesses/featured-slider/reorder`, { orderedIds }, { headers: authHeaders() });
                             if (res.data?.success) {
-                              setFeaturedToastState("visible");
-                              setTimeout(() => {
-                                setFeaturedToastState("hiding");
-                                setTimeout(() => setFeaturedToastState("hidden"), 300);
-                              }, 3000);
+                              triggerFeaturedToast("Դիրքերը պահպանված են!");
                             }
                           } catch (err: any) {
                             alert(err.message || "Error");
@@ -3134,15 +3592,164 @@ return (
                 <p style={{ margin: "4px 0", fontSize: 14, color: C.text, display: "flex", alignItems: "center", gap: 6 }}><Flag size={14} /> {selectedBusiness.city || "N/A"}</p>
               </div>
               <div>
-                <h3 style={{ fontSize: 12, textTransform: "uppercase", color: C.faint, marginBottom: 8, fontWeight: 700 }}>Owner Info</h3>
+                <h3 style={{ fontSize: 12, textTransform: "uppercase", color: C.faint, marginBottom: 8, fontWeight: 700 }}>Owner & Verification</h3>
                 <p style={{ margin: "4px 0", fontSize: 14, color: C.text, display: "flex", alignItems: "center", gap: 6 }}><UserCircle2 size={14} /> {selectedBusiness.owner?.name || "N/A"}</p>
                 <p style={{ margin: "4px 0", fontSize: 14, color: C.text, display: "flex", alignItems: "center", gap: 6 }}><Mail size={14} /> {selectedBusiness.owner?.email || "N/A"}</p>
                 <p style={{ margin: "4px 0", fontSize: 14, color: C.text, display: "flex", alignItems: "center", gap: 6 }}><Briefcase size={14} /> Username: <span style={{ color: C.emerald, fontWeight: 600 }}>{selectedBusiness.owner?.username || "N/A"}</span></p>
-                <p style={{ margin: "4px 0", fontSize: 14, color: C.text, display: "flex", alignItems: "center", gap: 6 }}><Ban size={14} /> Գաղ. բառ․: <span style={{ color: C.red, fontWeight: 600 }}>{selectedBusiness.owner?.plainPassword || "ԹԱՔՆՎԱԾ"}</span></p>
-                <p style={{ margin: "4px 0", fontSize: 14, color: C.text, display: "flex", alignItems: "center", gap: 6 }}><Phone size={14} /> Contact Phone: {selectedBusiness.owner?.phone || "N/A"}</p>
-                <p style={{ margin: "4px 0", fontSize: 14, color: C.text, display: "flex", alignItems: "center", gap: 6 }}><Mail size={14} /> Contact Email: {selectedBusiness.owner?.contactEmail || "N/A"}</p>
+                <p style={{ margin: "4px 0", fontSize: 14, color: C.text, display: "flex", alignItems: "center", gap: 6 }}>
+                  <CheckCircle2 size={14} color={selectedBusiness.phoneVerified ? C.green : C.muted} />
+                  Phone OTP: <strong style={{ color: selectedBusiness.phoneVerified ? C.green : C.amber }}>{selectedBusiness.phoneVerified ? "Հաստատված" : "Հաստատված չէ"}</strong>
+                </p>
+                <p style={{ margin: "4px 0", fontSize: 14, color: C.text, display: "flex", alignItems: "center", gap: 6 }}>
+                  <Mail size={14} color={selectedBusiness.emailVerified ? C.green : C.muted} />
+                  Email Link: <strong style={{ color: selectedBusiness.emailVerified ? C.green : C.amber }}>{selectedBusiness.emailVerified ? "Հաստատված" : "Հաստատված չէ"}</strong>
+                </p>
+                <p style={{ margin: "4px 0", fontSize: 14, color: C.text, display: "flex", alignItems: "center", gap: 6 }}><Phone size={14} /> Owner Phone: {selectedBusiness.owner?.phone || "N/A"}</p>
               </div>
             </div>
+
+            {/* External Place Map Linking Controls */}
+            <div style={{ background: C.card, padding: 16, borderRadius: 12, border: `1px solid ${C.border}`, display: "flex", flexDirection: "column", gap: 10 }}>
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 8 }}>
+                <span style={{ fontSize: 12, fontWeight: 700, color: C.text, display: "flex", alignItems: "center", gap: 6 }}>
+                  <Link2 size={14} color={C.emerald} /> Քարտեզի հաստատության կապում (ExternalPlace)
+                </span>
+                {selectedBusiness.phoneMatchStatus === "matched" && (
+                  <span style={{ fontSize: 11, color: C.green, fontWeight: 700 }}>✓ Հեռախոսը համընկնում է պաշտոնական տվյալների հետ</span>
+                )}
+                {selectedBusiness.phoneMatchStatus === "mismatch" && (
+                  <span style={{ fontSize: 11, color: C.amber, fontWeight: 700 }}>⚠ Քարտեզի հեռախոս՝ {selectedBusiness.officialMapPhone}</span>
+                )}
+              </div>
+
+              {selectedBusiness.linkedExternalPlace ? (
+                <p style={{ margin: 0, fontSize: 13, color: C.sky }}>
+                  Կապված է՝ <strong>{selectedBusiness.linkedExternalPlace.name}</strong> ({selectedBusiness.linkedExternalPlace.address || selectedBusiness.linkedExternalPlace.city})
+                </p>
+              ) : (selectedBusiness.suggestedExternalPlaces?.length || 0) > 0 ? (
+                <select
+                  value={
+                    selectedLinkPlaceMap[selectedBusiness._id] !== undefined
+                      ? selectedLinkPlaceMap[selectedBusiness._id]
+                      : selectedBusiness.suggestedExternalPlaces?.[0]?._id || ""
+                  }
+                  onChange={(e) =>
+                    setSelectedLinkPlaceMap((prev) => ({
+                      ...prev,
+                      [selectedBusiness._id]: e.target.value,
+                    }))
+                  }
+                  style={{
+                    padding: "8px 10px",
+                    borderRadius: 8,
+                    border: `1px solid ${C.border}`,
+                    background: C.surface,
+                    color: C.text,
+                    fontSize: 12,
+                  }}
+                >
+                  <option value="">Չկապել քարտեզի կետի հետ (նոր կետ)</option>
+                  {selectedBusiness.suggestedExternalPlaces?.map((ep) => (
+                    <option key={ep._id} value={ep._id}>
+                      {ep.name} • {ep.address || ep.city} {ep.phone ? `(${ep.phone})` : ""}
+                    </option>
+                  ))}
+                </select>
+              ) : (
+                <p style={{ margin: 0, fontSize: 12, color: C.muted }}>
+                  Նմանատիպ չգրանցված կետ քարտեզում չի գտնվել (հաստատվելուց կավելանա որպես նոր կանաչ կետ):
+                </p>
+              )}
+
+              <div style={{ display: "flex", gap: 8, paddingTop: 4 }}>
+                {!selectedBusiness.verified
+                  ? btnSm(
+                      "Հաստատել և հրապարակել",
+                      () =>
+                        approveBiz(
+                          selectedBusiness._id,
+                          selectedLinkPlaceMap[selectedBusiness._id] !== undefined
+                            ? selectedLinkPlaceMap[selectedBusiness._id]
+                            : selectedBusiness.suggestedExternalPlaces?.[0]?._id || ""
+                        ),
+                      "#16a34a",
+                      C.greenDim,
+                      <CheckCircle2 size={14} />
+                    )
+                  : btnSm("Կասեցնել բիզնեսը", () => rejectBiz(selectedBusiness._id), "#b45309", C.amberDim, <Ban size={14} />)
+                }
+              </div>
+            </div>
+
+            {/* Branches & Per-Branch Map Linking */}
+            {selectedBusiness.locations && selectedBusiness.locations.length > 0 && (
+              <div style={{ background: C.card, padding: 16, borderRadius: 12, border: `1px solid ${C.border}`, display: "flex", flexDirection: "column", gap: 10 }}>
+                <span style={{ fontSize: 12, fontWeight: 700, color: C.text, display: "flex", alignItems: "center", gap: 6 }}>
+                  <MapPin size={14} color={C.emerald} /> Մասնաճյուղեր ({selectedBusiness.locations.length})
+                </span>
+                <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+                  {selectedBusiness.locations.map((loc) => {
+                    const defaultCandidateId =
+                      loc.requestedExternalPlaceId?._id ||
+                      loc.suggestedExternalPlaces?.[0]?._id ||
+                      "";
+                    const pickedId =
+                      branchLinkPlaceMap[loc._id] !== undefined
+                        ? branchLinkPlaceMap[loc._id]
+                        : defaultCandidateId;
+
+                    return (
+                      <div key={loc._id} style={{
+                        padding: 10, borderRadius: 10, border: `1px solid ${C.border}`, background: C.surface,
+                        display: "flex", flexDirection: "column", gap: 6
+                      }}>
+                        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
+                          <div>
+                            <strong style={{ fontSize: 12.5, color: C.text }}>{loc.name}</strong>
+                            {loc.isPrimary && (
+                              <span style={{ marginLeft: 6, fontSize: 10, color: C.emerald, fontWeight: 700 }}>• Գլխավոր</span>
+                            )}
+                            <p style={{ margin: "2px 0 0", fontSize: 11, color: C.muted }}>
+                              {loc.city} • {loc.address} {loc.phone ? `• ${loc.phone}` : ""} • ★ {(loc.rating || 0).toFixed(1)} ({loc.reviewCount || 0})
+                            </p>
+                          </div>
+                          {loc.externalPlaceId ? (
+                            <span style={{ fontSize: 10.5, color: C.sky, fontWeight: 700 }}>
+                              Կապված՝ {loc.externalPlaceId.name}
+                            </span>
+                          ) : loc.requestedExternalPlaceId ? (
+                            <span style={{ fontSize: 10.5, color: C.amber, fontWeight: 700 }}>
+                              Հայտ՝ {loc.requestedExternalPlaceId.name}
+                            </span>
+                          ) : null}
+                        </div>
+
+                        {!loc.externalPlaceId && (loc.suggestedExternalPlaces?.length || 0) > 0 && (
+                          <div style={{ display: "flex", gap: 6, alignItems: "center", flexWrap: "wrap" }}>
+                            <select
+                              value={pickedId}
+                              onChange={(e) => setBranchLinkPlaceMap((prev) => ({ ...prev, [loc._id]: e.target.value }))}
+                              style={{
+                                flex: 1, minWidth: 180, padding: "5px 8px", borderRadius: 8,
+                                border: `1px solid ${C.border}`, background: C.card, color: C.text, fontSize: 11
+                              }}
+                            >
+                              <option value="">Առանց քարտեզի կապման</option>
+                              {loc.suggestedExternalPlaces?.map((ep) => (
+                                <option key={ep._id} value={ep._id}>
+                                  {ep.name} ({ep.address || ep.city})
+                                </option>
+                              ))}
+                            </select>
+                            {btnSm("Կապել մասնաճյուղը", () => linkBranchPlace(loc._id, pickedId), "#16a34a", C.greenDim, <Link2 size={12} />)}
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
 
             <div>
               <h3 style={{ fontSize: 12, textTransform: "uppercase", color: C.faint, marginBottom: 8, fontWeight: 700 }}>Additional Data</h3>
@@ -3449,48 +4056,160 @@ return (
       }}>
         <div style={{
           background: C.surface, border: `1px solid ${C.border}`, borderRadius: 20,
-          width: "100%", maxWidth: 500, overflow: "hidden", boxShadow: "0 20px 40px rgba(0,0,0,0.5)"
+          width: "100%", maxWidth: 540, maxHeight: "90vh", overflowY: "auto", boxShadow: "0 20px 40px rgba(0,0,0,0.5)"
         }}>
           <div style={{
             display: "flex", justifyContent: "space-between", alignItems: "center",
             padding: "16px 24px", borderBottom: `1px solid ${C.border}`, background: "rgba(0,0,0,0.2)"
           }}>
             <h3 style={{ margin: 0, fontSize: 16, color: C.text, display: "flex", alignItems: "center", gap: 8 }}>
-              <Sparkles size={18} style={{ color: C.violet }} /> Ավելացնել Առաջարկվող Բիզնեսներում
+              <Sparkles size={18} style={{ color: C.violet }} /> Առաջարկվողի և Կարգավիճակի Կառավարում
             </h3>
             <button onClick={() => setFeaturedModalOpen(false)} style={{ background: "transparent", border: "none", color: C.muted, cursor: "pointer" }}><X size={18} /></button>
           </div>
           <div style={{ padding: 24 }}>
-            <div style={{ marginBottom: 16 }}>
+            <div style={{ marginBottom: 14 }}>
               <label style={{ fontSize: 12, fontWeight: 700, color: C.faint, display: "block", marginBottom: 6 }}>Փնտրել Բիզնես</label>
               <input
                 type="text"
                 placeholder="Բիզնեսի անունը..."
                 value={featuredSearchTerm}
                 onChange={e => setFeaturedSearchTerm(e.target.value)}
-                style={{ width: "100%", padding: 12, borderRadius: 10, background: "rgba(0,0,0,0.2)", border: `1px solid ${C.border}`, color: C.text, outline: "none", fontSize: 13 }}
+                style={{ width: "100%", padding: 11, borderRadius: 10, background: "rgba(0,0,0,0.2)", border: `1px solid ${C.border}`, color: C.text, outline: "none", fontSize: 13 }}
               />
             </div>
-            <div style={{ maxHeight: 200, overflowY: "auto", marginBottom: 16, background: "rgba(0,0,0,0.1)", borderRadius: 10, border: `1px solid ${C.border}` }}>
-              {businesses.filter(b => (b.name || "").toLowerCase().includes(featuredSearchTerm.toLowerCase())).slice(0, 50).map(b => (
-                <div key={b._id} onClick={() => setFeaturedSelectedBizId(b._id)} style={{
-                  padding: "10px 14px", cursor: "pointer", fontSize: 13, color: C.text,
-                  background: featuredSelectedBizId === b._id ? "rgba(124,58,237,0.2)" : "transparent",
-                  borderBottom: `1px solid ${C.border}`
-                }}>
-                  {b.name}
-                </div>
-              ))}
+            <div style={{ maxHeight: 160, overflowY: "auto", marginBottom: 16, background: "rgba(0,0,0,0.1)", borderRadius: 10, border: `1px solid ${C.border}` }}>
+              {businesses.filter(b => (b.name || "").toLowerCase().includes(featuredSearchTerm.toLowerCase())).slice(0, 50).map(b => {
+                const isActive = Boolean(b.featuredSlider?.active && (!b.featuredSlider.expiresAt || new Date(b.featuredSlider.expiresAt) > new Date()));
+                return (
+                  <div key={b._id} onClick={() => setFeaturedSelectedBizId(b._id)} style={{
+                    padding: "9px 14px", cursor: "pointer", fontSize: 13, color: C.text,
+                    background: featuredSelectedBizId === b._id ? "rgba(124,58,237,0.22)" : "transparent",
+                    borderBottom: `1px solid ${C.border}`,
+                    display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8
+                  }}>
+                    <span>{b.name}</span>
+                    {isActive && <span style={{ fontSize: 10, fontWeight: 700, color: C.green }}>Ակտիվ</span>}
+                  </div>
+                );
+              })}
               {businesses.filter(b => (b.name || "").toLowerCase().includes(featuredSearchTerm.toLowerCase())).length === 0 && (
                 <div style={{ padding: "20px", textAlign: "center", color: C.muted, fontSize: 13 }}>Ոչինչ չգտնվեց</div>
               )}
             </div>
-            <div style={{ marginBottom: 24 }}>
+
+            {/* Status Preset Selector */}
+            <div style={{ marginBottom: 16 }}>
+              <label style={{ fontSize: 12, fontWeight: 700, color: C.faint, display: "block", marginBottom: 8 }}>Կարգավիճակ և Գունային Տարբերանշան</label>
+              <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setFeaturedStatusKey("none");
+                    setFeaturedStatusLabel("");
+                  }}
+                  style={{
+                    padding: "6px 12px", borderRadius: 99, fontSize: 12, fontWeight: 700, cursor: "pointer",
+                    border: featuredStatusKey === "none" ? `2px solid ${C.violet}` : `1px solid ${C.border}`,
+                    background: featuredStatusKey === "none" ? "rgba(255,255,255,0.12)" : "rgba(0,0,0,0.2)",
+                    color: C.text
+                  }}
+                >
+                  Առանց կարգավիճակի
+                </button>
+                {FEATURED_STATUS_PRESETS.map(p => {
+                  const selected = featuredStatusKey === p.key;
+                  return (
+                    <button
+                      key={p.key}
+                      type="button"
+                      onClick={() => {
+                        setFeaturedStatusKey(p.key);
+                        setFeaturedBadgeColor(p.bgColor);
+                        setFeaturedFoldColor(p.foldColor);
+                        setFeaturedStatusLabel("");
+                      }}
+                      style={{
+                        padding: "6px 12px", borderRadius: 99, fontSize: 12, fontWeight: 800, cursor: "pointer",
+                        background: p.bgColor, color: "#fff",
+                        border: selected ? "2px solid #fff" : "2px solid transparent",
+                        boxShadow: selected ? `0 0 0 2px ${p.bgColor}` : "none"
+                      }}
+                    >
+                      {p.adminLabel}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* Custom label & color swatches when a status is active */}
+            {featuredStatusKey !== "none" && (
+              <div style={{
+                marginBottom: 16, padding: 14, borderRadius: 12,
+                background: "rgba(0,0,0,0.18)", border: `1px solid ${C.border}`
+              }}>
+                <div style={{ display: "grid", gridTemplateColumns: "1fr auto", gap: 12, alignItems: "end", marginBottom: 12 }}>
+                  <div>
+                    <label style={{ fontSize: 11, fontWeight: 700, color: C.faint, display: "block", marginBottom: 5 }}>
+                      Անհատական տեքստ (թողնել դատարկ՝ ավտոմատ թարգմանության համար)
+                    </label>
+                    <input
+                      type="text"
+                      placeholder={FEATURED_STATUS_PRESETS.find(p => p.key === featuredStatusKey)?.labels.hy || "օր․ VIP"}
+                      value={featuredStatusLabel}
+                      onChange={e => setFeaturedStatusLabel(e.target.value)}
+                      style={{ width: "100%", padding: "9px 12px", borderRadius: 8, background: "rgba(0,0,0,0.25)", border: `1px solid ${C.border}`, color: C.text, outline: "none", fontSize: 13 }}
+                    />
+                  </div>
+                  <div style={{ display: "flex", gap: 6, paddingBottom: 4 }}>
+                    {FEATURED_STATUS_PRESETS.map(p => (
+                      <button
+                        key={p.key}
+                        type="button"
+                        title={p.adminLabel}
+                        onClick={() => {
+                          setFeaturedBadgeColor(p.bgColor);
+                          setFeaturedFoldColor(p.foldColor);
+                        }}
+                        style={{
+                          width: 24, height: 24, borderRadius: "50%", cursor: "pointer",
+                          background: p.bgColor,
+                          border: featuredBadgeColor === p.bgColor ? "2px solid #fff" : `1px solid ${C.border}`
+                        }}
+                      />
+                    ))}
+                  </div>
+                </div>
+
+                {/* Live 3D Ribbon Preview matching listing cards */}
+                <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
+                  <span style={{ fontSize: 11, color: C.muted, fontWeight: 600 }}>Տեսքը քարտի վրա․</span>
+                  <div style={{
+                    position: "relative", width: 170, height: 48, borderRadius: 10,
+                    background: C.card, border: `1px solid ${C.border}`
+                  }}>
+                    <StatusRibbon
+                      topClassName="top-2"
+                      label={
+                        featuredStatusLabel.trim() ||
+                        FEATURED_STATUS_PRESETS.find(p => p.key === featuredStatusKey)?.labels.hy ||
+                        "VIP"
+                      }
+                      bgColor={featuredBadgeColor}
+                      foldColor={featuredFoldColor}
+                    />
+                  </div>
+                </div>
+              </div>
+            )}
+
+            <div style={{ marginBottom: 20 }}>
               <label style={{ fontSize: 12, fontWeight: 700, color: C.faint, display: "block", marginBottom: 6 }}>Տևողություն (օրեր)</label>
               <select
                 value={featuredDuration}
                 onChange={e => setFeaturedDuration(Number(e.target.value))}
-                style={{ width: "100%", padding: 12, borderRadius: 10, background: "rgba(0,0,0,0.2)", border: `1px solid ${C.border}`, color: C.text, outline: "none", fontSize: 13 }}
+                style={{ width: "100%", padding: 11, borderRadius: 10, background: "rgba(0,0,0,0.2)", border: `1px solid ${C.border}`, color: C.text, outline: "none", fontSize: 13 }}
               >
                 <option value={7}>7 օր</option>
                 <option value={15}>15 օր</option>
@@ -3507,17 +4226,29 @@ return (
               onClick={async () => {
                 setFeaturedSaving(true);
                 try {
-                  const res = await api.put(`/admin/businesses/${featuredSelectedBizId}/featured-slider`, { active: true, durationInDays: featuredDuration }, { headers: authHeaders() });
+                  const res = await api.put(
+                    `/admin/businesses/${featuredSelectedBizId}/featured-slider`,
+                    {
+                      active: true,
+                      durationInDays: featuredDuration,
+                      status: featuredStatusKey,
+                      statusLabel: featuredStatusLabel.trim(),
+                      badgeColor: featuredStatusKey === "none" ? "" : featuredBadgeColor,
+                      foldColor: featuredStatusKey === "none" ? "" : featuredFoldColor,
+                    },
+                    { headers: authHeaders() }
+                  );
                   if (res.data?.success) {
                     setBusinesses(businesses.map(b => b._id === featuredSelectedBizId ? { ...b, featuredSlider: res.data.data.featuredSlider } : b));
                     setFeaturedModalOpen(false);
                     setFeaturedSelectedBizId("");
+                    triggerFeaturedToast("Առաջարկվողի կարգավիճակը պահպանված է:");
                   }
                 } catch (err: any) { alert(err.message || "Error"); } finally { setFeaturedSaving(false); }
               }}
               style={{ width: "100%", padding: 14, borderRadius: 10, background: "linear-gradient(135deg,#7c3aed,#4f46e5)", color: "#fff", border: "none", fontWeight: 700, fontSize: 14, cursor: (featuredSaving || !featuredSelectedBizId) ? "not-allowed" : "pointer", opacity: (featuredSaving || !featuredSelectedBizId) ? 0.6 : 1 }}
             >
-              {featuredSaving ? "Ավելացվում է..." : "Հաստատել և Ավելացնել"}
+              {featuredSaving ? "Պահպանվում է..." : "Հաստատել և Պահպանել"}
             </button>
           </div>
         </div>
@@ -3532,7 +4263,7 @@ return (
             <div className="w-10 h-10 rounded-xl bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center shrink-0 text-emerald-600 dark:text-emerald-400 shadow-inner transition-transform duration-300 hover:scale-105">
               <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="lucide lucide-check w-5 h-5"><polyline points="20 6 9 17 4 12"></polyline></svg>
             </div>
-            <p className="text-xs sm:text-sm font-semibold leading-snug text-[hsl(var(--foreground))]">Դիրքերը պահպանված են!</p>
+            <p className="text-xs sm:text-sm font-semibold leading-snug text-[hsl(var(--foreground))]">{featuredToastMsg}</p>
           </div>
           <div className="flex items-center gap-2 shrink-0">
             <button onClick={() => {

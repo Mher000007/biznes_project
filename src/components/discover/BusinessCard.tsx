@@ -2,6 +2,10 @@ import { useState, useEffect } from "react";
 import Link from "next/link";
 import { Star, MapPin, BadgeCheck, Bookmark } from "lucide-react";
 import type { Business } from "@/types/business";
+import {
+  ListingStatusRibbon,
+  resolveFeaturedStatusDisplay,
+} from "@/components/common/StatusRibbon";
 import styles from "./BusinessCard.module.scss";
 import { useI18n } from "@/i18n";
 import { useAuth } from "@/context/AuthContext";
@@ -92,7 +96,7 @@ export function getOpenStatus(operatingHours: any[] | undefined, t: any) {
 }
 
 export default function BusinessCard({ business, viewMode = "list", onShowMap }: { business: Business, viewMode?: "list" | "grid", onShowMap?: () => void }) {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const { currentUser } = useAuth();
   const { showToast } = useToast();
   const status = getOpenStatus(business.operatingHours, t);
@@ -204,8 +208,31 @@ export default function BusinessCard({ business, viewMode = "list", onShowMap }:
     }
   };
 
+  const resolvedBadge = resolveFeaturedStatusDisplay(
+    business.featuredSlider,
+    locale,
+    business.hasPaidPromo
+  );
+
   return (
-    <div className={viewMode === "grid" ? styles.cardGrid : styles.cardList}>
+    <div
+      className={`relative ${viewMode === "grid" ? styles.cardGrid : styles.cardList} ${
+        resolvedBadge ? "!rounded-2xl border shadow-md" : ""
+      }`}
+      style={
+        resolvedBadge
+          ? {
+              borderColor: `${resolvedBadge.bgColor}66`,
+              boxShadow: `0 8px 24px -6px ${resolvedBadge.bgColor}26`,
+            }
+          : undefined
+      }
+    >
+      <ListingStatusRibbon
+        featuredSlider={business.featuredSlider}
+        hasPaidPromo={business.hasPaidPromo}
+      />
+
       {/* Image container */}
       <div className="relative shrink-0 group">
         <Link href={`/business/${business.slug}`} className={styles.imageContainer}>
@@ -227,11 +254,10 @@ export default function BusinessCard({ business, viewMode = "list", onShowMap }:
       <div className={styles.details}>
         <div>
           <div className={styles.headerRow}>
-            <div className="flex items-center gap-2 min-w-0">
+            <div className="flex items-center gap-2 min-w-0 flex-wrap">
               <Link href={`/business/${business.slug}`} className={styles.title}>
                 {business.name}
               </Link>
-
             </div>
             <div className={`${styles.statusBadge} ${status.isOpen ? styles.isOpenBadge : styles.isClosedBadge} shrink-0`}>
               <span

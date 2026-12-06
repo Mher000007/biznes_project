@@ -5,8 +5,9 @@ import { getApiUrl } from "@/lib/utils";
 import { useI18n } from "@/i18n";
 import axios from "axios";
 import Link from "next/link";
-import { Plus, Trash2, Edit2, Utensils, Users, MapPin, Tag, Lock, Loader2, AlertCircle, ChevronDown, Sparkles, Check } from "lucide-react";
+import { Plus, Trash2, Edit2, Utensils, Users, MapPin, Tag, Lock, Loader2, AlertCircle, ChevronDown, Sparkles, Check, Layers, Briefcase } from "lucide-react";
 import { LocationSelect } from "@/components/ui/LocationSelect";
+import MenuSetsManager from "@/components/dashboard/MenuSetsManager";
 
 interface Offer {
   _id: string;
@@ -210,9 +211,10 @@ const translateDishList = async (fullText: string, fromLang: LangKey, toLang: La
 
 export default function DashboardOffers() {
   const { currentUser } = useAuth();
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const offersT = (t as any).dashboard?.offers || {};
 
+  const [catalogTab, setCatalogTab] = useState<"dishes" | "sets" | "packages">("dishes");
   const [activePlan, setActivePlan] = useState<string>("starter");
   const [offers, setOffers] = useState<Offer[]>([]);
   const [loading, setLoading] = useState(true);
@@ -579,39 +581,82 @@ export default function DashboardOffers() {
 
   const isStarterPlan = !activePlan || activePlan === "start" || activePlan === "starter" || activePlan === "free" || activePlan === "basic";
 
-  if (isStarterPlan) {
-    return (
-      <div className="p-6 max-w-lg mx-auto mt-12">
-        <div className="bg-[hsl(var(--card))] border border-[hsl(var(--border))] rounded-3xl p-8 text-center shadow-xl">
-          <div className="w-16 h-16 bg-amber-500/10 border border-amber-500/20 rounded-2xl flex items-center justify-center mx-auto mb-4 text-amber-500 shadow-inner">
-            <Lock className="w-8 h-8" />
-          </div>
-          <h2 className="text-xl font-bold text-[hsl(var(--foreground))] mb-2">{offersT.lockedTitle || "Menus & Offers Feature Locked"}</h2>
-          <p className="text-xs sm:text-sm text-[hsl(var(--muted-foreground))] mb-6 leading-relaxed">
-            {offersT.lockedDesc || "The Menus & Offers feature is not available on the Start plan. Upgrade your plan to Pro or Premium to manage packages and menus."}
-          </p>
-          <Link href="/dashboard/settings" className="px-6 py-3 bg-emerald-500 hover:bg-emerald-600 text-white rounded-xl font-bold text-sm transition-all inline-block shadow-lg shadow-emerald-500/20 hover:scale-105">
-            {offersT.upgradeBtn || "Upgrade Plan"}
-          </Link>
-        </div>
-      </div>
-    );
-  }
-
   return (
     <div className="max-w-5xl mx-auto space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <h2 className="text-2xl font-bold tracking-tight">{offersT.pageTitle || "Menus & Offers"}</h2>
-          <p className="text-[hsl(var(--muted-foreground))]">{offersT.pageSub || "Manage dining packages, set menus, and special banquet offers for AI search."}</p>
-        </div>
+      {/* Top Tabs Switcher: Dishes / Sets / Banquet Packages */}
+      <div className="flex flex-wrap items-center gap-2 p-1.5 rounded-2xl bg-[hsl(var(--muted))]/40 border border-[hsl(var(--border))] w-fit">
         <button
-          onClick={openAddModal}
-          className="btn-primary py-2 px-4 rounded-xl flex items-center justify-center gap-2 whitespace-nowrap text-sm font-medium cursor-pointer"
+          type="button"
+          onClick={() => setCatalogTab("dishes")}
+          className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-all cursor-pointer ${
+            catalogTab === "dishes"
+              ? "bg-emerald-500 text-white shadow-md shadow-emerald-500/20"
+              : "text-[hsl(var(--muted-foreground))] hover:text-[hsl(var(--foreground))]"
+          }`}
         >
-          <Plus className="h-4 w-4" /> {offersT.addPackage || "Add Package"}
+          <Utensils className="w-4 h-4" />
+          <span>{locale === "hy" ? "Ուտեստներ (Մենյու)" : locale === "ru" ? "Блюда (Меню)" : "Dishes Menu"}</span>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => setCatalogTab("sets")}
+          className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-all cursor-pointer ${
+            catalogTab === "sets"
+              ? "bg-amber-500 text-white shadow-md shadow-amber-500/20"
+              : "text-[hsl(var(--muted-foreground))] hover:text-[hsl(var(--foreground))]"
+          }`}
+        >
+          <Layers className="w-4 h-4" />
+          <span>{locale === "hy" ? "Սեթեր" : locale === "ru" ? "Сеты" : "Combo Sets"}</span>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => setCatalogTab("packages")}
+          className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-all cursor-pointer ${
+            catalogTab === "packages"
+              ? "bg-[hsl(var(--foreground))] text-[hsl(var(--background))] shadow-md"
+              : "text-[hsl(var(--muted-foreground))] hover:text-[hsl(var(--foreground))]"
+          }`}
+        >
+          <Briefcase className="w-4 h-4" />
+          <span>{locale === "hy" ? "Հատուկ Փաթեթներ" : locale === "ru" ? "Банкетные пакеты" : "Banquet Offers"}</span>
         </button>
       </div>
+
+      {catalogTab === "dishes" && <MenuSetsManager mode="dishes" businessId={businessId} />}
+      {catalogTab === "sets" && <MenuSetsManager mode="sets" businessId={businessId} />}
+
+      {catalogTab === "packages" && (isStarterPlan ? (
+        <div className="p-6 max-w-lg mx-auto mt-8">
+          <div className="bg-[hsl(var(--card))] border border-[hsl(var(--border))] rounded-3xl p-8 text-center shadow-xl">
+            <div className="w-16 h-16 bg-amber-500/10 border border-amber-500/20 rounded-2xl flex items-center justify-center mx-auto mb-4 text-amber-500 shadow-inner">
+              <Lock className="w-8 h-8" />
+            </div>
+            <h2 className="text-xl font-bold text-[hsl(var(--foreground))] mb-2">{offersT.lockedTitle || "Menus & Offers Feature Locked"}</h2>
+            <p className="text-xs sm:text-sm text-[hsl(var(--muted-foreground))] mb-6 leading-relaxed">
+              {offersT.lockedDesc || "The Menus & Offers feature is not available on the Start plan. Upgrade your plan to Pro or Premium to manage packages and menus."}
+            </p>
+            <Link href="/dashboard/settings" className="px-6 py-3 bg-emerald-500 hover:bg-emerald-600 text-white rounded-xl font-bold text-sm transition-all inline-block shadow-lg shadow-emerald-500/20 hover:scale-105">
+              {offersT.upgradeBtn || "Upgrade Plan"}
+            </Link>
+          </div>
+        </div>
+      ) : (
+        <div className="space-y-6">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div>
+              <h2 className="text-2xl font-bold tracking-tight">{offersT.pageTitle || "Menus & Offers"}</h2>
+              <p className="text-[hsl(var(--muted-foreground))]">{offersT.pageSub || "Manage dining packages, set menus, and special banquet offers for AI search."}</p>
+            </div>
+            <button
+              onClick={openAddModal}
+              className="btn-primary py-2 px-4 rounded-xl flex items-center justify-center gap-2 whitespace-nowrap text-sm font-medium cursor-pointer"
+            >
+              <Plus className="h-4 w-4" /> {offersT.addPackage || "Add Package"}
+            </button>
+          </div>
 
       {offers.length === 0 ? (
         <div className="rounded-2xl border border-[hsl(var(--border))] border-dashed p-12 text-center bg-[hsl(var(--muted))]/20">
@@ -727,6 +772,8 @@ export default function DashboardOffers() {
           ))}
         </div>
       )}
+        </div>
+      ))}
 
       {isModalOpen && (
         <div className="fixed inset-0 z-[9999] flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">

@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import type { Metadata, ResolvingMetadata } from "next";
 import BusinessProfileClient from "./BusinessProfileClient";
 import { getTranslations } from "@/i18n/server";
@@ -142,5 +143,15 @@ export async function generateMetadata(
 }
 
 export default function BusinessProfilePageWrapper() {
-  return <BusinessProfileClient />;
+  return (
+    <Suspense
+      fallback={
+        <div className="pt-32 pb-24 text-center">
+          <div className="inline-block h-8 w-8 animate-spin rounded-full border-4 border-solid border-[hsl(var(--primary))] border-r-transparent" />
+        </div>
+      }
+    >
+      <BusinessProfileClient />
+    </Suspense>
+  );
 }

@@ -503,6 +503,14 @@ export default function Navbar() {
               </li>
               <li className={`F6duVW_navItem ${styles.navItem}`}>
                 <Link
+                  href="/menus"
+                  className={`F6duVW_navLink ${styles.navLink} ${pathname === "/menus" || pathname?.startsWith("/menus/") ? styles.active : ""}`}
+                >
+                  {locale === "hy" ? "Մենյուներ" : locale === "ru" ? "Меню" : "Menus"}
+                </Link>
+              </li>
+              <li className={`F6duVW_navItem ${styles.navItem}`}>
+                <Link
                   href="/about"
                   className={`F6duVW_navLink ${styles.navLink} ${pathname === "/about" ? styles.active : ""}`}
                 >
@@ -851,6 +859,13 @@ export default function Navbar() {
               className={`${styles.mobileNavLink} ${pathname === "/discover" ? styles.active : ""}`}
             >
               {t.nav.discover}
+            </Link>
+            <Link
+              href="/menus"
+              onClick={() => setIsOpen(false)}
+              className={`${styles.mobileNavLink} ${pathname === "/menus" || pathname?.startsWith("/menus/") ? styles.active : ""}`}
+            >
+              {locale === "hy" ? "Մենյուներ" : locale === "ru" ? "Меню" : "Menus"}
             </Link>
             <Link
               href="/about"

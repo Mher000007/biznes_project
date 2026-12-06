@@ -15,6 +15,9 @@ import { QRCodeSVG } from "qrcode.react";
 import axios from "axios";
 import { compressImageFile } from "@/lib/imageUtils";
 import { safeSetLocalStorage } from "@/lib/storage";
+import { InternationalPhoneInput } from "@/components/ui/InternationalPhoneInput";
+import { isValidInternationalPhone, parseInternationalPhone } from "@/lib/phone";
+import { AccountLifecycleSection } from "@/components/account/AccountLifecycleSection";
 import {
   User,
   Mail,
@@ -124,13 +127,10 @@ export default function UserProfileDashboard() {
   const [name, setName] = useState(currentUser?.name || "");
   const [username, setUsername] = useState(currentUser?.username || "");
   const [email, setEmail] = useState(currentUser?.email || "");
-  const formatPhoneDigits = (raw: string) => {
-    if (!raw) return "";
-    const clean = raw.replace(/^\+374/, "").replace(/\D/g, "").slice(0, 8);
-    return clean.match(/.{1,2}/g)?.join(" ") || "";
-  };
-
-  const [phone, setPhone] = useState(formatPhoneDigits(currentUser?.phone || ""));
+  const [phone, setPhone] = useState(
+    currentUser?.phone ? parseInternationalPhone(currentUser.phone).e164 : ""
+  );
+  const [phoneCountry, setPhoneCountry] = useState((currentUser as any)?.phoneCountry || "AM");
   const [bio, setBio] = useState((currentUser as any)?.bio || "");
   const [avatar, setAvatar] = useState(currentUser?.avatar || "");
   const [location, setLocation] = useState((currentUser as any)?.location || "Yerevan, Armenia");
@@ -575,7 +575,8 @@ export default function UserProfileDashboard() {
       setName(currentUser.name || "");
       setUsername(currentUser.username || "");
       setEmail(currentUser.email || "");
-      setPhone(formatPhoneDigits(currentUser.phone || ""));
+      setPhone(currentUser.phone ? parseInternationalPhone(currentUser.phone).e164 : "");
+      setPhoneCountry((currentUser as any)?.phoneCountry || "AM");
       setBio((currentUser as any)?.bio || "");
       setAvatar(currentUser.avatar || "");
       setLocation((currentUser as any)?.location || "Yerevan, Armenia");
@@ -739,7 +740,11 @@ export default function UserProfileDashboard() {
             status: b.status,
             notes: b.notes || "",
             totalPrice: b.totalPrice,
-            qrToken: b.qrToken
+            depositAmount: b.depositAmount || 0,
+            paymentStatus: b.paymentStatus || "unpaid",
+            codeRedeemed: Boolean(b.codeRedeemed),
+            verificationCode: b.status === "completed" || b.codeRedeemed ? undefined : (b.verificationCode || b.qrToken),
+            qrToken: b.status === "completed" || b.codeRedeemed ? undefined : (b.qrToken || b.verificationCode)
           }));
         }
       }
@@ -748,7 +753,7 @@ export default function UserProfileDashboard() {
       const hiddenBookings: string[] = hiddenBookingsStr ? JSON.parse(hiddenBookingsStr) : [];
       
       if (apiBookings.length > 0) {
-        setUserBookings(apiBookings.filter((b) => !hiddenBookings.includes(b.id) && b.status !== "completed"));
+        setUserBookings(apiBookings.filter((b) => !hiddenBookings.includes(b.id) && b.status !== "completed" && !b.codeRedeemed));
         return;
       }
     } catch (err: any) {
@@ -796,7 +801,7 @@ export default function UserProfileDashboard() {
       const hiddenBookingsStr = localStorage.getItem("armbiz_hidden_bookings");
       const hiddenBookings: string[] = hiddenBookingsStr ? JSON.parse(hiddenBookingsStr) : [];
 
-      const mapped = filtered.filter((b) => !hiddenBookings.includes(b.id) && b.status !== "completed").map((b: any) => ({
+      const mapped = filtered.filter((b) => !hiddenBookings.includes(b.id) && b.status !== "completed" && !b.codeRedeemed).map((b: any) => ({
         id: b.id,
         businessName: b.businessName || "Business Listing",
         businessSlug: b.businessSlug || "",
@@ -806,7 +811,11 @@ export default function UserProfileDashboard() {
         status: b.status || "pending",
         notes: b.notes || b.bookingNotes || "",
         totalPrice: b.totalPrice || b.price || 0,
-        qrToken: b.qrToken || b.id
+        depositAmount: b.depositAmount || 0,
+        paymentStatus: b.paymentStatus || "unpaid",
+        codeRedeemed: Boolean(b.codeRedeemed),
+        verificationCode: b.verificationCode || b.qrToken,
+        qrToken: b.qrToken || b.verificationCode || b.id
       }));
 
       setUserBookings(mapped);
@@ -962,11 +971,23 @@ export default function UserProfileDashboard() {
 
     try {
       if (currentUser) {
-        const cleanDigits = phone.replace(/\D/g, "");
-        const fullPhone = cleanDigits ? `+374${cleanDigits}` : "";
+        const fullPhone = phone ? parseInternationalPhone(phone).e164 : "";
+        if (fullPhone && !isValidInternationalPhone(fullPhone)) {
+          setProfileMsg({
+            type: "error",
+            text:
+              locale === "hy"
+                ? "Խնդրում ենք մուտքագրել վավեր միջազգային հեռախոսահամար:"
+                : locale === "ru"
+                ? "Пожалуйста, введите корректный международный номер телефона."
+                : "Please provide a valid international phone number.",
+          });
+          setSavingProfile(false);
+          return;
+        }
         const res = await api.put(
           "/auth/profile",
-          { name, phone: fullPhone, bio, avatar, location }
+          { name, phone: fullPhone, phoneCountry, bio, avatar, location }
         );
         if (res.data?.success) {
           setProfileMsg({
@@ -1293,7 +1314,7 @@ export default function UserProfileDashboard() {
                   {phone && (
                     <>
                       <span className="hidden sm:inline text-[hsl(var(--border))]">•</span>
-                      <span className="flex items-center gap-1.5"><Phone className="w-4 h-4 opacity-70" /> +374 {phone}</span>
+                      <span className="flex items-center gap-1.5"><Phone className="w-4 h-4 opacity-70" /> {phone}</span>
                     </>
                   )}
                 </div>
@@ -1583,27 +1604,15 @@ export default function UserProfileDashboard() {
 
                   <div>
                     <label className="block text-xs font-semibold mb-1.5 text-[hsl(var(--foreground))]">
-                      {locale === "hy" ? "Հեռախոսահամար" : "Phone Number"}
+                      {locale === "hy" ? "Հեռախոսահամար" : locale === "ru" ? "Номер телефона" : "Phone Number"}
                     </label>
-                    <div className="flex w-full rounded-xl border border-[hsl(var(--border))] bg-[hsl(var(--background))] overflow-hidden focus-within:border-primary transition-all">
-                      <div className="px-3.5 py-2.5 bg-[hsl(var(--muted))]/60 border-r border-[hsl(var(--border))] flex items-center gap-1.5 text-xs font-bold text-[hsl(var(--foreground))] select-none shrink-0">
-                        <Phone className="w-3.5 h-3.5 text-[hsl(var(--muted-foreground))]" />
-                        <span>+374</span>
-                      </div>
-                      <input
-                        type="tel"
-                        inputMode="numeric"
-                        value={phone}
-                        onChange={(e) => {
-                          const digitsOnly = e.target.value.replace(/\D/g, "").slice(0, 8);
-                          const formatted = digitsOnly.match(/.{1,2}/g)?.join(" ") || "";
-                          setPhone(formatted);
-                        }}
-                        maxLength={11}
-                        placeholder="99 12 34 56"
-                        className="w-full bg-transparent text-[hsl(var(--foreground))] placeholder:text-[hsl(var(--muted-foreground))] px-3.5 py-2.5 text-sm outline-none font-medium tracking-wider"
-                      />
-                    </div>
+                    <InternationalPhoneInput
+                      value={phone}
+                      onChange={(e164, meta) => {
+                        setPhone(e164);
+                        setPhoneCountry(meta.countryIso);
+                      }}
+                    />
                   </div>
                 </div>
 
@@ -1794,14 +1803,14 @@ export default function UserProfileDashboard() {
                     </div>
 
                     <div className="flex items-center gap-2 w-full sm:w-auto">
-                      {(b.status === 'pending' || b.status === 'confirmed') && b.qrToken && (
+                      {(b.status === 'pending' || b.status === 'confirmed') && !b.codeRedeemed && (b.qrToken || b.verificationCode) && (
                         <button
                           type="button"
-                          onClick={() => setSelectedBookingQR({ id: b.id, qrToken: b.qrToken })}
+                          onClick={() => setSelectedBookingQR({ id: b.id, qrToken: b.verificationCode || b.qrToken })}
                           className="flex-1 sm:flex-initial justify-center h-9 px-2 sm:px-4 rounded-xl border border-blue-500/20 bg-blue-500/10 text-blue-600 hover:bg-blue-500 hover:text-white transition-all text-[11px] sm:text-xs font-semibold flex items-center gap-1.5 cursor-pointer shrink-0"
                         >
                           <QrCode className="w-4 h-4 shrink-0" />
-                          <span className="truncate">{locale === "hy" ? "QR Կոդ" : "QR Code"}</span>
+                          <span className="truncate font-mono">{b.verificationCode || (locale === "hy" ? "QR Կոդ" : "QR Code")}</span>
                         </button>
                       )}
                       {b.businessSlug ? (
@@ -2067,6 +2076,8 @@ export default function UserProfileDashboard() {
                 </button>
               </div>
             </form>
+
+            <AccountLifecycleSection />
           </div>
         )}
 

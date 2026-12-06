@@ -15,14 +15,16 @@ interface BusinessMapProps {
   name: string;
   address: string;
   locations?: any[];
+  focusedBranchId?: string;
 }
 
-export default function BusinessMap({ lat, lng, name, address, locations }: BusinessMapProps) {
+export default function BusinessMap({ lat, lng, name, address, locations, focusedBranchId }: BusinessMapProps) {
   const [resolvedAddress, setResolvedAddress] = useState(address);
   const [loading, setLoading] = useState(!address);
   const { t } = useI18n();
 
   useEffect(() => {
+    setResolvedAddress(address);
     if (address) {
       setLoading(false);
       return;
@@ -30,8 +32,8 @@ export default function BusinessMap({ lat, lng, name, address, locations }: Busi
     (async () => {
       try {
         const res = await fetch(
-          `https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lng}&zoom=18&addressdetails=1`,
-          { headers: { "Accept-Language": "en" } }
+          `/api/geocode?lat=${lat}&lon=${lng}`,
+          { headers: { "Accept-Language": "hy" } }
         );
         const data = await res.json();
         if (data.display_name) setResolvedAddress(data.display_name);
@@ -40,17 +42,28 @@ export default function BusinessMap({ lat, lng, name, address, locations }: Busi
     })();
   }, [lat, lng, address]);
 
-  console.log("LOCATIONS:", locations);
-  const mapLocations = [
-    {
-      _id: "primary",
-      name: `${name} (Main)`,
-      address,
-      city: "",
-      coordinates: { latitude: lat, longitude: lng }
-    },
-    ...(locations || [])
-  ];
+  const activeLocations = (locations || []).filter((l: any) => l?.active !== false);
+  const hasPrimaryOrMatchingBranch = activeLocations.some(
+    (l: any) =>
+      l.isPrimary ||
+      (typeof l.coordinates?.latitude === "number" &&
+        typeof l.coordinates?.longitude === "number" &&
+        Math.abs(l.coordinates.latitude - lat) < 0.0005 &&
+        Math.abs(l.coordinates.longitude - lng) < 0.0005)
+  );
+
+  const mapLocations = hasPrimaryOrMatchingBranch
+    ? activeLocations
+    : [
+        {
+          _id: "primary",
+          name: `${name} (Main)`,
+          address,
+          city: "",
+          coordinates: { latitude: lat, longitude: lng }
+        },
+        ...activeLocations
+      ];
 
   const directionsUrl = `https://www.google.com/maps/dir/?api=1&destination=${lat},${lng}`;
 
@@ -58,16 +71,16 @@ export default function BusinessMap({ lat, lng, name, address, locations }: Busi
     <div className="rounded-xl border border-[hsl(var(--border))] overflow-hidden">
       <LeafletMap
         center={[lat, lng]}
-        zoom={14}
+        zoom={focusedBranchId ? 15 : 14}
         height="220px"
         readonly={true}
-        fitAllBounds={true}
+        fitAllBounds={!focusedBranchId && mapLocations.length > 1}
         markers={mapLocations.map(loc => ({
           id: loc._id,
           lat: loc.coordinates?.latitude || lat,
           lng: loc.coordinates?.longitude || lng,
           name: loc.name || name,
-          popupContent: `<b>${loc.name || name}</b><br/>${loc.address}${loc.city ? `, ${loc.city}` : ""}`
+          popupContent: `<b>${loc.name || name}</b><br/>${loc.address}${loc.city ? `, ${loc.city}` : ""}${loc.rating > 0 ? `<br/>★ ${Number(loc.rating).toFixed(1)}` : ""}`
         }))}
       />
       <div className="p-3 space-y-2.5 border-t border-[hsl(var(--border))]">
