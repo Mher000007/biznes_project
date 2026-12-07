@@ -158,3 +158,167 @@
     color: white;
   }
 }
+
+/* ========== MOBILE FLOATING DASHBOARD HEADER ========== */
+.mobileHeaderWrap {
+  position: sticky;
+  top: 72px; // 10px mobile navbar top + 54px height + 8px gap
+  z-index: 30;
+  padding: 4px 12px 0;
+  pointer-events: none;
+
+  @include mq-up("md") {
+    top: 88px; // 16px tablet navbar top + 62px height + 10px gap
+    padding: 4px 16px 0;
+  }
+
+  @include mq-up("lg") {
+    display: none;
+  }
+}
+
+.mobileHeaderPill {
+  pointer-events: auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 10px 8px 12px;
+  border-radius: 9999px;
+  background: rgba(255, 255, 255, 0.86);
+  -webkit-backdrop-filter: blur(18px) saturate(170%);
+  backdrop-filter: blur(18px) saturate(170%);
+  border: 1px solid rgba(15, 23, 42, 0.08);
+  box-shadow:
+    0 10px 24px -10px rgba(0, 0, 0, 0.08),
+    0 2px 6px rgba(0, 0, 0, 0.03);
+  transition:
+    padding 0.3s cubic-bezier(0.16, 1, 0.3, 1),
+    background-color 0.3s ease,
+    border-color 0.3s ease,
+    box-shadow 0.35s cubic-bezier(0.16, 1, 0.3, 1),
+    transform 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+
+  :global(.dark) & {
+    background: rgba(14, 14, 16, 0.78);
+    border-color: rgba(255, 255, 255, 0.1);
+    box-shadow:
+      0 14px 32px -10px rgba(0, 0, 0, 0.72),
+      0 2px 8px rgba(0, 0, 0, 0.45);
+  }
+
+  &.stuck {
+    padding: 6px 8px 6px 10px;
+    background: rgba(242, 245, 250, 0.74);
+    -webkit-backdrop-filter: blur(22px) saturate(185%);
+    backdrop-filter: blur(22px) saturate(185%);
+    border-color: rgba(255, 255, 255, 0.72);
+    box-shadow:
+      0 18px 40px -10px rgba(0, 0, 0, 0.14),
+      0 2px 12px rgba(0, 0, 0, 0.06);
+
+    :global(.dark) & {
+      background: rgba(10, 10, 12, 0.72);
+      border-color: rgba(255, 255, 255, 0.12);
+      box-shadow:
+        0 20px 48px -10px rgba(0, 0, 0, 0.88),
+        0 2px 10px rgba(0, 0, 0, 0.65);
+    }
+
+    .mobileHeaderBadge {
+      width: 30px;
+      height: 30px;
+    }
+
+    .mobileMenuBtn {
+      width: 34px;
+      height: 34px;
+    }
+  }
+}
+
+.mobileHeaderTitleGroup {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  flex: 1;
+}
+
+.mobileHeaderBadge {
+  width: 34px;
+  height: 34px;
+  border-radius: 9999px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(16, 185, 129, 0.12);
+  border: 1px solid rgba(16, 185, 129, 0.22);
+  color: #10b981;
+  transition: width 0.3s cubic-bezier(0.16, 1, 0.3, 1), height 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.mobileHeaderLabelWrap {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  min-width: 0;
+}
+
+.mobileHeaderLabel {
+  font-size: 0.9375rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: hsl(var(--foreground));
+  white-space: nowrap;
+}
+
+.mobileHeaderSub {
+  font-size: 0.75rem;
+  font-weight: 500;
+  color: hsl(var(--muted-foreground));
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mobileMenuBtn {
+  width: 36px;
+  height: 36px;
+  border-radius: 9999px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(15, 23, 42, 0.05);
+  border: 1px solid rgba(15, 23, 42, 0.06);
+  color: hsl(var(--foreground));
+  cursor: pointer;
+  transition:
+    width 0.3s cubic-bezier(0.16, 1, 0.3, 1),
+    height 0.3s cubic-bezier(0.16, 1, 0.3, 1),
+    background-color 0.2s ease,
+    transform 0.18s ease;
+
+  @include hover-device {
+    &:hover {
+      background: rgba(15, 23, 42, 0.1);
+    }
+  }
+
+  &:active {
+    transform: scale(0.94);
+  }
+
+  :global(.dark) & {
+    background: rgba(255, 255, 255, 0.09);
+    border-color: rgba(255, 255, 255, 0.08);
+
+    @include hover-device {
+      &:hover {
+        background: rgba(255, 255, 255, 0.15);
+      }
+    }
+  }
+}

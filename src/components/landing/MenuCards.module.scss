@@ -1,0 +1,485 @@
+.root {
+  /* Matches Treeo site emerald brand tokens in light & dark themes */
+  --ticket-accent: 158 84% 36%;
+  --ticket-accent-fill: 160 84% 37%;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+
+  :global(.dark) & {
+    --ticket-accent: 156 80% 48%;
+    --ticket-accent-fill: 160 84% 36%;
+  }
+}
+
+.fontMontserrat {
+  font-family: "Montserrat", var(--font-montserrat), system-ui, sans-serif;
+}
+
+/* Outer hit-test container stays stationary to prevent bottom-edge flicker */
+.card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-width: 0;
+  border-radius: 18px;
+  text-decoration: none;
+  contain: layout style;
+
+  &:focus-visible {
+    outline: 2px solid hsl(var(--ticket-accent));
+    outline-offset: 3px;
+  }
+}
+
+/* Visual wrapper lifts cleanly via GPU transform without shifting pointer hit-testing */
+.lift {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  flex: 1 1 auto;
+  border-radius: 18px;
+  transform: translate3d(0, 0, 0);
+  transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: transform;
+}
+
+/* Clean card borders & shadows (base + opacity-faded emerald hover layer) */
+.shell {
+  position: absolute;
+  inset: 0;
+  border-radius: 18px;
+  background-color: hsl(var(--card));
+  pointer-events: none;
+}
+
+.shellBase {
+  z-index: 0;
+  border: 1px solid hsl(var(--border));
+  box-shadow: 0 6px 14px rgb(0 0 0 / 0.06);
+
+  :global(.dark) & {
+    box-shadow: 0 8px 16px rgb(0 0 0 / 0.32);
+  }
+}
+
+.shellHover {
+  z-index: 1;
+  opacity: 0;
+  border: 1px solid hsl(var(--ticket-accent) / 0.85);
+  box-shadow: 0 16px 22px hsl(var(--ticket-accent) / 0.18);
+  transition: opacity 0.24s ease;
+  will-change: opacity;
+}
+
+/* Foreground masked surface holds spotlight, badge, plate, and title */
+.surface {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  flex: 1 1 auto;
+  border-radius: 18px;
+  overflow: hidden;
+}
+
+/* Pre-rendered circular spotlight moved purely by GPU translate3d */
+.spotlight {
+  --mx: 140px;
+  --my: 110px;
+  position: absolute;
+  top: -240px;
+  left: -240px;
+  width: 480px;
+  height: 480px;
+  border-radius: 9999px;
+  pointer-events: none;
+  opacity: 0;
+  z-index: 1;
+  background: radial-gradient(
+    circle closest-side,
+    hsl(var(--ticket-accent) / 0.15),
+    transparent 100%
+  );
+  transform: translate3d(var(--mx), var(--my), 0);
+  transition: opacity 0.22s ease;
+  will-change: transform, opacity;
+}
+
+/* Top-right circular menu badge & dark leftward hover tooltip */
+.badgeAnchor {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  z-index: 20;
+  display: inline-flex;
+  align-items: center;
+}
+
+.tooltip {
+  position: absolute;
+  right: calc(100% + 8px);
+  top: 50%;
+  white-space: nowrap;
+  padding: 4px 10px;
+  border-radius: 9999px;
+  background-color: hsl(var(--foreground));
+  color: hsl(var(--background));
+  border: 1px solid rgb(255 255 255 / 0.12);
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.25;
+  pointer-events: none;
+  opacity: 0;
+  transform: translate3d(8px, -50%, 0);
+  transition: opacity 0.2s ease, transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: transform, opacity;
+
+  :global(.dark) & {
+    background-color: hsl(var(--muted));
+    color: hsl(var(--foreground));
+    border-color: hsl(var(--ticket-accent) / 0.35);
+  }
+}
+
+.badge {
+  position: relative;
+  width: 36px;
+  height: 36px;
+  border-radius: 9999px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  color: hsl(var(--ticket-accent));
+  background-color: hsl(var(--ticket-accent) / 0.1);
+  border: 1px solid hsl(var(--ticket-accent) / 0.35);
+  transform: scale(1);
+  transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: transform;
+}
+
+.badgeFill {
+  position: absolute;
+  inset: 0;
+  border-radius: 9999px;
+  background-color: hsl(var(--ticket-accent-fill));
+  opacity: 0;
+  transition: opacity 0.2s ease;
+}
+
+.badgeIcon {
+  position: relative;
+  z-index: 2;
+  transform: rotate(0deg);
+  transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Only enable hover animations on true pointer devices so touchscreens avoid sticky tooltips */
+@media (hover: hover) and (pointer: fine) {
+  .card:hover .lift {
+    transform: translate3d(0, -5px, 0);
+  }
+  .card:hover .shellHover {
+    opacity: 1;
+  }
+  .card:hover .spotlight {
+    opacity: 1;
+  }
+  .card:hover .tooltip {
+    opacity: 1;
+    transform: translate3d(0, -50%, 0);
+  }
+  .card:hover .badge {
+    color: #ffffff;
+    border-color: hsl(var(--ticket-accent-fill));
+    transform: scale(1.08);
+  }
+  .card:hover .badgeFill {
+    opacity: 1;
+  }
+  .card:hover .badgeIcon {
+    transform: rotate(-8deg);
+  }
+}
+
+.card:focus-visible .lift {
+  transform: translate3d(0, -5px, 0);
+}
+.card:focus-visible .shellHover {
+  opacity: 1;
+}
+.card:focus-visible .tooltip {
+  opacity: 1;
+  transform: translate3d(0, -50%, 0);
+}
+.card:focus-visible .badge {
+  color: #ffffff;
+  border-color: hsl(var(--ticket-accent-fill));
+  transform: scale(1.08);
+}
+.card:focus-visible .badgeFill {
+  opacity: 1;
+}
+.card:focus-visible .badgeIcon {
+  transform: rotate(-8deg);
+}
+
+/* Card content area (plate + name) */
+.top {
+  position: relative;
+  z-index: 2;
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 42px 20px 26px;
+  text-align: center;
+}
+
+.plateWrap {
+  position: relative;
+  width: 104px;
+  height: 104px;
+  margin-bottom: 18px;
+  flex-shrink: 0;
+}
+
+.plate {
+  position: relative;
+  width: 104px;
+  height: 104px;
+  border-radius: 9999px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  background-color: hsl(var(--card));
+  transform: translateZ(0);
+  box-shadow:
+    0 0 0 5px hsl(var(--card)),
+    0 0 0 6px hsl(var(--border));
+}
+
+.plateImg {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 9999px;
+}
+
+.initial {
+  font-size: 42px;
+  font-weight: 800;
+  line-height: 1;
+  user-select: none;
+  color: hsl(var(--ticket-accent));
+}
+
+.plateInset {
+  position: absolute;
+  inset: 0;
+  border-radius: 9999px;
+  pointer-events: none;
+  box-shadow: inset 0 2px 7px rgb(0 0 0 / 0.14);
+}
+
+.nameWrap {
+  width: 100%;
+  min-height: 52px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.name {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  font-size: 20px;
+  font-weight: 800;
+  line-height: 1.3;
+  letter-spacing: -0.02em;
+  color: hsl(var(--foreground));
+  text-align: center;
+  word-break: break-word;
+}
+
+/* Accessibility: disable lift and icon/tooltip motion when reduced */
+@media (prefers-reduced-motion: reduce) {
+  .lift,
+  .card:hover .lift,
+  .card:focus-visible .lift {
+    transform: none !important;
+  }
+  .badge,
+  .card:hover .badge,
+  .card:focus-visible .badge,
+  .badgeIcon,
+  .card:hover .badgeIcon,
+  .card:focus-visible .badgeIcon {
+    transform: none !important;
+  }
+  .tooltip,
+  .card:hover .tooltip,
+  .card:focus-visible .tooltip {
+    transform: translate3d(0, -50%, 0) !important;
+  }
+}
+
+/* Carousel navigation bar */
+.controlsBar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-bottom: 0.75rem;
+  padding: 0 0.25rem;
+}
+
+.progressWrap {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  min-width: 0;
+}
+
+.progressTrack {
+  position: relative;
+  width: 5.5rem;
+  height: 0.375rem;
+  border-radius: 9999px;
+  background-color: hsl(var(--muted));
+  overflow: hidden;
+
+  @media (min-width: 480px) {
+    width: 9rem;
+  }
+}
+
+.progressThumb {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  border-radius: 9999px;
+  background-color: hsl(var(--ticket-accent));
+  transition: left 0.2s ease-out, width 0.2s ease-out;
+}
+
+.pageCounter {
+  font-size: 0.75rem;
+  font-weight: 700;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  color: hsl(var(--muted-foreground));
+  flex-shrink: 0;
+}
+
+.navGroup {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-shrink: 0;
+}
+
+.navBtn {
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: 0.75rem;
+  border: 1px solid hsl(var(--border));
+  background-color: hsl(var(--card));
+  color: hsl(var(--foreground));
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.05);
+  transition: border-color 0.2s ease, color 0.2s ease, opacity 0.2s ease;
+  cursor: pointer;
+  touch-action: manipulation;
+
+  &:hover:not(:disabled) {
+    border-color: hsl(var(--ticket-accent) / 0.65);
+    color: hsl(var(--ticket-accent));
+  }
+
+  &:disabled {
+    opacity: 0.35;
+    cursor: not-allowed;
+  }
+}
+
+/* Horizontal carousel when more than 3 cards are rendered */
+.scrollTrack {
+  position: relative;
+  display: flex;
+  align-items: stretch;
+  gap: 1rem;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  overflow-x: auto;
+  overflow-y: visible;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x proximity;
+  scroll-padding-inline: 10px;
+  padding: 10px 10px 20px;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+.cardScroll {
+  flex: 0 0 min(82%, 275px);
+  width: min(82%, 275px);
+  height: auto;
+  align-self: stretch;
+  scroll-snap-align: start;
+}
+
+@media (max-width: 479px) {
+  .cardScroll .top {
+    padding: 36px 14px 20px;
+  }
+  .cardScroll .plateWrap,
+  .cardScroll .plate {
+    width: 88px;
+    height: 88px;
+  }
+  .cardScroll .plateWrap {
+    margin-bottom: 14px;
+  }
+  .cardScroll .initial {
+    font-size: 36px;
+  }
+  .cardScroll .nameWrap {
+    min-height: 44px;
+  }
+  .cardScroll .name {
+    font-size: 17px;
+  }
+}
+
+@media (min-width: 540px) {
+  .scrollTrack {
+    gap: 1.25rem;
+  }
+  .cardScroll {
+    flex: 0 0 calc((100% - 1.25rem) / 2);
+    width: calc((100% - 1.25rem) / 2);
+  }
+}
+
+@media (min-width: 1024px) {
+  .cardScroll {
+    flex: 0 0 calc((100% - 2.5rem) / 3);
+    width: calc((100% - 2.5rem) / 3);
+  }
+}

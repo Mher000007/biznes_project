@@ -2,7 +2,21 @@
 import Link from "next/link";
 import { useState, useEffect, useRef } from "react";
 import { usePathname, useRouter } from "next/navigation";
-import { Menu, X, Search, Bookmark, ArrowUp, ArrowDown, LogOut, ArrowRight, User } from "lucide-react";
+import {
+  Menu,
+  X,
+  Search,
+  Bookmark,
+  ArrowUp,
+  ArrowDown,
+  LogOut,
+  ArrowRight,
+  User,
+  SlidersHorizontal,
+  ChevronDown,
+  List as ListIcon,
+  LayoutGrid,
+} from "lucide-react";
 import ThemeToggle from "./ThemeToggle";
 import LanguageSwitcher from "./LanguageSwitcher";
 import { useI18n } from "@/i18n";
@@ -12,18 +26,32 @@ import { getApiUrl } from "@/lib/utils";
 import { transliterateArmenian } from "@/lib/transliterate";
 import { FlyingBookmarkProvider } from "@/components/ui/FlyingBookmark";
 
-import { useSelector } from "react-redux";
+import { useSelector, useDispatch } from "react-redux";
 import { RootState } from "@/store/store";
+import {
+  setCity,
+  setRatingMin,
+  setSortBy,
+  setStatusFilter,
+  setDiscoverViewMode,
+  resetFilters,
+} from "@/store/slices/filterSlice";
+import { LocationSelect } from "@/components/ui/LocationSelect";
+import { RatingSelect } from "@/components/ui/RatingSelect";
+import { StatusSelect } from "@/components/ui/StatusSelect";
+import { SortSelect } from "@/components/ui/SortSelect";
 import styles from "./Navbar.module.scss";
 
 export default function Navbar() {
   const pathname = usePathname();
   const router = useRouter();
+  const dispatch = useDispatch();
   const { currentUser, logout } = useAuth();
   const { t, locale } = useI18n();
 
   const [isOpen, setIsOpen] = useState(false);
   const [isSearchOpen, setIsSearchOpen] = useState(false);
+  const [isFilterOpen, setIsFilterOpen] = useState(false);
   const [navQuery, setNavQuery] = useState("");
   const [navLocation, setNavLocation] = useState("");
   const [scrolled, setScrolled] = useState(false);
@@ -409,6 +437,41 @@ export default function Navbar() {
 
   const isBusinessUser = currentUser?.role === "business_owner" || currentUser?.accountType === "business";
 
+  const isDiscoverPage = pathname === "/discover" || pathname?.startsWith("/discover");
+  const isDashboardPage = pathname === "/dashboard" || pathname?.startsWith("/dashboard/");
+  const filters = useSelector((state: RootState) => state.filters);
+  const statusFilter = filters.statusFilter || "all";
+  const discoverViewMode = filters.discoverViewMode || "list";
+  const activeFilterCount =
+    (filters.category ? 1 : 0) +
+    (filters.city ? 1 : 0) +
+    (filters.ratingMin > 0 ? 1 : 0) +
+    (filters.verifiedOnly ? 1 : 0) +
+    (filters.query ? 1 : 0) +
+    (filters.sortBy !== "popular" ? 1 : 0) +
+    (statusFilter !== "all" ? 1 : 0);
+  const isDefaultFilters = activeFilterCount === 0;
+
+  const filterLabels =
+    locale === "hy"
+      ? { filters: "Ֆիլտրեր", show: "Բացել ֆիլտրերը", hide: "Փակել ֆիլտրերը" }
+      : locale === "ru"
+        ? { filters: "Фильтры", show: "Открыть фильтры", hide: "Скрыть фильтры" }
+        : { filters: "Filters", show: "Show filters", hide: "Hide filters" };
+
+  useEffect(() => {
+    if (!isDiscoverPage) {
+      setIsFilterOpen(false);
+    }
+  }, [isDiscoverPage]);
+
+  useEffect(() => {
+    if (isDashboardPage) {
+      setIsSearchOpen(false);
+      setIsSuggestionsOpen(false);
+    }
+  }, [isDashboardPage]);
+
   const isChatOpen = useSelector((state: RootState) => state.chat.isOpen);
   const dimNavbarPages = ["/", "/discover", "/about", "/exchange"];
   const isDimmed = isChatOpen && dimNavbarPages.some(page => page === "/" ? pathname === "/" : pathname.startsWith(page));
@@ -418,7 +481,7 @@ export default function Navbar() {
       <div
         className={`klcqGG_inner ${styles.inner} ${isDimmed ? styles.dimmed : ""}`}
         data-open={isOpen ? "true" : "false"}
-        data-expanded={isSearchOpen ? "true" : "false"}
+        data-expanded={(!isDashboardPage && isSearchOpen) || (isDiscoverPage && isFilterOpen) ? "true" : "false"}
         style={{ display: isStoryViewerOpen ? "none" : undefined }}
       >
         {/* Layered Liquid-Glass Pill Background */}
@@ -556,28 +619,57 @@ export default function Navbar() {
               </li>
             </ul>
 
-            {/* Actions Section: Search Toggle | Language Switcher | Theme Toggle | CTA Buttons / Auth | Mobile Menu */}
+            {/* Actions Section: Filter (Discover only) | Search Toggle | Language Switcher | Theme Toggle | CTA Buttons / Auth | Mobile Menu */}
             <div className={`klcqGG_actions ${styles.actions}`}>
-              {/* Search Toggle Button */}
-              <button
-                type="button"
-                className={`klcqGG_searchToggle ${styles.searchToggle}`}
-                data-open={isSearchOpen ? "true" : "false"}
-                aria-label="Search"
-                aria-expanded={isSearchOpen}
-                aria-controls="header-search-panel"
-                onClick={() => {
-                  setIsSearchOpen((prev) => {
-                    const next = !prev;
-                    if (next) {
-                      setTimeout(() => searchInputRef.current?.focus(), 80);
-                    }
-                    return next;
-                  });
-                }}
-              >
-                {isSearchOpen ? <X className="h-4 w-4" /> : <Search className="h-4 w-4" />}
-              </button>
+              {isDiscoverPage && (
+                <button
+                  type="button"
+                  className={styles.filterToggleBtn}
+                  data-open={isFilterOpen ? "true" : "false"}
+                  aria-label={isFilterOpen ? filterLabels.hide : filterLabels.show}
+                  title={isFilterOpen ? filterLabels.hide : filterLabels.show}
+                  aria-expanded={isFilterOpen}
+                  aria-controls="header-discover-filters"
+                  onClick={() => {
+                    setIsFilterOpen((prev) => {
+                      const next = !prev;
+                      if (next) setIsSearchOpen(false);
+                      return next;
+                    });
+                  }}
+                >
+                  <SlidersHorizontal className="h-3.5 w-3.5 shrink-0" />
+                  <span className={styles.filterToggleLabel}>{filterLabels.filters}</span>
+                  {activeFilterCount > 0 && (
+                    <span className={styles.filterBadge}>{activeFilterCount}</span>
+                  )}
+                  <ChevronDown className={styles.filterToggleArrow} />
+                </button>
+              )}
+
+              {/* Search Toggle Button (hidden on business dashboard pages) */}
+              {!isDashboardPage && (
+                <button
+                  type="button"
+                  className={`klcqGG_searchToggle ${styles.searchToggle}`}
+                  data-open={isSearchOpen ? "true" : "false"}
+                  aria-label="Search"
+                  aria-expanded={isSearchOpen}
+                  aria-controls="header-search-panel"
+                  onClick={() => {
+                    setIsSearchOpen((prev) => {
+                      const next = !prev;
+                      if (next) {
+                        setIsFilterOpen(false);
+                        setTimeout(() => searchInputRef.current?.focus(), 80);
+                      }
+                      return next;
+                    });
+                  }}
+                >
+                  {isSearchOpen ? <X className="h-4 w-4" /> : <Search className="h-4 w-4" />}
+                </button>
+              )}
 
               {/* Language Switcher & Theme Toggle */}
               <div className="hidden lg:flex items-center gap-1.5">
@@ -596,14 +688,13 @@ export default function Navbar() {
                     <Link
                       href={isBusinessUser ? "/dashboard" : "/profile"}
                       className={styles.userProfilePill}
+                      aria-label={currentUser.name || currentUser.username || "Profile"}
+                      title={currentUser.name || currentUser.username}
                     >
                       {!isBusinessUser && (
                         <Bookmark id="navbar-bookmark-icon" className="w-3.5 h-3.5 text-amber-500 fill-amber-500/20 shrink-0" />
                       )}
                       <User className="w-4 h-4 shrink-0" />
-                      <span className="truncate max-w-[120px]">
-                        {currentUser.name || currentUser.username}
-                      </span>
                     </Link>
 
                     {/* Favorites Hover Dropdown */}
@@ -706,8 +797,99 @@ export default function Navbar() {
             </div>
           </div>
 
+          {/* Expandable Discover Filter Bar (visible only on /discover) */}
+          {isDiscoverPage && (
+            <div
+              id="header-discover-filters"
+              className={styles.filterPanelCollapse}
+              data-open={isFilterOpen ? "true" : "false"}
+              aria-hidden={!isFilterOpen}
+            >
+              <div className={styles.filterPanelCollapseInner}>
+                <div className={styles.filterPanel}>
+                  <div className={styles.filterBarInner}>
+                    <div className={styles.filterListWrapper}>
+                      <div className={styles.filterList}>
+                        <button
+                          type="button"
+                          onClick={() => dispatch(resetFilters())}
+                          className={`${styles.filterChip} ${isDefaultFilters ? styles.filterChipActive : ""} shrink-0`}
+                        >
+                          {t.discover.all || "All"}
+                        </button>
+
+                        <div className="relative inline-block shrink-0">
+                          <LocationSelect
+                            value={filters.city}
+                            onChange={(e) => dispatch(setCity(e.target.value))}
+                            className={`${styles.filterChip} ${filters.city ? styles.filterChipActive : ""} cursor-pointer`}
+                            placeholder={t.discover.allLocations || "All Locations"}
+                            disablePlaceholder={false}
+                          />
+                        </div>
+
+                        <div className="relative inline-block shrink-0">
+                          <RatingSelect
+                            value={filters.ratingMin || 0}
+                            onChange={(val) => dispatch(setRatingMin(val))}
+                            className={`${styles.filterChip} ${filters.ratingMin > 0 ? styles.filterChipActive : ""} cursor-pointer`}
+                          />
+                        </div>
+
+                        <div className="relative inline-block shrink-0">
+                          <StatusSelect
+                            value={statusFilter}
+                            onChange={(val) => dispatch(setStatusFilter(val))}
+                            className={`${styles.filterChip} ${statusFilter !== "all" ? styles.filterChipActive : ""} cursor-pointer`}
+                          />
+                        </div>
+
+                        <div className="relative inline-block shrink-0">
+                          <SortSelect
+                            value={filters.sortBy}
+                            onChange={(val) => dispatch(setSortBy(val as any))}
+                            className={`${styles.filterChip} ${filters.sortBy !== "popular" ? styles.filterChipActive : ""} cursor-pointer`}
+                          />
+                        </div>
+
+                        {!isDefaultFilters && (
+                          <button
+                            type="button"
+                            onClick={() => dispatch(resetFilters())}
+                            className={styles.filterResetBtn}
+                          >
+                            {t.discover.reset || "Reset"}
+                          </button>
+                        )}
+                      </div>
+                    </div>
+
+                    <div className={styles.filterViewToggle}>
+                      <button
+                        type="button"
+                        onClick={() => dispatch(setDiscoverViewMode("list"))}
+                        className={discoverViewMode === "list" ? styles.active : ""}
+                        title="List View"
+                      >
+                        <ListIcon className="h-4 w-4" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => dispatch(setDiscoverViewMode("grid"))}
+                        className={discoverViewMode === "grid" ? styles.active : ""}
+                        title="Grid View"
+                      >
+                        <LayoutGrid className="h-4 w-4" />
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          )}
+
           {/* Expandable Search Panel (Eleveight style slide-down search bar) */}
-          {isSearchOpen && (
+          {!isDashboardPage && isSearchOpen && (
             <div id="header-search-panel" className={styles.searchPanel} ref={suggestionsRef}>
               <form onSubmit={handleNavSearch} className={styles.searchForm}>
                 <div className={styles.searchInputWrapper}>

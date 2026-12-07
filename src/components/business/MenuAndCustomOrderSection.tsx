@@ -1274,9 +1274,9 @@ export default function MenuAndCustomOrderSection({
                 <button
                   type="button"
                   onClick={openCheckoutFlow}
-                  className="btn-primary w-full h-11 rounded-xl text-sm font-semibold flex items-center justify-center gap-2 cursor-pointer"
+                  className="btn-primary !text-white w-full h-11 rounded-xl text-sm font-semibold flex items-center justify-center gap-2 cursor-pointer"
                 >
-                  <span>
+                  <span className="!text-white">
                     {locale === "hy"
                       ? "Ամփոփել և անցնել առաջ"
                       : locale === "ru"

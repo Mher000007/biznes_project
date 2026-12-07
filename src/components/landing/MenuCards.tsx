@@ -1,13 +1,14 @@
 "use client";
 
-import React, { useEffect, useRef, useState } from "react";
+import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { BookOpen } from "lucide-react";
+import { BookOpen, ChevronLeft, ChevronRight } from "lucide-react";
 import { useI18n } from "@/i18n";
 import StatusRibbon, {
   resolveFeaturedStatusDisplay,
   type FeaturedBadgeInfo,
 } from "@/components/common/StatusRibbon";
+import styles from "./MenuCards.module.scss";
 
 export interface MenuCardItem {
   slug: string;
@@ -24,6 +25,24 @@ export interface MenuCardsProps {
   viewMenuLabel?: string;
 }
 
+const useIsomorphicLayoutEffect =
+  typeof window !== "undefined" ? useLayoutEffect : useEffect;
+
+function measureCarousel(el: HTMLDivElement, totalItems: number) {
+  const cs = getComputedStyle(el);
+  const padLeft = parseFloat(cs.paddingLeft || "0") || 0;
+  const padRight = parseFloat(cs.paddingRight || "0") || 0;
+  const gap = parseFloat(cs.columnGap || cs.gap || "16") || 16;
+  const viewportW = Math.max(1, el.clientWidth - padLeft - padRight);
+  const firstCard = el.firstElementChild as HTMLElement | null;
+  const cardW = firstCard ? firstCard.getBoundingClientRect().width : viewportW;
+  const itemStep = Math.max(1, cardW + gap);
+  const visibleCards = Math.max(1, Math.floor((viewportW + gap + 4) / itemStep));
+  const totalPages = Math.max(1, Math.ceil(totalItems / visibleCards));
+  const maxScroll = Math.max(0, el.scrollWidth - el.clientWidth);
+  return { padLeft, visibleCards, totalPages, maxScroll };
+}
+
 /**
  * Single business menu card.
  * Performance & hover stability architecture:
@@ -35,10 +54,12 @@ function MenuTicketCard({
   item,
   viewMenuText,
   locale,
+  scrollable = false,
 }: {
   item: MenuCardItem;
   viewMenuText: string;
   locale: string;
+  scrollable?: boolean;
 }) {
   const [failedSrc, setFailedSrc] = useState<string | null>(null);
   const spotlightRef = useRef<HTMLSpanElement>(null);
@@ -54,10 +75,10 @@ function MenuTicketCard({
     : null;
   const packageRibbon = hasPaidPackage
     ? adminBadge || {
-      label: item.plan === "premium" ? "PREMIUM" : "PRO",
-      bgColor: "#6d28d9",
-      foldColor: "#3e1c96",
-    }
+        label: item.plan === "premium" ? "PREMIUM" : "PRO",
+        bgColor: "#6d28d9",
+        foldColor: "#3e1c96",
+      }
     : null;
 
   useEffect(() => {
@@ -109,10 +130,14 @@ function MenuTicketCard({
       onMouseEnter={handleMouseEnter}
       onMouseMove={handleMouseMove}
       onMouseLeave={handleMouseLeave}
-      className="menu-ticket-card group"
+      className={
+        scrollable
+          ? `${styles.card} ${styles.cardScroll} group`
+          : `${styles.card} group`
+      }
     >
       {/* Inner visual wrapper translates on hover while <a> hit target remains stationary */}
-      <span className="menu-ticket-lift">
+      <span className={styles.lift}>
         {/* Folded 3D colored ribbon shown ONLY for businesses with an active paid package */}
         {packageRibbon && (
           <StatusRibbon
@@ -123,52 +148,52 @@ function MenuTicketCard({
         )}
 
         {/* Static card shell & hover emerald glow shell cross-fade via GPU opacity */}
-        <span aria-hidden="true" className="menu-ticket-shell menu-ticket-shell--base" />
-        <span aria-hidden="true" className="menu-ticket-shell menu-ticket-shell--hover" />
+        <span aria-hidden="true" className={`${styles.shell} ${styles.shellBase}`} />
+        <span aria-hidden="true" className={`${styles.shell} ${styles.shellHover}`} />
 
         {/* Foreground interactive surface clipped cleanly to rounded corners */}
-        <span className="menu-ticket-surface">
+        <span className={styles.surface}>
           {/* GPU-translated radial spotlight glow (zero background-gradient repaint on move) */}
-          <span aria-hidden="true" ref={spotlightRef} className="menu-ticket-spotlight" />
+          <span aria-hidden="true" ref={spotlightRef} className={styles.spotlight} />
 
           {/* Always-visible top-right "menu" badge + leftward hover/focus tooltip */}
-          <span aria-hidden="true" className="menu-ticket-badge-anchor">
-            <span className="menu-ticket-tooltip ticket-font-montserrat">
+          <span aria-hidden="true" className={styles.badgeAnchor}>
+            <span className={`${styles.tooltip} ${styles.fontMontserrat}`}>
               {viewMenuText}
             </span>
-            <span className="menu-ticket-badge">
-              <span className="menu-ticket-badge-fill" />
-              <BookOpen className="menu-ticket-badge-icon w-4 h-4" strokeWidth={2} />
+            <span className={styles.badge}>
+              <span className={styles.badgeFill} />
+              <BookOpen className={`${styles.badgeIcon} w-4 h-4`} strokeWidth={2} />
             </span>
           </span>
 
           {/* Card body: circular logo plate + 2-line business name */}
-          <span className="menu-ticket-top">
-            <span className="menu-ticket-plate-wrap">
-              {/* 104px plate with double rim (5px card + 1px border) & inner shadow */}
-              <span className="menu-ticket-plate">
+          <span className={styles.top}>
+            <span className={styles.plateWrap}>
+              {/* Plate with double rim (5px card + 1px border) & inner shadow */}
+              <span className={styles.plate}>
                 {hasImage ? (
                   <img
                     src={item.image as string}
                     alt={item.name}
                     decoding="async"
                     onError={() => setFailedSrc(item.image || null)}
-                    className="w-full h-full object-cover rounded-full"
+                    className={styles.plateImg}
                   />
                 ) : (
                   <span
                     aria-hidden="true"
-                    className="ticket-font-montserrat text-[42px] font-extrabold leading-none select-none text-[hsl(var(--ticket-accent))]"
+                    className={`${styles.initial} ${styles.fontMontserrat}`}
                   >
                     {initial}
                   </span>
                 )}
-                <span aria-hidden="true" className="menu-ticket-plate-inset" />
+                <span aria-hidden="true" className={styles.plateInset} />
               </span>
             </span>
 
-            <span className="menu-ticket-name-wrap">
-              <span className="menu-ticket-name ticket-font-montserrat">
+            <span className={styles.nameWrap}>
+              <span className={`${styles.name} ${styles.fontMontserrat}`}>
                 {item.name}
               </span>
             </span>
@@ -182,319 +207,188 @@ function MenuTicketCard({
 export default function MenuCards({ data, viewMenuLabel }: MenuCardsProps) {
   const { t, locale } = useI18n();
   const resolvedViewMenuText = viewMenuLabel || t.menuCards.viewMenu;
+  const isScrollable = data.length > 3;
+  const dataSignature = data.map((item) => item.slug).join("|");
+  const scrollRef = useRef<HTMLDivElement>(null);
+  const [scrollState, setScrollState] = useState({
+    canPrev: false,
+    canNext: false,
+    ratio: 0,
+    activePage: 1,
+    totalPages: 1,
+  });
+
+  const navLabels =
+    locale === "hy"
+      ? { prev: "Նախորդ", next: "Հաջորդ" }
+      : locale === "ru"
+        ? { prev: "Назад", next: "Вперёд" }
+        : { prev: "Previous", next: "Next" };
+
+  const updateScrollState = useCallback(() => {
+    const el = scrollRef.current;
+    if (!el || !isScrollable) {
+      setScrollState({
+        canPrev: false,
+        canNext: false,
+        ratio: 0,
+        activePage: 1,
+        totalPages: 1,
+      });
+      return;
+    }
+
+    const { totalPages, maxScroll } = measureCarousel(el, data.length);
+    const canPrev = el.scrollLeft > 4;
+    const canNext = el.scrollLeft < maxScroll - 4;
+    const ratio = maxScroll > 0 ? Math.min(1, Math.max(0, el.scrollLeft / maxScroll)) : 0;
+    const activePage =
+      maxScroll <= 4 ? 1 : Math.min(totalPages, Math.round(ratio * (totalPages - 1)) + 1);
+
+    setScrollState((prev) => {
+      if (
+        prev.canPrev === canPrev &&
+        prev.canNext === canNext &&
+        prev.activePage === activePage &&
+        prev.totalPages === totalPages &&
+        Math.abs(prev.ratio - ratio) < 0.002
+      ) {
+        return prev;
+      }
+      return { canPrev, canNext, ratio, activePage, totalPages };
+    });
+  }, [data.length, isScrollable]);
+
+  useIsomorphicLayoutEffect(() => {
+    if (!isScrollable) {
+      setScrollState({
+        canPrev: false,
+        canNext: false,
+        ratio: 0,
+        activePage: 1,
+        totalPages: 1,
+      });
+      return;
+    }
+
+    const el = scrollRef.current;
+    if (!el) return;
+
+    el.scrollLeft = 0;
+    updateScrollState();
+    const rafId = requestAnimationFrame(updateScrollState);
+
+    let observer: ResizeObserver | null = null;
+    if (typeof ResizeObserver !== "undefined") {
+      observer = new ResizeObserver(updateScrollState);
+      observer.observe(el);
+    }
+    window.addEventListener("resize", updateScrollState);
+
+    return () => {
+      cancelAnimationFrame(rafId);
+      observer?.disconnect();
+      window.removeEventListener("resize", updateScrollState);
+    };
+  }, [isScrollable, dataSignature, updateScrollState]);
+
+  const handleScroll = (direction: "prev" | "next") => {
+    const el = scrollRef.current;
+    if (!el) return;
+    const cards = Array.from(el.children) as HTMLElement[];
+    if (cards.length === 0) return;
+
+    const { visibleCards, maxScroll } = measureCarousel(el, cards.length);
+    if (maxScroll <= 0) return;
+
+    const baseLeft = cards[0].offsetLeft;
+    const maxStartIndex = Math.max(0, cards.length - visibleCards);
+
+    let currentIdx = 0;
+    let bestDiff = Infinity;
+    for (let i = 0; i < cards.length; i++) {
+      const cardLeft = Math.min(maxScroll, Math.max(0, cards[i].offsetLeft - baseLeft));
+      const diff = Math.abs(el.scrollLeft - cardLeft);
+      if (diff < bestDiff) {
+        bestDiff = diff;
+        currentIdx = i;
+      }
+    }
+
+    const delta = direction === "next" ? visibleCards : -visibleCards;
+    const targetIdx = Math.min(maxStartIndex, Math.max(0, currentIdx + delta));
+    const targetLeft =
+      targetIdx >= maxStartIndex
+        ? maxScroll
+        : Math.max(0, Math.min(maxScroll, cards[targetIdx].offsetLeft - baseLeft));
+
+    el.scrollTo({
+      left: targetLeft,
+      behavior: "smooth",
+    });
+  };
+
+  const thumbWidthPct = 100 / Math.max(1, scrollState.totalPages);
+  const thumbOffsetPct = scrollState.ratio * (100 - thumbWidthPct);
 
   return (
-    <div className="menu-ticket-root">
-      {/* Scoped typography, rounded card styling, and GPU-only transitions */}
-      <style>{`
-        .menu-ticket-root {
-          /* Matches Treeo site emerald brand tokens in light & dark themes */
-          --ticket-accent: 158 84% 36%;
-          --ticket-accent-fill: 160 84% 37%;
-        }
+    <div className={styles.root}>
+      {isScrollable && (scrollState.canPrev || scrollState.canNext) && (
+        <div className={styles.controlsBar}>
+          <div className={styles.progressWrap}>
+            <div className={styles.progressTrack} aria-hidden="true">
+              <div
+                className={styles.progressThumb}
+                style={{
+                  width: `${thumbWidthPct}%`,
+                  left: `${thumbOffsetPct}%`,
+                }}
+              />
+            </div>
+            <div className={styles.pageCounter} aria-live="polite">
+              {scrollState.activePage} / {scrollState.totalPages}
+            </div>
+          </div>
 
-        .dark .menu-ticket-root {
-          --ticket-accent: 156 80% 48%;
-          --ticket-accent-fill: 160 84% 36%;
-        }
+          <div className={styles.navGroup}>
+            <button
+              type="button"
+              onClick={() => handleScroll("prev")}
+              disabled={!scrollState.canPrev}
+              aria-label={navLabels.prev}
+              className={styles.navBtn}
+            >
+              <ChevronLeft className="w-4 h-4" />
+            </button>
+            <button
+              type="button"
+              onClick={() => handleScroll("next")}
+              disabled={!scrollState.canNext}
+              aria-label={navLabels.next}
+              className={styles.navBtn}
+            >
+              <ChevronRight className="w-4 h-4" />
+            </button>
+          </div>
+        </div>
+      )}
 
-        .ticket-font-montserrat {
-          font-family: "Montserrat", var(--font-montserrat), system-ui, sans-serif;
+      <div
+        ref={isScrollable ? scrollRef : undefined}
+        onScroll={isScrollable ? updateScrollState : undefined}
+        className={
+          isScrollable
+            ? styles.scrollTrack
+            : "grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5"
         }
-
-        /* Outer hit-test container stays completely stationary to prevent bottom-edge flicker */
-        .menu-ticket-card {
-          position: relative;
-          display: flex;
-          flex-direction: column;
-          height: 100%;
-          border-radius: 18px;
-          text-decoration: none;
-          contain: layout style;
-        }
-
-        .menu-ticket-card:focus-visible {
-          outline: 2px solid hsl(var(--ticket-accent));
-          outline-offset: 3px;
-        }
-
-        /* Visual wrapper lifts cleanly via GPU transform without shifting pointer hit-testing */
-        .menu-ticket-lift {
-          position: relative;
-          display: flex;
-          flex-direction: column;
-          width: 100%;
-          flex: 1 1 auto;
-          border-radius: 18px;
-          transform: translate3d(0, 0, 0);
-          transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
-          will-change: transform;
-        }
-
-        .menu-ticket-card:hover .menu-ticket-lift,
-        .menu-ticket-card:focus-visible .menu-ticket-lift {
-          transform: translate3d(0, -5px, 0);
-        }
-
-        /* Clean card borders & shadows (base + opacity-faded emerald hover layer) */
-        .menu-ticket-shell {
-          position: absolute;
-          inset: 0;
-          border-radius: 18px;
-          background-color: hsl(var(--card));
-          pointer-events: none;
-        }
-
-        .menu-ticket-shell--base {
-          z-index: 0;
-          border: 1px solid hsl(var(--border));
-          box-shadow: 0 6px 14px rgb(0 0 0 / 0.06);
-        }
-
-        .dark .menu-ticket-shell--base {
-          box-shadow: 0 8px 16px rgb(0 0 0 / 0.32);
-        }
-
-        .menu-ticket-shell--hover {
-          z-index: 1;
-          opacity: 0;
-          border: 1px solid hsl(var(--ticket-accent) / 0.85);
-          box-shadow: 0 16px 22px hsl(var(--ticket-accent) / 0.18);
-          transition: opacity 0.24s ease;
-          will-change: opacity;
-        }
-
-        .menu-ticket-card:hover .menu-ticket-shell--hover,
-        .menu-ticket-card:focus-visible .menu-ticket-shell--hover {
-          opacity: 1;
-        }
-
-        /* Foreground masked surface holds spotlight, badge, plate, and title */
-        .menu-ticket-surface {
-          position: relative;
-          z-index: 2;
-          display: flex;
-          flex-direction: column;
-          width: 100%;
-          flex: 1 1 auto;
-          border-radius: 18px;
-          overflow: hidden;
-        }
-
-        /* Pre-rendered circular spotlight moved purely by GPU translate3d */
-        .menu-ticket-spotlight {
-          --mx: 140px;
-          --my: 110px;
-          position: absolute;
-          top: -240px;
-          left: -240px;
-          width: 480px;
-          height: 480px;
-          border-radius: 9999px;
-          pointer-events: none;
-          opacity: 0;
-          z-index: 1;
-          background: radial-gradient(
-            circle closest-side,
-            hsl(var(--ticket-accent) / 0.15),
-            transparent 100%
-          );
-          transform: translate3d(var(--mx), var(--my), 0);
-          transition: opacity 0.22s ease;
-          will-change: transform, opacity;
-        }
-
-        .menu-ticket-card:hover .menu-ticket-spotlight {
-          opacity: 1;
-        }
-
-        /* Top-right circular menu badge & dark leftward hover tooltip */
-        .menu-ticket-badge-anchor {
-          position: absolute;
-          top: 14px;
-          right: 14px;
-          z-index: 20;
-          display: inline-flex;
-          align-items: center;
-        }
-
-        .menu-ticket-tooltip {
-          position: absolute;
-          right: calc(100% + 8px);
-          top: 50%;
-          white-space: nowrap;
-          padding: 4px 10px;
-          border-radius: 9999px;
-          background-color: hsl(var(--foreground));
-          color: hsl(var(--background));
-          border: 1px solid rgb(255 255 255 / 0.12);
-          font-size: 11px;
-          font-weight: 600;
-          line-height: 1.25;
-          pointer-events: none;
-          opacity: 0;
-          transform: translate3d(8px, -50%, 0);
-          transition: opacity 0.2s ease, transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
-          will-change: transform, opacity;
-        }
-
-        .dark .menu-ticket-tooltip {
-          background-color: hsl(var(--muted));
-          color: hsl(var(--foreground));
-          border-color: hsl(var(--ticket-accent) / 0.35);
-        }
-
-        .menu-ticket-card:hover .menu-ticket-tooltip,
-        .menu-ticket-card:focus-visible .menu-ticket-tooltip {
-          opacity: 1;
-          transform: translate3d(0, -50%, 0);
-        }
-
-        .menu-ticket-badge {
-          position: relative;
-          width: 36px;
-          height: 36px;
-          border-radius: 9999px;
-          display: inline-flex;
-          align-items: center;
-          justify-content: center;
-          overflow: hidden;
-          color: hsl(var(--ticket-accent));
-          background-color: hsl(var(--ticket-accent) / 0.1);
-          border: 1px solid hsl(var(--ticket-accent) / 0.35);
-          transform: scale(1);
-          transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
-          will-change: transform;
-        }
-
-        .menu-ticket-badge-fill {
-          position: absolute;
-          inset: 0;
-          border-radius: 9999px;
-          background-color: hsl(var(--ticket-accent-fill));
-          opacity: 0;
-          transition: opacity 0.2s ease;
-        }
-
-        .menu-ticket-badge-icon {
-          position: relative;
-          z-index: 2;
-          transform: rotate(0deg);
-          transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
-        }
-
-        .menu-ticket-card:hover .menu-ticket-badge,
-        .menu-ticket-card:focus-visible .menu-ticket-badge {
-          color: #ffffff;
-          border-color: hsl(var(--ticket-accent-fill));
-          transform: scale(1.08);
-        }
-
-        .menu-ticket-card:hover .menu-ticket-badge-fill,
-        .menu-ticket-card:focus-visible .menu-ticket-badge-fill {
-          opacity: 1;
-        }
-
-        .menu-ticket-card:hover .menu-ticket-badge-icon,
-        .menu-ticket-card:focus-visible .menu-ticket-badge-icon {
-          transform: rotate(-8deg);
-        }
-
-        /* Card content area (plate + name) */
-        .menu-ticket-top {
-          position: relative;
-          z-index: 2;
-          flex: 1 1 auto;
-          display: flex;
-          flex-direction: column;
-          align-items: center;
-          padding: 42px 20px 26px;
-          text-align: center;
-        }
-
-        .menu-ticket-plate-wrap {
-          position: relative;
-          width: 104px;
-          height: 104px;
-          margin-bottom: 18px;
-          flex-shrink: 0;
-        }
-
-        .menu-ticket-plate {
-          position: relative;
-          width: 104px;
-          height: 104px;
-          border-radius: 9999px;
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          overflow: hidden;
-          background-color: hsl(var(--card));
-          transform: translateZ(0);
-          box-shadow:
-            0 0 0 5px hsl(var(--card)),
-            0 0 0 6px hsl(var(--border));
-        }
-
-        .menu-ticket-plate-inset {
-          position: absolute;
-          inset: 0;
-          border-radius: 9999px;
-          pointer-events: none;
-          box-shadow: inset 0 2px 7px rgb(0 0 0 / 0.14);
-        }
-
-        .menu-ticket-name-wrap {
-          width: 100%;
-          min-height: 52px;
-          display: flex;
-          align-items: center;
-          justify-content: center;
-        }
-
-        .menu-ticket-name {
-          display: -webkit-box;
-          -webkit-box-orient: vertical;
-          -webkit-line-clamp: 2;
-          overflow: hidden;
-          font-size: 20px;
-          font-weight: 800;
-          line-height: 1.3;
-          letter-spacing: -0.02em;
-          color: hsl(var(--foreground));
-          text-align: center;
-        }
-
-        /* Accessibility: disable lift and icon/tooltip motion when reduced */
-        @media (prefers-reduced-motion: reduce) {
-          .menu-ticket-lift,
-          .menu-ticket-card:hover .menu-ticket-lift,
-          .menu-ticket-card:focus-visible .menu-ticket-lift {
-            transform: none !important;
-          }
-          .menu-ticket-badge,
-          .menu-ticket-card:hover .menu-ticket-badge,
-          .menu-ticket-card:focus-visible .menu-ticket-badge,
-          .menu-ticket-badge-icon,
-          .menu-ticket-card:hover .menu-ticket-badge-icon,
-          .menu-ticket-card:focus-visible .menu-ticket-badge-icon {
-            transform: none !important;
-          }
-          .menu-ticket-tooltip,
-          .menu-ticket-card:hover .menu-ticket-tooltip,
-          .menu-ticket-card:focus-visible .menu-ticket-tooltip {
-            transform: translate3d(0, -50%, 0) !important;
-          }
-        }
-      `}</style>
-
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
-        {data.map((item) => (
+      >
+        {data.map((item, idx) => (
           <MenuTicketCard
-            key={item.slug}
+            key={item.slug || `${item.name}-${idx}`}
             item={item}
             viewMenuText={resolvedViewMenuText}
             locale={locale}
+            scrollable={isScrollable}
           />
         ))}
       </div>

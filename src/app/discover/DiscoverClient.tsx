@@ -3,14 +3,9 @@
 import { useState, useEffect, Suspense, useRef } from "react";
 import { useSelector, useDispatch } from "react-redux";
 import { RootState } from "@/store/store";
-import { setQuery, setCity, setCategory, setRatingMin, setVerifiedOnly, setSortBy, resetFilters } from "@/store/slices/filterSlice";
-import { CATEGORIES, SORT_OPTIONS } from "@/lib/constants";
-import { LocationSelect } from "@/components/ui/LocationSelect";
-import { RatingSelect } from "@/components/ui/RatingSelect";
-import { SortSelect } from "@/components/ui/SortSelect";
-import { StatusSelect } from "@/components/ui/StatusSelect";
+import { setQuery, setCity, setCategory } from "@/store/slices/filterSlice";
 import BusinessCard, { getOpenStatus } from "@/components/discover/BusinessCard";
-import { Building2, Loader2, Map as MapIcon, List as ListIcon, LayoutGrid } from "lucide-react";
+import { Building2, Loader2, Map as MapIcon, List as ListIcon } from "lucide-react";
 import axios from "axios";
 import { getApiUrl } from "@/lib/utils";
 import { useSearchParams } from "next/navigation";
@@ -99,10 +94,10 @@ function DiscoverContent() {
 
   const [businesses, setBusinesses] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
-  const [statusFilter, setStatusFilter] = useState<"all" | "open" | "closed">("all");
+  const statusFilter = filters.statusFilter || "all";
+  const viewMode = filters.discoverViewMode || "list";
 
-  // View mode and pagination state
-  const [viewMode, setViewMode] = useState<"list" | "grid">("list");
+  // Pagination state
   const [currentPage, setCurrentPage] = useState(1);
   const itemsPerPage = 6;
   const feedColumnRef = useRef<HTMLDivElement>(null);
@@ -241,7 +236,7 @@ function DiscoverContent() {
       feedColumnRef.current.scrollTo({ top: 0, behavior: "smooth" });
     }
     window.scrollTo({ top: 0, behavior: "smooth" });
-  }, [filters, statusFilter]);
+  }, [filters.query, filters.category, filters.city, filters.employeeCount, filters.ratingMin, filters.verifiedOnly, filters.sortBy, filters.statusFilter]);
 
   // Adjust page if current page exceeds total pages
   useEffect(() => {
@@ -282,110 +277,6 @@ function DiscoverContent() {
           className={`${styles.feedColumn} ${mobileView === "map" ? styles.hiddenMobile : ""
             }`}
         >
-
-          {/* Secondary Horizontal Filter Bar */}
-          <div className={styles.categoryBar}>
-            <div className={styles.categoryBarInner}>
-              <div className={styles.categoryListWrapper}>
-                <div className={styles.categoryList}>
-                  {/* "All" Reset Button */}
-                  <button
-                    onClick={() => {
-                      dispatch(resetFilters());
-                      setStatusFilter("all");
-                    }}
-                    className={`${styles.categoryButton} ${(!filters.category &&
-                      !filters.city &&
-                      filters.ratingMin === 0 &&
-                      !filters.verifiedOnly &&
-                      !filters.query &&
-                      filters.sortBy === "popular" &&
-                      statusFilter === "all")
-                      ? styles.active
-                      : ""
-                      } shrink-0`}
-                  >
-                    {t.discover.all || "All"}
-                  </button>
-
-                  {/* Location Selector Dropdown */}
-                  <div className="relative inline-block shrink-0">
-                    <LocationSelect
-                      value={filters.city}
-                      onChange={(e) => dispatch(setCity(e.target.value))}
-                      className={`${styles.categoryButton} ${filters.city ? styles.active : ""} cursor-pointer`}
-                      placeholder={t.discover.allLocations || "All Locations"}
-                      disablePlaceholder={false}
-                    />
-                  </div>
-
-                  {/* Rating Selector Dropdown */}
-                  <div className="relative inline-block shrink-0">
-                    <RatingSelect
-                      value={filters.ratingMin || 0}
-                      onChange={(val) => dispatch(setRatingMin(val))}
-                      className={`${styles.categoryButton} ${filters.ratingMin > 0 ? styles.active : ""} cursor-pointer`}
-                    />
-                  </div>
-
-                  {/* Open/Closed Selector Dropdown */}
-                  <div className="relative inline-block shrink-0">
-                    <StatusSelect
-                      value={statusFilter}
-                      onChange={(val) => setStatusFilter(val)}
-                      className={`${styles.categoryButton} ${statusFilter !== "all" ? styles.active : ""} cursor-pointer`}
-                    />
-                  </div>
-
-                  {/* Sort By Selector Dropdown */}
-                  <div className="relative inline-block shrink-0">
-                    <SortSelect
-                      value={filters.sortBy}
-                      onChange={(val) => dispatch(setSortBy(val as any))}
-                      className={`${styles.categoryButton} ${filters.sortBy !== "popular" ? styles.active : ""} cursor-pointer`}
-                    />
-                  </div>
-
-                  {/* Reset Filters Button */}
-                  {(!filters.category &&
-                    !filters.city &&
-                    filters.ratingMin === 0 &&
-                    !filters.verifiedOnly &&
-                    !filters.query &&
-                    filters.sortBy === "popular" &&
-                    statusFilter === "all") ? null : (
-                    <button
-                      onClick={() => {
-                        dispatch(resetFilters());
-                        setStatusFilter("all");
-                      }}
-                      className="text-xs text-[hsl(var(--muted-foreground))] hover:text-[hsl(var(--foreground))] transition-colors px-2 font-semibold cursor-pointer underline shrink-0"
-                    >
-                      {t.discover.reset || "Reset"}
-                    </button>
-                  )}
-                </div>
-              </div>
-
-              {/* View Toggle Icons */}
-              <div className={styles.viewToggle}>
-                <button
-                  onClick={() => setViewMode("list")}
-                  className={viewMode === "list" ? styles.active : ""}
-                  title="List View"
-                >
-                  <ListIcon className="h-4 w-4" />
-                </button>
-                <button
-                  onClick={() => setViewMode("grid")}
-                  className={viewMode === "grid" ? styles.active : ""}
-                  title="Grid View"
-                >
-                  <LayoutGrid className="h-4 w-4" />
-                </button>
-              </div>
-            </div>
-          </div>
 
           {loading ? (
             <div className={styles.centeredState}>

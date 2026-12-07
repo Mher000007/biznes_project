@@ -2173,7 +2173,7 @@ export default function LeafletMap({
               href={`https://www.google.com/maps/dir/?api=1&destination=${selectedExternalPlace.lat},${selectedExternalPlace.lng}`}
               target="_blank"
               rel="noopener noreferrer"
-              className="px-3 py-1.5 rounded-lg bg-slate-800 dark:bg-slate-200 text-white dark:text-slate-900 text-[11px] font-bold hover:opacity-90 transition-opacity inline-flex items-center gap-1"
+              className="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-white/10 text-white text-[11px] font-bold transition-colors inline-flex items-center gap-1"
             >
               <Navigation className="w-3 h-3" />
               Google Maps

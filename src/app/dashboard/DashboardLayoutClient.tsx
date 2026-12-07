@@ -33,6 +33,7 @@ import {
   Megaphone,
 } from "lucide-react";
 import UnverifiedBanner from "@/components/dashboard/UnverifiedBanner";
+import styles from "@/components/dashboard/Dashboard.module.scss";
 
 function DashboardLayoutInner({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
@@ -45,6 +46,16 @@ function DashboardLayoutInner({ children }: { children: React.ReactNode }) {
   const [unreadCount, setUnreadCount] = useState(0);
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
   const [isMobileOpen, setIsMobileOpen] = useState(false);
+  const [isHeaderStuck, setIsHeaderStuck] = useState(false);
+
+  useEffect(() => {
+    const handleScroll = () => {
+      setIsHeaderStuck(window.scrollY > 8);
+    };
+    handleScroll();
+    window.addEventListener("scroll", handleScroll, { passive: true });
+    return () => window.removeEventListener("scroll", handleScroll);
+  }, []);
 
   // 1. Auth & Unverified route guard effect
   useEffect(() => {
@@ -332,17 +343,31 @@ function DashboardLayoutInner({ children }: { children: React.ReactNode }) {
         {/* Content */}
         <div className={`flex-1 min-w-0 flex flex-col transition-all duration-300 ${isSidebarCollapsed ? "lg:ml-16" : "lg:ml-64"}`}>
           {/* Mobile Header */}
-          <div className="lg:hidden flex items-center justify-between p-4 border-b border-[hsl(var(--border))] bg-[hsl(var(--card))] sticky top-14 z-30 shadow-sm">
-            <div className="font-semibold text-[hsl(var(--foreground))] flex items-center gap-2">
-              <LayoutDashboard className="w-4 h-4 text-emerald-500" />
-              Dashboard
+          <div className={`lg:hidden ${styles.mobileHeaderWrap}`}>
+            <div className={`${styles.mobileHeaderPill} ${isHeaderStuck ? styles.stuck : ""}`}>
+              <div className={styles.mobileHeaderTitleGroup}>
+                <span className={styles.mobileHeaderBadge}>
+                  <LayoutDashboard className="w-4 h-4" />
+                </span>
+                <div className={styles.mobileHeaderLabelWrap}>
+                  <span className={styles.mobileHeaderLabel}>Dashboard</span>
+                  {(() => {
+                    const activeSection = links.find((l) => l.href !== "/dashboard" && pathname.startsWith(l.href));
+                    return activeSection ? (
+                      <span className={styles.mobileHeaderSub}>· {activeSection.label}</span>
+                    ) : null;
+                  })()}
+                </div>
+              </div>
+              <button
+                type="button"
+                aria-label="Open dashboard menu"
+                onClick={() => setIsMobileOpen(true)}
+                className={styles.mobileMenuBtn}
+              >
+                <Menu className="w-4 h-4" />
+              </button>
             </div>
-            <button
-              onClick={() => setIsMobileOpen(true)}
-              className="p-1.5 bg-[hsl(var(--muted))] hover:bg-[hsl(var(--muted-foreground))/20] rounded-md text-[hsl(var(--foreground))] transition-colors"
-            >
-              <Menu className="w-5 h-5" />
-            </button>
           </div>
           <div className="flex-1 p-4 lg:p-8">
             {children}

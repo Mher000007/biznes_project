@@ -34,39 +34,87 @@
   }
 }
 
-/* Secondary Horizontal Category Filters Bar */
+/* Secondary Horizontal Category Filters Bar (Floating Navbar-style Pill) */
 .categoryBar {
   position: sticky;
   top: 0;
   left: 0;
   width: 100%;
   z-index: 40;
-  background-color: color-mix(in srgb, $bg-primary 85%, transparent);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
-  border-bottom: 1px solid $border-light;
-  min-height: 68px;
-  height: auto;
+  padding: 12px 16px 8px;
+  background: transparent;
   overflow: visible;
+  pointer-events: none;
+  transition: padding 0.25s ease;
 
   @include mq-down("md") {
     top: 74px;
-    min-height: 60px;
+    padding: 8px 12px 6px;
+  }
+
+  &.categoryBarCollapsed {
+    padding-bottom: 6px;
   }
 }
 
+.categoryCollapseRow {
+  display: grid;
+  grid-template-rows: 1fr;
+  opacity: 1;
+  transition:
+    grid-template-rows 0.28s cubic-bezier(0.16, 1, 0.3, 1),
+    opacity 0.2s ease;
+}
+
+.categoryBarCollapsed .categoryCollapseRow {
+  grid-template-rows: 0fr;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.categoryCollapseInner {
+  min-height: 0;
+  overflow: hidden;
+}
+
+.categoryShadowSlot {
+  padding: 2px 4px 14px;
+}
+
 .categoryBarInner {
+  pointer-events: auto;
   display: flex;
   align-items: center;
   justify-content: space-between;
   width: 100%;
   max-width: 1440px;
+  min-height: 58px;
   margin: 0 auto;
-  padding: 6px 24px;
-  gap: 16px;
+  padding: 5px 12px 5px 16px;
+  gap: 12px;
+  border-radius: 9999px;
+  background: rgba(255, 255, 255, 0.82);
+  -webkit-backdrop-filter: blur(18px);
+  backdrop-filter: blur(18px);
+  border: 1px solid rgba(15, 23, 42, 0.08);
+  box-shadow:
+    0 16px 36px -10px rgba(0, 0, 0, 0.08),
+    0 2px 10px rgba(0, 0, 0, 0.03);
+  transition:
+    box-shadow 0.3s ease,
+    background-color 0.3s ease;
+
+  :global(.dark) & {
+    background: rgba(14, 14, 16, 0.78);
+    border-color: rgba(255, 255, 255, 0.09);
+    box-shadow:
+      0 20px 48px -10px rgba(0, 0, 0, 0.85),
+      0 2px 10px rgba(0, 0, 0, 0.6);
+  }
 
   @include mq-down("md") {
-    padding: 6px 16px;
+    min-height: 50px;
+    padding: 4px 8px 4px 12px;
     gap: 8px;
   }
 }
@@ -76,14 +124,15 @@
   flex: 1;
   min-width: 0;
   overflow: hidden;
+  border-radius: 9999px;
 }
 
 .categoryList {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 10px;
   width: 100%;
-  padding: 4px 0 8px 0;
+  padding: 4px 2px;
   overflow-x: auto;
   white-space: nowrap;
 
@@ -92,12 +141,12 @@
   scrollbar-color: hsl(var(--primary) / 0.4) transparent;
 
   &::-webkit-scrollbar {
-    height: 6px;
+    height: 4px;
     display: block !important;
   }
 
   &::-webkit-scrollbar-track {
-    background: rgba(0, 0, 0, 0.05);
+    background: rgba(0, 0, 0, 0.04);
     border-radius: 10px;
   }
 
@@ -114,6 +163,110 @@
   @include mq-down("md") {
     gap: 8px;
   }
+}
+
+.filterToggleBtn {
+  width: 36px;
+  height: 36px;
+  flex-shrink: 0;
+  border-radius: 9999px;
+  border: 1px solid $border-light;
+  background-color: $bg-secondary;
+  color: $text-secondary;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: transform 0.2s ease, background-color 0.2s ease, color 0.2s ease;
+
+  :global(.dark) & {
+    background-color: rgba(255, 255, 255, 0.08);
+    border-color: rgba(255, 255, 255, 0.12);
+    color: #e2e8f0;
+  }
+
+  @include hover-device {
+    &:hover {
+      color: $text-primary;
+      transform: translateY(-1px);
+    }
+  }
+
+  &:active {
+    transform: scale(0.95);
+  }
+
+  @include mq-down("md") {
+    width: 34px;
+    height: 34px;
+  }
+}
+
+.collapsedBarRow {
+  display: flex;
+  justify-content: flex-end;
+  width: 100%;
+  max-width: 1440px;
+  margin: 0 auto;
+}
+
+.collapsedPillBtn {
+  pointer-events: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 38px;
+  padding: 0 14px;
+  border-radius: 9999px;
+  font-size: 13px;
+  font-weight: 600;
+  color: $text-primary;
+  background: rgba(255, 255, 255, 0.85);
+  -webkit-backdrop-filter: blur(18px);
+  backdrop-filter: blur(18px);
+  border: 1px solid rgba(15, 23, 42, 0.08);
+  box-shadow:
+    0 12px 28px -8px rgba(0, 0, 0, 0.12),
+    0 2px 8px rgba(0, 0, 0, 0.04);
+  cursor: pointer;
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+
+  :global(.dark) & {
+    background: rgba(14, 14, 16, 0.82);
+    border-color: rgba(255, 255, 255, 0.1);
+    color: #ffffff;
+    box-shadow:
+      0 14px 32px -8px rgba(0, 0, 0, 0.85),
+      0 2px 8px rgba(0, 0, 0, 0.6);
+  }
+
+  @include hover-device {
+    &:hover {
+      transform: translateY(-1px);
+    }
+  }
+
+  &:active {
+    transform: scale(0.97);
+  }
+}
+
+.collapsedPillLabel {
+  color: inherit;
+  line-height: 1.2;
+}
+
+.activeFilterCount {
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 9999px;
+  background-color: #10b981;
+  color: #ffffff;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 18px;
+  text-align: center;
 }
 
 .categoryButton {
@@ -231,7 +384,11 @@
   display: flex;
   flex-direction: column;
   gap: 16px;
-  padding: 4px 16px 24px 16px;
+  padding: 12px 24px 24px 24px;
+
+  @include mq-down("md") {
+    padding: 8px 16px 20px 16px;
+  }
 }
 
 /* Right Column: Sticky Interactive Map (40% width) */
@@ -337,11 +494,11 @@
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
   gap: 16px;
-  padding: 0 24px 24px 24px;
+  padding: 12px 24px 24px 24px;
 
   @include mq-down("md") {
     grid-template-columns: 1fr;
-    padding: 0 16px 16px 16px;
+    padding: 8px 16px 20px 16px;
   }
 }
 

@@ -110,7 +110,7 @@ export default function MenuShowcaseSection() {
   const labels = {
     hy: {
       eyebrow: "ՌԵՍՏՈՐԱՆՆԵՐԻ ՄԵՆՅՈՒՆԵՐ ԵՎ ԱՌԱՋԱՐԿՆԵՐ",
-      title: "Ընտրեք Ռեստորանը՝ Մենյուն և Առաջարկները Տեսնելու Համար",
+      title: "Մենյու և Առաջարկներ",
       subtitle:
         "Սեղմեք ցանկացած ռեստորանի լոգոյի վրա՝ առանձին էջում տեսնելու նրա ուտեստները, սեթերը, անհատական մենյուի պատվերն ու հատուկ առաջարկները:",
       sponsoredBadge: "ԳՈՎԱԶԴՎՈՂ ԱՌԱՋԱՐԿ",
@@ -132,7 +132,7 @@ export default function MenuShowcaseSection() {
     },
     ru: {
       eyebrow: "МЕНЮ И ПРЕДЛОЖЕНИЯ РЕСТОРАНОВ",
-      title: "Выберите ресторан, чтобы открыть меню и предложения",
+      title: "Меню и предложения",
       subtitle:
         "Нажмите на логотип ресторана, чтобы на отдельной странице увидеть его блюда, сеты, предложения и оформить индивидуальный заказ.",
       sponsoredBadge: "РЕКЛАМНОЕ ПРЕДЛОЖЕНИЕ",
@@ -154,7 +154,7 @@ export default function MenuShowcaseSection() {
     },
     en: {
       eyebrow: "RESTAURANT MENUS & OFFERS",
-      title: "Select a Restaurant to View Its Dishes & Offers",
+      title: "Menu & Offers",
       subtitle:
         "Click any restaurant logo below to open its dedicated page with full dishes, combo sets, special offers, and custom menu builder.",
       sponsoredBadge: "FEATURED FOOD AD",
@@ -180,12 +180,12 @@ export default function MenuShowcaseSection() {
 
   if (loading) {
     return (
-      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
-        <div className="rounded-3xl border border-[hsl(var(--border))] bg-[hsl(var(--card))]/50 p-8 animate-pulse space-y-6">
-          <div className="h-7 w-64 bg-[hsl(var(--muted))] rounded-xl" />
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
-            {[1, 2, 3, 4].map((idx) => (
-              <div key={idx} className="h-72 rounded-[28px] bg-[hsl(var(--muted))]/60" />
+      <section className="w-full min-w-0 max-w-7xl mx-auto px-0 sm:px-2 lg:px-4 py-8 sm:py-12">
+        <div className="rounded-3xl border border-[hsl(var(--border))] bg-[hsl(var(--card))]/50 p-5 sm:p-8 animate-pulse space-y-6">
+          <div className="h-7 w-64 max-w-full bg-[hsl(var(--muted))] rounded-xl" />
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+            {[1, 2, 3].map((idx) => (
+              <div key={idx} className="h-64 rounded-[18px] bg-[hsl(var(--muted))]/60" />
             ))}
           </div>
         </div>
@@ -196,7 +196,7 @@ export default function MenuShowcaseSection() {
   return (
     <section
       id="homepage-menu-showcase"
-      className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16"
+      className="relative w-full min-w-0 max-w-7xl mx-auto px-0 sm:px-2 lg:px-4 py-8 sm:py-12 overflow-x-clip"
     >
       {/* Editorial Section Header */}
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6 mb-8">
@@ -212,7 +212,7 @@ export default function MenuShowcaseSection() {
             className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white text-xs font-bold shadow-lg shadow-emerald-500/20 transition-all"
           >
             <UtensilsCrossed className="w-3.5 h-3.5" />
-            <span>{labels.viewAllMenus}</span>
+            <span className="text-white">{labels.viewAllMenus}</span>
             <ArrowRight className="w-3.5 h-3.5" />
           </Link>
         </div>
@@ -264,7 +264,7 @@ export default function MenuShowcaseSection() {
                   href={`/menus/${currentSpotlight.businessSlug}`}
                   className="inline-flex items-center gap-2.5 px-6 py-3.5 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-white font-bold text-sm shadow-xl shadow-emerald-500/25 transition-all hover:-translate-y-0.5"
                 >
-                  <span>{labels.openMenuPage}</span>
+                  <span className="text-white">{labels.openMenuPage}</span>
                   <ArrowRight className="w-4 h-4" />
                 </Link>
 
@@ -317,7 +317,7 @@ export default function MenuShowcaseSection() {
       {restaurants.length > 0 ? (
         <>
           <div className="flex flex-wrap items-center justify-between gap-4 mb-7">
-            <div className="inline-flex flex-wrap items-center gap-1.5 p-1.5 rounded-2xl bg-[hsl(var(--muted))]/60 border border-[hsl(var(--border))]">
+            <div className="inline-flex max-w-full flex-wrap items-center gap-1.5 p-1.5 rounded-2xl bg-[hsl(var(--muted))]/60 border border-[hsl(var(--border))]">
               {(
                 [
                   { id: "all", label: labels.all, icon: Store },
@@ -347,7 +347,7 @@ export default function MenuShowcaseSection() {
           </div>
 
           <MenuCards
-            data={filteredRestaurants.slice(0, 8).map((rest) => ({
+            data={filteredRestaurants.map((rest) => ({
               slug: rest.slug,
               name: rest.name,
               offers: rest.offersCount,

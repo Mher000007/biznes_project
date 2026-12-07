@@ -8,6 +8,8 @@ interface FilterState {
   ratingMin: number;
   verifiedOnly: boolean;
   sortBy: "rating" | "newest" | "name" | "popular";
+  statusFilter: "all" | "open" | "closed";
+  discoverViewMode: "list" | "grid";
   page: number;
   viewMode: "grid" | "map";
 }
@@ -20,6 +22,8 @@ const initialState: FilterState = {
   ratingMin: 0,
   verifiedOnly: false,
   sortBy: "popular",
+  statusFilter: "all",
+  discoverViewMode: "list",
   page: 1,
   viewMode: "grid",
 };
@@ -35,11 +39,29 @@ const filterSlice = createSlice({
     setRatingMin: (state, action: PayloadAction<number>) => { state.ratingMin = action.payload; state.page = 1; },
     setVerifiedOnly: (state, action: PayloadAction<boolean>) => { state.verifiedOnly = action.payload; state.page = 1; },
     setSortBy: (state, action: PayloadAction<FilterState["sortBy"]>) => { state.sortBy = action.payload; },
+    setStatusFilter: (state, action: PayloadAction<FilterState["statusFilter"]>) => { state.statusFilter = action.payload; state.page = 1; },
+    setDiscoverViewMode: (state, action: PayloadAction<FilterState["discoverViewMode"]>) => { state.discoverViewMode = action.payload; },
     setPage: (state, action: PayloadAction<number>) => { state.page = action.payload; },
     setViewMode: (state, action: PayloadAction<"grid" | "map">) => { state.viewMode = action.payload; },
-    resetFilters: () => initialState,
+    resetFilters: (state) => ({
+      ...initialState,
+      discoverViewMode: state.discoverViewMode,
+    }),
   },
 });
 
-export const { setQuery, setCategory, setCity, setEmployeeCount, setRatingMin, setVerifiedOnly, setSortBy, setPage, setViewMode, resetFilters } = filterSlice.actions;
+export const {
+  setQuery,
+  setCategory,
+  setCity,
+  setEmployeeCount,
+  setRatingMin,
+  setVerifiedOnly,
+  setSortBy,
+  setStatusFilter,
+  setDiscoverViewMode,
+  setPage,
+  setViewMode,
+  resetFilters,
+} = filterSlice.actions;
 export default filterSlice.reducer;
