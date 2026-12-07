@@ -1,36 +1,47 @@
 export function transliterateArmenian(text: string, locale: 'en' | 'ru' | 'hy'): string {
   if (locale === 'hy' || !text) return text;
   
-  // Custom dictionary for exact matches of major cities and regions for perfection
+  // Custom dictionary for exact matches of major cities, districts, and regions
   const dictEn: Record<string, string> = {
     "Երևան": "Yerevan", "Շիրակ": "Shirak", "Լոռի": "Lori", "Տավուշ": "Tavush",
     "Արագածոտն": "Aragatsotn", "Կոտայք": "Kotayk", "Գեղարքունիք": "Gegharkunik",
-    "Արմավիր": "Armavir", "Արարատ": "Ararat", "Վայոց Ձոր": "Vayots Dzor", "Սյունիք": "Syunik",
-    "Գյումրի": "Gyumri", "Վանաձոր": "Vanadzor", "Էջմիածին": "Echmiadzin", "Աբովյան": "Abovyan",
+    "Արմավիր": "Armavir", "Արարատ": "Ararat", "Վայոց Ձոր": "Vayots Dzor", "Վայոց ձոր": "Vayots Dzor",
+    "Սյունիք": "Syunik",
+    "Գյումրի": "Gyumri", "Գյումրիի տարածաշրջան": "Gyumri Region", "Վանաձոր": "Vanadzor",
+    "Էջմիածին": "Echmiadzin", "Վաղարշապատ": "Vagharshapat", "Աբովյան": "Abovyan",
     "Կապան": "Kapan", "Հրազդան": "Hrazdan", "Արտաշատ": "Artashat", "Իջևան": "Ijevan",
     "Գավառ": "Gavar", "Գորիս": "Goris", "Չարենցավան": "Charentsavan", "Արարատ (քաղաք)": "Ararat",
     "Սիսիան": "Sisian", "Սպիտակ": "Spitak", "Ալավերդի": "Alaverdi", "Ստեփանավան": "Stepanavan",
     "Դիլիջան": "Dilijan", "Սևան": "Sevan", "Ապարան": "Aparan", "Եղեգնաձոր": "Yeghegnadzor",
-    "Ջերմուկ": "Jermuk", "Մեղրի": "Meghri", "Տաշիր": "Tashir"
+    "Ջերմուկ": "Jermuk", "Մեղրի": "Meghri", "Տաշիր": "Tashir", "Ծաղկաձոր": "Tsaghkadzor",
+    "գյուղ": "village", "տարածաշրջան": "region"
   };
 
   const dictRu: Record<string, string> = {
     "Երևան": "Ереван", "Շիրակ": "Ширак", "Լոռի": "Лори", "Տավուշ": "Тавуш",
     "Արագածոտն": "Арагацотн", "Կոտայք": "Котайк", "Գեղարքունիք": "Гехаркуник",
-    "Արմավիր": "Армавир", "Արարատ": "Арарат", "Վայոց Ձոր": "Вайоц Дзор", "Սյունիք": "Сюник",
-    "Գյումրի": "Гюмри", "Վանաձոր": "Ванадзор", "Էջմիածին": "Эчмиадзин", "Աբովյան": "Абовян",
+    "Արմավիր": "Армавир", "Արարատ": "Арарат", "Վայոց Ձոր": "Вайоц Дзор", "Վայոց ձոր": "Вайоц Дзор",
+    "Սյունիք": "Сюник",
+    "Գյումրի": "Гюмри", "Գյումրիի տարածաշրջան": "Гюмрийский регион", "Վանաձոր": "Ванадзор",
+    "Էջմիածին": "Эчмиадзин", "Վաղարշապատ": "Вагаршапат", "Աբովյան": "Абовян",
     "Կապան": "Капан", "Հրազդան": "Раздан", "Արտաշատ": "Арташат", "Իջևան": "Иджеван",
     "Գավառ": "Гавар", "Գորիս": "Горис", "Չարենցավան": "Чаренцаван", "Արարատ (քաղաք)": "Арарат",
     "Սիսիան": "Сисиан", "Սպիտակ": "Спитак", "Ալավերդի": "Алаверди", "Ստեփանավան": "Степанаван",
     "Դիլիջան": "Дилиджан", "Սևան": "Севан", "Ապարան": "Апаран", "Եղեգնաձոր": "Ехегнадзор",
-    "Ջերմուկ": "Джермук", "Մեղրի": "Мегри", "Տաշիր": "Ташир"
+    "Ջերմուկ": "Джермук", "Մեղրի": "Мегри", "Տաշիր": "Ташир", "Ծաղկաձոր": "Цахкадзор",
+    "գյուղ": "село", "տարածաշրջան": "регион"
   };
 
   // Check exact dictionary match first
   if (locale === 'en' && dictEn[text]) return dictEn[text];
   if (locale === 'ru' && dictRu[text]) return dictRu[text];
 
-  // If text has parenthesis like "Ագարակ (Աշտարակ)", handle it
+  // If text joins two locations with " / ", translate each side independently
+  if (text.includes(' / ')) {
+    return text.split(' / ').map((part) => transliterateArmenian(part.trim(), locale)).join(' / ');
+  }
+
+  // If text has parenthesis like "Ագարակ (Աշտարակ)", handle each part cleanly
   const match = text.match(/^(.*?) \((.*?)\)$/);
   if (match) {
     const main = transliterateArmenian(match[1], locale);
@@ -65,13 +76,32 @@ export function transliterateArmenian(text: string, locale: 'en' | 'ru' | 'hy'):
   let res = "";
   
   for (let i = 0; i < text.length; i++) {
+    const two = text.slice(i, i + 2);
+    if (two === 'ՈՒ' || two === 'Ու') {
+      res += locale === 'en' ? 'U' : 'У';
+      i++;
+      continue;
+    }
+    if (two === 'ու') {
+      res += locale === 'en' ? 'u' : 'у';
+      i++;
+      continue;
+    }
+    if (two === 'ԵՎ' || two === 'Եվ') {
+      res += locale === 'en' ? (i === 0 ? 'Yev' : 'Ev') : 'Ев';
+      i++;
+      continue;
+    }
+
     const char = text[i];
     // Specific position rules
     if (locale === 'en') {
       if (char === 'ե' && i === 0) { res += 'Ye'; continue; }
       if (char === 'ո' && i === 0) { res += 'Vo'; continue; }
+      if (char === 'և' && i === 0) { res += 'Yev'; continue; }
     } else if (locale === 'ru') {
-      if (char === 'ե' && i === 0) { res += 'Е'; continue; } // Ye-revan -> Erevan
+      if (char === 'ե' && i === 0) { res += 'Е'; continue; }
+      if (char === 'և' && i === 0) { res += 'Ев'; continue; }
     }
 
     if (map[char]) {

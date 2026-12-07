@@ -970,7 +970,7 @@ export const getShowcaseMenus = asyncHandler(async (req: Request, res: Response)
     ],
   })
     .populate('category', 'name slug')
-    .select('name slug logo images metadata shortDescription description city rating reviewCount menu sets services promotions isPromoted promotedUntil adTier featuredSlider')
+    .select('name slug logo images metadata shortDescription description city address locations rating reviewCount menu sets services promotions isPromoted promotedUntil adTier featuredSlider')
     .sort({ isPromoted: -1, rating: -1 })
     .limit(60);
 
@@ -1034,6 +1034,16 @@ export const getShowcaseMenus = asyncHandler(async (req: Request, res: Response)
       logo: bObj.logo || '',
       coverImage: coverCandidate || bObj.logo || '',
       city: bObj.city || 'Yerevan',
+      address: bObj.address || '',
+      locations: Array.isArray(bObj.locations)
+        ? bObj.locations
+            .filter((loc: any) => loc && loc.active !== false)
+            .map((loc: any) => ({
+              city: loc.city || '',
+              address: loc.address || '',
+              active: loc.active !== false,
+            }))
+        : [],
       categoryName: typeof bObj.category === 'object' ? bObj.category?.name : bObj.category || 'HoReCa',
       shortDescription: bObj.shortDescription || bObj.description?.slice(0, 110) || '',
       rating: bObj.rating || 0,

@@ -370,15 +370,6 @@
   transition: left 0.2s ease-out, width 0.2s ease-out;
 }
 
-.pageCounter {
-  font-size: 0.75rem;
-  font-weight: 700;
-  line-height: 1;
-  font-variant-numeric: tabular-nums;
-  color: hsl(var(--muted-foreground));
-  flex-shrink: 0;
-}
-
 .navGroup {
   display: flex;
   align-items: center;

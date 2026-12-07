@@ -1,6 +1,6 @@
 "use client";
 // Force page compile cache reload
-import { useState, useEffect, Suspense, useRef } from "react";
+import { useState, useEffect, useMemo, useCallback, Suspense, useRef } from "react";
 import { useSelector, useDispatch } from "react-redux";
 import { RootState } from "@/store/store";
 import { setQuery, setCity, setCategory } from "@/store/slices/filterSlice";
@@ -12,6 +12,7 @@ import { useSearchParams } from "next/navigation";
 import dynamic from "next/dynamic";
 import styles from "./Discover.module.scss";
 import { useI18n } from "@/i18n";
+import { doesBusinessMatchLocation, resolveCanonicalLocation } from "@/lib/locationMatcher";
 
 const API = getApiUrl();
 
@@ -45,8 +46,8 @@ function normalizeBackendBusiness(b: any) {
     },
     categoryId: cat._id || cat.id || "",
     address: b.address || "",
-    city: b.city || "Yerevan",
-    region: b.city || "Yerevan",
+    city: b.city || b.locations?.find((l: any) => l?.active !== false && l?.city)?.city || "Yerevan",
+    region: b.city || b.locations?.find((l: any) => l?.active !== false && l?.city)?.city || "Yerevan",
     latitude: b.coordinates?.latitude || 40.1872,
     longitude: b.coordinates?.longitude || 44.5152,
     phone: b.phone || "",
@@ -129,13 +130,17 @@ function DiscoverContent() {
     hoverTimeoutRef.current = setTimeout(() => {
       if (mobileViewRef.current === "map") return;
       setHoveredBusinessId(null);
-    }, 80);
+    }, 140);
   };
 
   const handleMouseLeaveMap = () => {
     if (mobileViewRef.current === "map") return;
     setHoveredBusinessId(null);
   };
+
+  const handleMapClick = useCallback(() => {
+    setHoveredBusinessId(null);
+  }, []);
 
   useEffect(() => {
     if (mobileView === "map") {
@@ -155,7 +160,7 @@ function DiscoverContent() {
     const cat = searchParams.get("category");
 
     if (q !== null) dispatch(setQuery(q));
-    if (city !== null) dispatch(setCity(city));
+    if (city !== null) dispatch(setCity(city ? resolveCanonicalLocation(city) : ""));
     if (cat !== null) dispatch(setCategory(cat));
   }, [searchParams, dispatch]);
 
@@ -183,44 +188,57 @@ function DiscoverContent() {
     loadBusinesses();
   }, []);
 
-  const filtered = businesses
-    .filter((b) => {
-      if (filters.query) {
-        const q = filters.query.toLowerCase();
-        if (
-          !b.name.toLowerCase().includes(q) &&
-          !(b.shortDescription || "").toLowerCase().includes(q) &&
-          !(b.tags || []).some((t: string) => t.toLowerCase().includes(q))
-        )
-          return false;
-      }
-      if (filters.category && b.category?.slug !== filters.category) return false;
-      if (filters.city && b.city.toLowerCase() !== filters.city.toLowerCase()) return false;
-      if (filters.employeeCount && b.employeeCount !== filters.employeeCount) return false;
-      if (filters.verifiedOnly && !b.isVerified) return false;
-      if (filters.ratingMin && (b.ratingAvg || 0) < filters.ratingMin) return false;
-      if (statusFilter !== "all") {
-        const { isOpen } = getOpenStatus(b.operatingHours, t);
-        if (statusFilter === "open" && !isOpen) return false;
-        if (statusFilter === "closed" && isOpen) return false;
-      }
-      return true;
-    })
-    .sort((a, b) => {
-      if (Boolean(a.isPromoted) !== Boolean(b.isPromoted)) {
-        return a.isPromoted ? -1 : 1;
-      }
-      switch (filters.sortBy) {
-        case "rating":
-          return (b.ratingAvg || 0) - (a.ratingAvg || 0);
-        case "newest":
-          return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
-        case "name":
-          return a.name.localeCompare(b.name);
-        default:
-          return (b.viewCount || 0) - (a.viewCount || 0);
-      }
-    });
+  const filtered = useMemo(() => {
+    return businesses
+      .filter((b) => {
+        if (filters.query) {
+          const q = filters.query.toLowerCase();
+          if (
+            !b.name.toLowerCase().includes(q) &&
+            !(b.shortDescription || "").toLowerCase().includes(q) &&
+            !(b.tags || []).some((tag: string) => tag.toLowerCase().includes(q))
+          )
+            return false;
+        }
+        if (filters.category && b.category?.slug !== filters.category) return false;
+        if (filters.city && !doesBusinessMatchLocation(b, filters.city)) return false;
+        if (filters.employeeCount && b.employeeCount !== filters.employeeCount) return false;
+        if (filters.verifiedOnly && !b.isVerified) return false;
+        if (filters.ratingMin && (b.ratingAvg || 0) < filters.ratingMin) return false;
+        if (statusFilter !== "all") {
+          const { isOpen } = getOpenStatus(b.operatingHours, t);
+          if (statusFilter === "open" && !isOpen) return false;
+          if (statusFilter === "closed" && isOpen) return false;
+        }
+        return true;
+      })
+      .sort((a, b) => {
+        if (Boolean(a.isPromoted) !== Boolean(b.isPromoted)) {
+          return a.isPromoted ? -1 : 1;
+        }
+        switch (filters.sortBy) {
+          case "rating":
+            return (b.ratingAvg || 0) - (a.ratingAvg || 0);
+          case "newest":
+            return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
+          case "name":
+            return a.name.localeCompare(b.name);
+          default:
+            return (b.viewCount || 0) - (a.viewCount || 0);
+        }
+      });
+  }, [
+    businesses,
+    filters.query,
+    filters.category,
+    filters.city,
+    filters.employeeCount,
+    filters.verifiedOnly,
+    filters.ratingMin,
+    filters.sortBy,
+    statusFilter,
+    t,
+  ]);
 
   // Calculate pagination
   const totalPages = Math.ceil(filtered.length / itemsPerPage);
@@ -363,7 +381,7 @@ function DiscoverContent() {
             key={mapKey}
             businesses={filtered}
             hoveredBusinessId={hoveredBusinessId}
-            onMapClick={() => setHoveredBusinessId(null)}
+            onMapClick={handleMapClick}
             selectedCity={filters.city}
             selectedCategory={filters.category}
             hasSearchFilter={Boolean(filters.city || filters.query || (filters.category && filters.category !== "horeca"))}

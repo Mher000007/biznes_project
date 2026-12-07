@@ -345,9 +345,6 @@ export default function MenuCards({ data, viewMenuLabel }: MenuCardsProps) {
                 }}
               />
             </div>
-            <div className={styles.pageCounter} aria-live="polite">
-              {scrollState.activePage} / {scrollState.totalPages}
-            </div>
           </div>
 
           <div className={styles.navGroup}>

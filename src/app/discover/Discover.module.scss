@@ -3,19 +3,21 @@
 @use "../../styles/responsive" as *;
 
 .discoverPage {
+  --discover-top: 92px; // Spacing for floating pill navbar (16px top + 62px height + 14px gap)
   background-color: $bg-primary;
   min-height: 100vh;
   height: 100vh;
   overflow: hidden;
-  padding-top: 92px; // Spacing for floating pill navbar (16px top + 62px height + 14px gap)
+  padding-top: var(--discover-top);
   display: flex;
   flex-direction: column;
 
   @include mq-down("md") {
+    --discover-top: 74px; // Spacing for mobile floating pill navbar (10px top + 54px height + 10px gap)
     height: auto;
     min-height: 100vh;
     overflow: visible;
-    padding-top: 74px; // Spacing for mobile floating pill navbar (10px top + 54px height + 10px gap)
+    padding-top: var(--discover-top);
 
     &.mapActiveMobile {
       height: 100vh;
@@ -31,6 +33,14 @@
         height: 100vh;
       }
     }
+  }
+}
+
+:global(body.discover-filters-open) .discoverPage {
+  --discover-top: 160px; // 78px closed navbar + ~66px expanded filter panel + 16px breathing gap
+
+  @include mq-down("md") {
+    --discover-top: 144px; // 64px mobile navbar + ~66px expanded filter panel + 14px breathing gap
   }
 }
 
@@ -306,6 +316,24 @@
   }
 }
 
+@keyframes discoverSlideDown {
+  from {
+    transform: translate3d(0, -68px, 0);
+  }
+  to {
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes discoverSlideUp {
+  from {
+    transform: translate3d(0, 68px, 0);
+  }
+  to {
+    transform: translate3d(0, 0, 0);
+  }
+}
+
 /* Split Columns Layout */
 .mainContainer {
   display: flex;
@@ -314,10 +342,18 @@
   max-width: 1440px;
   margin: 0 auto;
   position: relative;
-  height: calc(100vh - 92px);
-  max-height: calc(100vh - 92px);
+  height: calc(100vh - var(--discover-top));
+  max-height: calc(100vh - var(--discover-top));
   min-height: 0;
   overflow: hidden;
+
+  :global(body[data-discover-filters="open"]) .discoverPage:not(.mapActiveMobile) & {
+    animation: discoverSlideDown 0.22s cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
+
+  :global(body[data-discover-filters="closed"]) .discoverPage:not(.mapActiveMobile) & {
+    animation: discoverSlideUp 0.22s cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
 
   @include mq-down("md") {
     height: auto;
@@ -401,7 +437,7 @@
 
   @include mq-down("md") {
     width: 100%;
-    height: calc(100vh - 74px - 60px); // Full viewport height minus header and mobile footer gap
+    height: calc(100vh - var(--discover-top) - 60px); // Full viewport height minus header and mobile footer gap
 
     &.hiddenMobile {
       display: none;

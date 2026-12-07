@@ -9,15 +9,12 @@ import MenuCards from "@/components/landing/MenuCards";
 import type { FeaturedBadgeInfo } from "@/components/common/StatusRibbon";
 import {
   UtensilsCrossed,
-  Layers,
-  Sparkles,
   ArrowRight,
   MapPin,
   ChefHat,
   Megaphone,
   ChevronLeft,
   ChevronRight,
-  Store,
 } from "lucide-react";
 
 interface PromotedAdItem {
@@ -44,6 +41,8 @@ export interface ShowcaseRestaurant {
   logo?: string;
   coverImage?: string;
   city?: string;
+  address?: string;
+  locations?: { city?: string; address?: string; active?: boolean }[];
   categoryName?: string;
   shortDescription?: string;
   rating?: number;
@@ -107,6 +106,16 @@ export default function MenuShowcaseSection() {
     });
   }, [restaurants, filter]);
 
+  const tabCounts = useMemo(
+    () => ({
+      all: restaurants.length,
+      with_dishes: restaurants.filter((r) => r.dishesCount > 0).length,
+      with_sets: restaurants.filter((r) => r.setsCount > 0).length,
+      promoted: restaurants.filter((r) => Boolean(r.isPromoted)).length,
+    }),
+    [restaurants]
+  );
+
   const labels = {
     hy: {
       eyebrow: "ՌԵՍՏՈՐԱՆՆԵՐԻ ՄԵՆՅՈՒՆԵՐ ԵՎ ԱՌԱՋԱՐԿՆԵՐ",
@@ -115,7 +124,7 @@ export default function MenuShowcaseSection() {
         "Սեղմեք ցանկացած ռեստորանի լոգոյի վրա՝ առանձին էջում տեսնելու նրա ուտեստները, սեթերը, անհատական մենյուի պատվերն ու հատուկ առաջարկները:",
       sponsoredBadge: "ԳՈՎԱԶԴՎՈՂ ԱՌԱՋԱՐԿ",
       promotedPill: "Առաջարկվում է",
-      viewAllMenus: "Բոլոր Մենյուները",
+      viewAllMenus: "Բոլորը",
       openMenuPage: "Տեսնել Մենյուն և Առաջարկները",
       all: "Բոլորը",
       withDishes: "Ուտեստներով",
@@ -137,7 +146,7 @@ export default function MenuShowcaseSection() {
         "Нажмите на логотип ресторана, чтобы на отдельной странице увидеть его блюда, сеты, предложения и оформить индивидуальный заказ.",
       sponsoredBadge: "РЕКЛАМНОЕ ПРЕДЛОЖЕНИЕ",
       promotedPill: "Рекомендуем",
-      viewAllMenus: "Все меню",
+      viewAllMenus: "Все",
       openMenuPage: "Открыть меню и предложения",
       all: "Все",
       withDishes: "С блюдами",
@@ -159,7 +168,7 @@ export default function MenuShowcaseSection() {
         "Click any restaurant logo below to open its dedicated page with full dishes, combo sets, special offers, and custom menu builder.",
       sponsoredBadge: "FEATURED FOOD AD",
       promotedPill: "Recommended",
-      viewAllMenus: "All Menus",
+      viewAllMenus: "All",
       openMenuPage: "View Menu & Offers",
       all: "All",
       withDishes: "With Dishes",
@@ -211,7 +220,6 @@ export default function MenuShowcaseSection() {
             href="/menus"
             className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white text-xs font-bold shadow-lg shadow-emerald-500/20 transition-all"
           >
-            <UtensilsCrossed className="w-3.5 h-3.5" />
             <span className="text-white">{labels.viewAllMenus}</span>
             <ArrowRight className="w-3.5 h-3.5" />
           </Link>
@@ -316,30 +324,50 @@ export default function MenuShowcaseSection() {
       {/* Restaurant Logo Showcase Grid (4-column responsive warm-glow dining cards) */}
       {restaurants.length > 0 ? (
         <>
-          <div className="flex flex-wrap items-center justify-between gap-4 mb-7">
-            <div className="inline-flex max-w-full flex-wrap items-center gap-1.5 p-1.5 rounded-2xl bg-[hsl(var(--muted))]/60 border border-[hsl(var(--border))]">
+          <div className="mb-7 border-b border-[hsl(var(--border))]">
+            <div
+              role="tablist"
+              aria-label={labels.title}
+              className="flex items-center gap-6 sm:gap-8 overflow-x-auto scrollbar-none -mb-px"
+            >
               {(
                 [
-                  { id: "all", label: labels.all, icon: Store },
-                  { id: "with_dishes", label: labels.withDishes, icon: UtensilsCrossed },
-                  { id: "with_sets", label: labels.withSets, icon: Layers },
-                  { id: "promoted", label: labels.promoted, icon: Sparkles },
+                  { id: "all", label: labels.all, count: tabCounts.all },
+                  { id: "with_dishes", label: labels.withDishes, count: tabCounts.with_dishes },
+                  { id: "with_sets", label: labels.withSets, count: tabCounts.with_sets },
+                  { id: "promoted", label: labels.promoted, count: tabCounts.promoted },
                 ] as const
               ).map((tab) => {
-                const Icon = tab.icon;
                 const active = filter === tab.id;
                 return (
                   <button
                     key={tab.id}
                     type="button"
+                    role="tab"
+                    aria-selected={active}
                     onClick={() => setFilter(tab.id)}
-                    className={`px-3.5 py-2 rounded-xl text-xs font-bold inline-flex items-center gap-1.5 transition-all cursor-pointer ${active
-                      ? "bg-[hsl(var(--card))] text-[hsl(var(--foreground))] shadow-sm border border-[hsl(var(--border))]"
-                      : "text-[hsl(var(--muted-foreground))] hover:text-[hsl(var(--foreground))]"
-                      }`}
+                    className={`relative shrink-0 pb-3 pt-1 inline-flex items-baseline gap-1.5 text-[13px] sm:text-sm whitespace-nowrap transition-colors cursor-pointer ${
+                      active
+                        ? "font-semibold text-[hsl(var(--foreground))]"
+                        : "font-medium text-[hsl(var(--muted-foreground))] hover:text-[hsl(var(--foreground))]"
+                    }`}
                   >
-                    <Icon className={`w-3.5 h-3.5 ${active ? "text-emerald-500" : ""}`} />
                     <span>{tab.label}</span>
+                    <span
+                      className={`text-[11px] font-medium tabular-nums transition-colors ${
+                        active
+                          ? "text-[hsl(var(--primary))]"
+                          : "opacity-60"
+                      }`}
+                    >
+                      {tab.count}
+                    </span>
+                    <span
+                      aria-hidden="true"
+                      className={`absolute inset-x-0 bottom-0 h-[2px] rounded-full bg-[hsl(var(--primary))] transition-all duration-200 origin-left ${
+                        active ? "opacity-100 scale-x-100" : "opacity-0 scale-x-75"
+                      }`}
+                    />
                   </button>
                 );
               })}

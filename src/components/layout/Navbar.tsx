@@ -459,11 +459,33 @@ export default function Navbar() {
         ? { filters: "Фильтры", show: "Открыть фильтры", hide: "Скрыть фильтры" }
         : { filters: "Filters", show: "Show filters", hide: "Hide filters" };
 
+  const syncDiscoverFilterBody = (nextOpen: boolean, animate: boolean = true) => {
+    if (typeof document === "undefined") return;
+    const active = Boolean(isDiscoverPage && nextOpen);
+    document.body.classList.toggle("discover-filters-open", active);
+    if (animate && isDiscoverPage) {
+      document.body.dataset.discoverFilters = active ? "open" : "closed";
+    } else {
+      delete document.body.dataset.discoverFilters;
+    }
+  };
+
   useEffect(() => {
     if (!isDiscoverPage) {
       setIsFilterOpen(false);
     }
   }, [isDiscoverPage]);
+
+  useEffect(() => {
+    document.body.classList.toggle("discover-filters-open", Boolean(isDiscoverPage && isFilterOpen));
+    if (!isDiscoverPage) {
+      delete document.body.dataset.discoverFilters;
+    }
+    return () => {
+      document.body.classList.remove("discover-filters-open");
+      delete document.body.dataset.discoverFilters;
+    };
+  }, [isDiscoverPage, isFilterOpen]);
 
   useEffect(() => {
     if (isDashboardPage) {
@@ -490,44 +512,6 @@ export default function Navbar() {
           <div className={`klcqGG_glassTint ${styles.glassTint}`} aria-hidden="true" />
           <div className={`klcqGG_glassShine ${styles.glassShine}`} aria-hidden="true" />
         </div>
-
-        {/* SVG liquid-glass distortion filter (used by .glassEffect) */}
-        <svg
-          aria-hidden="true"
-          width="0"
-          height="0"
-          style={{ position: "absolute", width: 0, height: 0, overflow: "hidden", pointerEvents: "none" }}
-        >
-          <filter
-            id="glass-distortion"
-            x="0%"
-            y="0%"
-            width="100%"
-            height="100%"
-            filterUnits="objectBoundingBox"
-          >
-            <feTurbulence
-              type="fractalNoise"
-              baseFrequency="0 0.008"
-              numOctaves={1}
-              seed={5}
-              result="turbulence"
-            />
-            <feComponentTransfer in="turbulence" result="mapped">
-              <feFuncR type="linear" slope={0} intercept={0.5} />
-              <feFuncG type="gamma" amplitude={2} exponent={1} offset={-0.5} />
-              <feFuncB type="linear" slope={0} intercept={0.5} />
-            </feComponentTransfer>
-            <feGaussianBlur in="mapped" stdDeviation={3} result="softMap" />
-            <feDisplacementMap
-              in="SourceGraphic"
-              in2="softMap"
-              scale={60}
-              xChannelSelector="R"
-              yChannelSelector="G"
-            />
-          </filter>
-        </svg>
 
         {/* Glass Content */}
         <div className={`klcqGG_glassContent ${styles.glassContent}`}>
@@ -631,11 +615,10 @@ export default function Navbar() {
                   aria-expanded={isFilterOpen}
                   aria-controls="header-discover-filters"
                   onClick={() => {
-                    setIsFilterOpen((prev) => {
-                      const next = !prev;
-                      if (next) setIsSearchOpen(false);
-                      return next;
-                    });
+                    const next = !isFilterOpen;
+                    if (next) setIsSearchOpen(false);
+                    setIsFilterOpen(next);
+                    syncDiscoverFilterBody(next, true);
                   }}
                 >
                   <SlidersHorizontal className="h-3.5 w-3.5 shrink-0" />
@@ -657,14 +640,15 @@ export default function Navbar() {
                   aria-expanded={isSearchOpen}
                   aria-controls="header-search-panel"
                   onClick={() => {
-                    setIsSearchOpen((prev) => {
-                      const next = !prev;
-                      if (next) {
+                    const next = !isSearchOpen;
+                    setIsSearchOpen(next);
+                    if (next) {
+                      if (isFilterOpen) {
                         setIsFilterOpen(false);
-                        setTimeout(() => searchInputRef.current?.focus(), 80);
+                        syncDiscoverFilterBody(false, true);
                       }
-                      return next;
-                    });
+                      setTimeout(() => searchInputRef.current?.focus(), 80);
+                    }
                   }}
                 >
                   {isSearchOpen ? <X className="h-4 w-4" /> : <Search className="h-4 w-4" />}

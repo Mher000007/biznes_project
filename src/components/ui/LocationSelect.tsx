@@ -4,6 +4,7 @@ import { ARMENIA_LOCATIONS } from '@/data/locations';
 import { ChevronDown, ChevronRight, ChevronLeft, Search, Check } from 'lucide-react';
 import { useI18n } from '@/i18n';
 import { transliterateArmenian } from '@/lib/transliterate';
+import { resolveCanonicalLocation, matchesLocationSearch } from '@/lib/locationMatcher';
 
 export interface LocationSelectProps extends Omit<React.ButtonHTMLAttributes<HTMLButtonElement>, 'onChange' | 'value'> {
   value: string;
@@ -89,6 +90,8 @@ export function LocationSelect({
     };
   }, [isOpen]);
 
+  const canonicalValue = useMemo(() => resolveCanonicalLocation(value), [value]);
+
   // Translate locations deeply using useMemo
   const localizedLocations = useMemo(() => {
     return ARMENIA_LOCATIONS.map(region => ({
@@ -103,20 +106,20 @@ export function LocationSelect({
     }));
   }, [locale]);
 
-  // Filter locations based on search
+  // Filter locations based on multilingual search (hy / en / ru)
   const filteredLocations = useMemo(() => {
-    if (!search.trim()) return localizedLocations;
-    
-    const query = search.toLowerCase();
+    const trimmedSearch = search.trim();
+    if (!trimmedSearch) return localizedLocations;
+
     return localizedLocations.map(region => {
-      if (region.localizedName.toLowerCase().includes(query)) return region;
-      
+      if (matchesLocationSearch(region.name, region.localizedName, trimmedSearch)) return region;
+
       const filteredComms = region.communitiesLocalized.map(comm => {
-        if (comm.localizedName.toLowerCase().includes(query)) return comm;
-        
-        const dists = comm.districtsLocalized?.filter(d => d.loc.toLowerCase().includes(query));
-        const vils = comm.villagesLocalized?.filter(v => v.loc.toLowerCase().includes(query));
-        
+        if (matchesLocationSearch(comm.name, comm.localizedName, trimmedSearch)) return comm;
+
+        const dists = comm.districtsLocalized?.filter(d => matchesLocationSearch(d.raw, d.loc, trimmedSearch));
+        const vils = comm.villagesLocalized?.filter(v => matchesLocationSearch(v.raw, v.loc, trimmedSearch));
+
         if ((dists && dists.length > 0) || (vils && vils.length > 0)) {
           return { ...comm, districtsLocalized: dists || [], villagesLocalized: vils || [] };
         }
@@ -126,7 +129,7 @@ export function LocationSelect({
       if (filteredComms.length > 0) {
         return { ...region, communitiesLocalized: filteredComms };
       }
-      
+
       return null;
     }).filter(Boolean) as typeof localizedLocations;
   }, [search, localizedLocations]);
@@ -134,22 +137,26 @@ export function LocationSelect({
   // Set initial hovered region when opening
   useEffect(() => {
     if (isOpen && filteredLocations.length > 0) {
-      if (value) {
+      if (search.trim() && filteredLocations.length === 1) {
+        setHoveredRegion(filteredLocations[0].name);
+        return;
+      }
+      if (canonicalValue) {
         const found = filteredLocations.find(r => 
-          r.name === value || 
+          r.name === canonicalValue || 
           r.communitiesLocalized.some(c => 
-            c.name === value || 
-            c.districtsLocalized?.some(d => `${d.raw} (${r.name})` === value) ||
-            c.villagesLocalized?.some(v => v.raw === value)
+            c.name === canonicalValue || 
+            c.districtsLocalized?.some(d => `${d.raw} (${r.name})` === canonicalValue) ||
+            c.villagesLocalized?.some(v => v.raw === canonicalValue)
           )
         );
-        // On mobile, if we have a value, we open the drill-down. Otherwise we stay on list.
+        // On mobile, if we have a value, open its drill-down. Otherwise stay on region list.
         setHoveredRegion(found ? found.name : (isMobile ? null : filteredLocations[0].name));
       } else {
         setHoveredRegion(isMobile ? null : filteredLocations[0].name);
       }
     }
-  }, [isOpen, filteredLocations, value, isMobile]);
+  }, [isOpen, filteredLocations, canonicalValue, isMobile, search]);
 
   // Reset hovered community when region changes
   useEffect(() => {
@@ -176,22 +183,22 @@ export function LocationSelect({
 
   // Helper to show localized currently selected value
   const displayValue = useMemo(() => {
-    if (!value) return '';
+    if (!canonicalValue) return '';
     for (const reg of localizedLocations) {
-      if (reg.name === value) return reg.localizedName;
+      if (reg.name === canonicalValue) return reg.localizedName;
       for (const comm of reg.communitiesLocalized) {
-        if (comm.name === value) return comm.localizedName;
-        if (comm.districtsLocalized?.find(d => `${d.raw} (${reg.name})` === value)) {
-           const d = comm.districtsLocalized.find(d => `${d.raw} (${reg.name})` === value);
+        if (comm.name === canonicalValue) return comm.localizedName;
+        if (comm.districtsLocalized?.find(d => `${d.raw} (${reg.name})` === canonicalValue)) {
+           const d = comm.districtsLocalized.find(d => `${d.raw} (${reg.name})` === canonicalValue);
            return `${d?.loc} (${reg.localizedName})`;
         }
-        if (comm.villagesLocalized?.find(v => v.raw === value)) {
-           return comm.villagesLocalized.find(v => v.raw === value)?.loc;
+        if (comm.villagesLocalized?.find(v => v.raw === canonicalValue)) {
+           return comm.villagesLocalized.find(v => v.raw === canonicalValue)?.loc;
         }
       }
     }
-    return value;
-  }, [value, localizedLocations]);
+    return transliterateArmenian(canonicalValue, locale) || value;
+  }, [canonicalValue, localizedLocations, locale, value]);
 
   const activeRegionData = hoveredRegion ? filteredLocations.find(r => r.name === hoveredRegion) : null;
 
@@ -250,7 +257,7 @@ export function LocationSelect({
             />
           </div>
 
-          <div className={`flex ${isMobile ? 'flex-col' : 'flex-row'} overflow-hidden bg-[hsl(var(--card))] relative`} style={{ height: isMobile ? '100%' : '450px' }}>
+          <div className={`flex ${isMobile ? 'flex-col flex-1 min-h-0' : 'flex-row'} overflow-hidden bg-[hsl(var(--card))] relative`} style={isMobile ? undefined : { height: '450px' }}>
             
             {/* Left Panel: Regions (Names) */}
             <div className={`
@@ -259,17 +266,17 @@ export function LocationSelect({
             `}>
               {!disablePlaceholder && !search && (
                 <div 
-                  className={`px-3 py-3 md:py-2 mb-1 text-base md:text-sm rounded-md cursor-pointer flex items-center justify-between transition-colors ${!value ? 'bg-[hsl(var(--primary))/10] text-[hsl(var(--primary))] font-medium' : 'hover:bg-[hsl(var(--primary))/10] hover:text-[hsl(var(--primary))]'}`}
+                  className={`px-3 py-3 md:py-2 mb-1 text-base md:text-sm rounded-md cursor-pointer flex items-center justify-between transition-colors ${!canonicalValue ? 'bg-[hsl(var(--primary))/10] text-[hsl(var(--primary))] font-medium' : 'hover:bg-[hsl(var(--primary))/10] hover:text-[hsl(var(--primary))]'}`}
                   onClick={() => handleSelect('')}
                 >
                   <span>{placeholder}</span>
-                  {!value && <Check className="w-5 h-5 md:w-4 md:h-4" />}
+                  {!canonicalValue && <Check className="w-5 h-5 md:w-4 md:h-4" />}
                 </div>
               )}
 
               {filteredLocations.length === 0 ? (
                  <div className="p-6 md:p-4 text-center text-sm text-[hsl(var(--muted-foreground))]">
-                   {locale === 'hy' ? "Չի գտնվել" : "Not found"}
+                   {locale === 'hy' ? "Չի գտնվել" : locale === 'ru' ? "Не найдено" : "Not found"}
                  </div>
               ) : (
                 filteredLocations.map((region) => {
@@ -287,12 +294,12 @@ export function LocationSelect({
                           ? 'bg-[hsl(var(--primary))] text-white font-semibold shadow-sm' 
                           : 'text-[hsl(var(--foreground))] hover:bg-[hsl(var(--primary))/10] hover:text-[hsl(var(--primary))]'
                         }
-                        ${value === region.name && (!isActive || isMobile) ? 'ring-1 ring-[hsl(var(--primary))/50] bg-[hsl(var(--primary))/5] font-semibold text-[hsl(var(--primary))]' : ''}
+                        ${canonicalValue === region.name && (!isActive || isMobile) ? 'ring-1 ring-[hsl(var(--primary))/50] bg-[hsl(var(--primary))/5] font-semibold text-[hsl(var(--primary))]' : ''}
                       `}
                     >
                       <span className="truncate pr-2">{region.localizedName}</span>
                       <div className="flex items-center gap-2 md:gap-1.5 flex-shrink-0">
-                        {value === region.name && <Check className={`w-4 h-4 md:w-3.5 md:h-3.5 ${!isMobile && isActive ? 'text-white' : 'text-[hsl(var(--primary))]'}`} />}
+                        {canonicalValue === region.name && <Check className={`w-4 h-4 md:w-3.5 md:h-3.5 ${!isMobile && isActive ? 'text-white' : 'text-[hsl(var(--primary))]'}`} />}
                         <ChevronRight className={`w-4 h-4 md:w-3.5 md:h-3.5 transition-transform duration-200 ${!isMobile && isActive ? 'text-white translate-x-0.5' : 'text-[hsl(var(--muted-foreground))] opacity-50'}`} />
                       </div>
                     </div>
@@ -329,7 +336,7 @@ export function LocationSelect({
                      <button
                         onClick={() => handleSelect(activeRegionData.name)}
                         className={`text-xs md:text-sm px-3 py-1.5 rounded-full font-bold transition-colors ${
-                          value === activeRegionData.name 
+                          canonicalValue === activeRegionData.name 
                             ? 'bg-[hsl(var(--primary))] text-white shadow-sm' 
                             : 'bg-[hsl(var(--primary))/10] text-[hsl(var(--primary))] hover:bg-[hsl(var(--primary))/20]'
                         }`}
@@ -359,7 +366,7 @@ export function LocationSelect({
                              <div 
                                onClick={(e) => { e.stopPropagation(); handleSelect(comm.name); }}
                                className={`px-4 py-3 md:py-2.5 rounded-lg font-bold uppercase tracking-wide text-base md:text-sm transition-colors duration-300 border cursor-pointer flex items-center justify-between ${
-                                 value === comm.name
+                                 canonicalValue === comm.name
                                    ? 'bg-[hsl(var(--primary))] text-white border-[hsl(var(--primary))] shadow-sm'
                                    : isExpanded && !isMobile
                                      ? 'bg-[hsl(var(--primary))/10] text-[hsl(var(--primary))] border-[hsl(var(--primary))/20]' 
@@ -367,7 +374,7 @@ export function LocationSelect({
                                }`}
                              >
                                <span className="truncate">{comm.localizedName}</span>
-                               {value === comm.name && <Check className="w-5 h-5 md:w-4 md:h-4 text-white flex-shrink-0 ml-2" />}
+                               {canonicalValue === comm.name && <Check className="w-5 h-5 md:w-4 md:h-4 text-white flex-shrink-0 ml-2" />}
                              </div>
                            )}
 
@@ -391,13 +398,13 @@ export function LocationSelect({
                                          key={rawVal}
                                          onClick={(e) => { e.stopPropagation(); handleSelect(rawVal); }}
                                          className={`px-3 py-2.5 md:py-1.5 text-base md:text-sm rounded-md cursor-pointer flex items-center justify-between transition-colors ${
-                                           value === rawVal 
+                                           canonicalValue === rawVal 
                                              ? 'bg-[hsl(var(--primary))] text-white font-medium shadow-sm' 
                                              : 'text-[hsl(var(--muted-foreground))] hover:bg-[hsl(var(--primary))/10] hover:text-[hsl(var(--foreground))] bg-[hsl(var(--muted))/20] md:bg-transparent border border-transparent hover:border-[hsl(var(--primary))/20]'
                                          }`}
                                        >
                                          <span className="truncate" title={d.loc}>{d.loc}</span>
-                                         {value === rawVal && <Check className="w-4 h-4 md:w-3.5 md:h-3.5 flex-shrink-0 ml-2" />}
+                                         {canonicalValue === rawVal && <Check className="w-4 h-4 md:w-3.5 md:h-3.5 flex-shrink-0 ml-2" />}
                                        </div>
                                      );
                                    })}
@@ -408,13 +415,13 @@ export function LocationSelect({
                                        key={v.raw}
                                        onClick={(e) => { e.stopPropagation(); handleSelect(v.raw); }}
                                        className={`px-3 py-2.5 md:py-1.5 text-base md:text-sm rounded-md cursor-pointer flex items-center justify-between transition-colors ${
-                                         value === v.raw 
+                                         canonicalValue === v.raw 
                                            ? 'bg-[hsl(var(--primary))] text-white font-medium shadow-sm' 
                                            : 'text-[hsl(var(--muted-foreground))] hover:bg-[hsl(var(--primary))/10] hover:text-[hsl(var(--foreground))] bg-[hsl(var(--muted))/20] md:bg-transparent border border-transparent hover:border-[hsl(var(--primary))/20]'
                                        }`}
                                      >
                                        <span className="truncate" title={v.loc}>{v.loc}</span>
-                                       {value === v.raw && <Check className="w-4 h-4 md:w-3.5 md:h-3.5 flex-shrink-0 ml-2" />}
+                                       {canonicalValue === v.raw && <Check className="w-4 h-4 md:w-3.5 md:h-3.5 flex-shrink-0 ml-2" />}
                                      </div>
                                    ))}
                                    

@@ -75,14 +75,32 @@ function isExternalMarker(m?: Partial<LeafletMarkerItem>): boolean {
   return Boolean(m.isExternal || String(m.id ?? "").startsWith("horeca-"));
 }
 
+const REGISTERED_ICON_CACHE: Record<"open" | "closed", L.DivIcon | null> = {
+  open: null,
+  closed: null,
+};
+const EXTERNAL_ICON_CACHE: Record<"open" | "closed", L.DivIcon | null> = {
+  open: null,
+  closed: null,
+};
+const PROMOTED_ICON_CACHE: Record<"open" | "closed", L.DivIcon | null> = {
+  open: null,
+  closed: null,
+};
+let HOVERED_ICON_CACHE: L.DivIcon | null = null;
+const CLUSTER_ICON_CACHE = new Map<string, L.DivIcon>();
+
 function buildRegisteredIcon(isOpen: boolean = true): L.DivIcon {
+  const key = isOpen ? "open" : "closed";
+  if (REGISTERED_ICON_CACHE[key]) return REGISTERED_ICON_CACHE[key]!;
   const fillColor = "#10b981";
   const badgeColor = "#047857";
 
-  return L.divIcon({
+  const icon = L.divIcon({
     html: `
       <svg width="34" height="42" viewBox="0 0 34 42" fill="none" xmlns="http://www.w3.org/2000/svg"
-           style="filter:drop-shadow(0 4px 8px rgba(0,0,0,0.32));display:block;">
+           style="display:block;">
+        <ellipse cx="16" cy="40.4" rx="5.5" ry="1.6" fill="rgba(15,23,42,0.22)"/>
         <g transform="translate(2, 5)">
           <path d="M14 0C6.268 0 0 6.268 0 14c0 9.5 14 22 14 22S28 23.5 28 14C28 6.268 21.732 0 14 0z"
                 fill="${fillColor}" stroke="#ffffff" stroke-width="1.8"/>
@@ -102,15 +120,20 @@ function buildRegisteredIcon(isOpen: boolean = true): L.DivIcon {
     popupAnchor: [0, -40],
     tooltipAnchor: [16, -20],
   });
+  REGISTERED_ICON_CACHE[key] = icon;
+  return icon;
 }
 
 function buildExternalHorecaIcon(isOpen: boolean = true): L.DivIcon {
+  const key = isOpen ? "open" : "closed";
+  if (EXTERNAL_ICON_CACHE[key]) return EXTERNAL_ICON_CACHE[key]!;
   const fillColor = isOpen ? "#64748b" : "#94a3b8";
 
-  return L.divIcon({
+  const icon = L.divIcon({
     html: `
       <svg width="24" height="32" viewBox="0 0 24 32" fill="none" xmlns="http://www.w3.org/2000/svg"
-           style="filter:drop-shadow(0 2px 4px rgba(0,0,0,0.22));display:block;">
+           style="display:block;">
+        <ellipse cx="12" cy="30.5" rx="4.2" ry="1.3" fill="rgba(15,23,42,0.18)"/>
         <path d="M12 1C5.925 1 1 5.925 1 12c0 8.1 11 18.5 11 18.5S23 20.1 23 12C23 5.925 18.075 1 12 1z"
               fill="${fillColor}" stroke="#ffffff" stroke-width="1.2"/>
         <circle cx="12" cy="11.5" r="4.8" fill="#ffffff" fill-opacity="0.92"/>
@@ -123,15 +146,20 @@ function buildExternalHorecaIcon(isOpen: boolean = true): L.DivIcon {
     popupAnchor: [0, -30],
     tooltipAnchor: [13, -15],
   });
+  EXTERNAL_ICON_CACHE[key] = icon;
+  return icon;
 }
 
 function buildPromotedIcon(isOpen: boolean = true): L.DivIcon {
-  return L.divIcon({
+  const key = isOpen ? "open" : "closed";
+  if (PROMOTED_ICON_CACHE[key]) return PROMOTED_ICON_CACHE[key]!;
+
+  const icon = L.divIcon({
     html: `
       <div style="position:relative;width:36px;height:46px;opacity:1;">
-        <span style="position:absolute;left:50%;bottom:2px;transform:translateX(-50%);width:18px;height:18px;border-radius:9999px;background:rgba(245,158,11,0.35);box-shadow:0 0 12px rgba(245,158,11,0.75);"></span>
+        <span style="position:absolute;left:50%;bottom:0;transform:translateX(-50%);width:22px;height:10px;border-radius:9999px;background:radial-gradient(circle,rgba(245,158,11,0.42) 0%,rgba(245,158,11,0) 72%);"></span>
         <svg width="36" height="44" viewBox="0 0 36 44" fill="none" xmlns="http://www.w3.org/2000/svg"
-             style="position:relative;filter:drop-shadow(0 5px 10px rgba(234,88,12,0.45));display:block;">
+             style="position:relative;display:block;">
           <defs>
             <linearGradient id="treeoPromoGrad" x1="0" y1="0" x2="36" y2="44" gradientUnits="userSpaceOnUse">
               <stop offset="0%" stop-color="#fbbf24"/>
@@ -153,10 +181,13 @@ function buildPromotedIcon(isOpen: boolean = true): L.DivIcon {
     popupAnchor: [0, -42],
     tooltipAnchor: [18, -22],
   });
+  PROMOTED_ICON_CACHE[key] = icon;
+  return icon;
 }
 
 function buildHoveredIcon(): L.DivIcon {
-  return L.divIcon({
+  if (HOVERED_ICON_CACHE) return HOVERED_ICON_CACHE;
+  HOVERED_ICON_CACHE = L.divIcon({
     html: `
       <div class="pulsing-marker-wrapper">
         <div class="pulsing-marker-dot"></div>
@@ -168,6 +199,7 @@ function buildHoveredIcon(): L.DivIcon {
     iconAnchor: [12, 12],
     tooltipAnchor: [14, 0],
   });
+  return HOVERED_ICON_CACHE;
 }
 
 function getMarkerIcon(m?: Partial<LeafletMarkerItem>): L.DivIcon {
@@ -182,12 +214,17 @@ function getMarkerIcon(m?: Partial<LeafletMarkerItem>): L.DivIcon {
 }
 
 function buildClusterIcon(count: number): L.DivIcon {
-  return L.divIcon({
-    html: `<div style="display:flex;align-items:center;justify-content:center;width:36px;height:36px;border-radius:9999px;background:rgba(71,85,105,0.92);color:#ffffff;border:2.5px solid #ffffff;box-shadow:0 4px 12px rgba(15,23,42,0.28);font-weight:700;font-size:12px;">${count > 99 ? '99+' : count}</div>`,
+  const label = count > 99 ? "99+" : String(count);
+  const cached = CLUSTER_ICON_CACHE.get(label);
+  if (cached) return cached;
+  const icon = L.divIcon({
+    html: `<div style="display:flex;align-items:center;justify-content:center;width:36px;height:36px;border-radius:9999px;background:rgba(71,85,105,0.92);color:#ffffff;border:2.5px solid #ffffff;box-shadow:0 3px 8px rgba(15,23,42,0.22);font-weight:700;font-size:12px;">${label}</div>`,
     className: "leaflet-cluster-marker-container",
     iconSize: [36, 36],
     iconAnchor: [18, 18],
   });
+  CLUSTER_ICON_CACHE.set(label, icon);
+  return icon;
 }
 
 function getMarkerZIndexOffset(m?: Partial<LeafletMarkerItem>): number {
@@ -421,14 +458,17 @@ export default function LeafletMap({
   const [horecaMarkers, setHorecaMarkers] = useState<LeafletMarkerItem[]>([]);
   const [selectedExternalPlace, setSelectedExternalPlace] = useState<ExternalPlaceDetails | null>(null);
   const [currentZoom, setCurrentZoom] = useState<number>(zoom);
-  const clusterZoomBucket = currentZoom <= 11 ? currentZoom : 12;
+  const roundedZoom = Math.round(currentZoom);
+  const clusterZoomBucket = roundedZoom <= 11 ? roundedZoom : 12;
   const lastHorecaFetchRef = useRef<[number, number] | null>(null);
   const lastHorecaViewportKeyRef = useRef<string>("");
+  const horecaAbortRef = useRef<AbortController | null>(null);
   const isMountedRef = useRef(true);
   useEffect(() => {
     isMountedRef.current = true;
     return () => {
       isMountedRef.current = false;
+      horecaAbortRef.current?.abort();
     };
   }, []);
 
@@ -441,17 +481,21 @@ export default function LeafletMap({
       zoomLevel = 13
     ) => {
       if (!shouldLoadHoreca) return;
+      horecaAbortRef.current?.abort();
+      const controller = new AbortController();
+      horecaAbortRef.current = controller;
       try {
         const clampedRadius = Math.min(25000, Math.max(500, Math.round(radius)));
         const query = bounds
           ? `minLat=${bounds.minLat}&maxLat=${bounds.maxLat}&minLng=${bounds.minLng}&maxLng=${bounds.maxLng}&zoom=${Math.round(zoomLevel)}`
           : `lat=${cLat}&lng=${cLng}&radius=${clampedRadius}&zoom=${Math.round(zoomLevel)}`;
         const res = await fetch(`/api/places/horeca?${query}`, {
-          headers: { 'Accept-Language': locale || 'hy' }
+          headers: { 'Accept-Language': locale || 'hy' },
+          signal: controller.signal,
         });
         if (!res.ok) return;
         const data = await res.json();
-        if (!Array.isArray(data.places) || !isMountedRef.current) return;
+        if (controller.signal.aborted || !Array.isArray(data.places) || !isMountedRef.current) return;
 
         const mapped: LeafletMarkerItem[] = data.places
           .filter((p: any) => {
@@ -501,8 +545,8 @@ export default function LeafletMap({
         }));
 
         if (bounds) {
-          // Replace active viewport external places cleanly so zooming/panning across Armenia shows accurate local density
-          setHorecaMarkers(mapped.slice(0, 450));
+          // Replace active viewport external places cleanly while bounding DOM marker count
+          setHorecaMarkers(mapped.slice(0, 260));
         } else {
           setHorecaMarkers((prev) => {
             const existingIds = new Set(prev.map(item => item.id));
@@ -513,11 +557,12 @@ export default function LeafletMap({
                 combined.push(m);
               }
             });
-            return combined.length > 800 ? combined.slice(combined.length - 800) : combined;
+            return combined.length > 500 ? combined.slice(combined.length - 500) : combined;
           });
         }
         lastHorecaFetchRef.current = [cLat, cLng];
-      } catch (err) {
+      } catch (err: any) {
+        if (err?.name === 'AbortError') return;
         console.warn('Failed to load HoReCa places:', err);
       }
     },
@@ -601,6 +646,12 @@ export default function LeafletMap({
   // Registry: id → Leaflet marker instance (to swap icons without rebuilding)
   const markerRegistryRef = useRef<Map<string | number, L.Marker>>(new Map());
   const markerCompanyRegistryRef = useRef<Map<string | number, string | number>>(new Map());
+  const markerDataMapRef = useRef<Map<string | number, LeafletMarkerItem>>(new Map());
+  const companyToMarkerIdsRef = useRef<Map<string | number, Set<string | number>>>(new Map());
+  const renderedRecordsRef = useRef<
+    Map<string, { marker: L.Marker; sig: string; markerId?: string | number }>
+  >(new Map());
+  const activeHoverMarkerIdsRef = useRef<Set<string | number>>(new Set());
 
   // Tracks the currently highlighted id so we can restore it on the next hover
   const prevHoveredIdRef = useRef<string | number | null>(null);
@@ -628,6 +679,10 @@ export default function LeafletMap({
     let moveTimeout: ReturnType<typeof setTimeout> | null = null;
     const markerRegistry = markerRegistryRef.current;
     const markerCompanyRegistry = markerCompanyRegistryRef.current;
+    const markerDataMap = markerDataMapRef.current;
+    const companyToMarkerIds = companyToMarkerIdsRef.current;
+    const renderedRecords = renderedRecordsRef.current;
+    const activeHoverMarkerIds = activeHoverMarkerIdsRef.current;
 
     // Clear any existing leaflet container property to prevent re-initialization error
     const container = containerRef.current as any;
@@ -645,30 +700,43 @@ export default function LeafletMap({
       scrollWheelZoom,
       dragging: !readonly,
       attributionControl: false,
-      // smoother panning
+      zoomAnimation: true,
+      zoomAnimationThreshold: 8,
+      fadeAnimation: true,
+      markerZoomAnimation: true,
+      zoomSnap: 0.5,
+      zoomDelta: 1,
+      wheelDebounceTime: 35,
+      wheelPxPerZoomLevel: 100,
       inertia: true,
-      inertiaDeceleration: 2000,
-      inertiaMaxSpeed: 1200,
+      inertiaDeceleration: 2400,
+      inertiaMaxSpeed: 1500,
+      easeLinearity: 0.25,
     }).setView(safeCenter, zoom);
 
     const tileLayer = L.tileLayer(tileLayerUrl, {
       attribution: tileLayerAttribution,
       maxZoom: 19,
-      // preload adjacent tiles for smoother scroll
       keepBuffer: 4,
+      updateWhenIdle: false,
+      updateWhenZooming: false,
+      updateInterval: 150,
     }).addTo(map);
     tileLayerRef.current = tileLayer;
 
-
     if (!readonly) {
-      map.on("focus", () => map.scrollWheelZoom.enable());
+      if (!scrollWheelZoom) {
+        map.on("focus", () => map.scrollWheelZoom.enable());
+        map.on("blur", () => map.scrollWheelZoom.disable());
+      }
       map.on("click", () => {
-        map.scrollWheelZoom.enable();
+        if (!scrollWheelZoom) {
+          map.scrollWheelZoom.enable();
+        }
         pinnedCompanyCardRef.current = false;
         setIsPinnedCard(false);
         setInternalHoveredCompanyId(null);
       });
-      map.on("blur", () => map.scrollWheelZoom.disable());
     }
 
     if (onMapClick && !readonly) {
@@ -693,11 +761,15 @@ export default function LeafletMap({
         moveTimeout = setTimeout(() => {
           if (isUnmounted || !isMapAlive(map) || mapRef.current !== map) return;
           const z = map.getZoom();
-          setCurrentZoom(z);
+          const nextBucket = Math.round(z) <= 11 ? Math.round(z) : 12;
+          setCurrentZoom((prev) => {
+            const prevBucket = Math.round(prev) <= 11 ? Math.round(prev) : 12;
+            return prevBucket === nextBucket ? prev : z;
+          });
           if (!shouldLoadHorecaRef.current || didFlyToHoverRef.current) return;
           const newCenter = map.getCenter();
           const mapBounds = map.getBounds();
-          const viewportKey = `${z}:${mapBounds.getSouth().toFixed(3)}:${mapBounds.getWest().toFixed(3)}:${mapBounds.getNorth().toFixed(3)}:${mapBounds.getEast().toFixed(3)}`;
+          const viewportKey = `${Math.round(z)}:${mapBounds.getSouth().toFixed(3)}:${mapBounds.getWest().toFixed(3)}:${mapBounds.getNorth().toFixed(3)}:${mapBounds.getEast().toFixed(3)}`;
           if (lastHorecaViewportKeyRef.current !== viewportKey) {
             lastHorecaViewportKeyRef.current = viewportKey;
             const ne = mapBounds.getNorthEast();
@@ -759,6 +831,10 @@ export default function LeafletMap({
       lastViewportKeyRef.current = "";
       markerRegistry.clear();
       markerCompanyRegistry.clear();
+      markerDataMap.clear();
+      companyToMarkerIds.clear();
+      renderedRecords.clear();
+      activeHoverMarkerIds.clear();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -772,6 +848,9 @@ export default function LeafletMap({
       attribution: tileLayerAttribution,
       maxZoom: 19,
       keepBuffer: 4,
+      updateWhenIdle: false,
+      updateWhenZooming: false,
+      updateInterval: 150,
     }).addTo(map);
   }, [tileLayerUrl, tileLayerAttribution]);
 
@@ -952,16 +1031,18 @@ export default function LeafletMap({
   }, [allMarkers, userLocation, searchRadius]);
 
   // ── 2. Rebuild markers ONLY when marker data changes (NOT on hover) ───────
+  // ── 2. Reconcile markers incrementally (no full clear or flash on pan) ────
   useEffect(() => {
     const map = mapRef.current;
     const markersGroup = markersGroupRef.current;
     if (!isMapAlive(map) || !markersGroup) return;
 
-    let isEffectActive = true;
-    map.stop(); // Stop any ongoing flyTo/zoom animations before clearing layers
-    markersGroup.clearLayers();
-    markerRegistryRef.current.clear();
-    markerCompanyRegistryRef.current.clear();
+    const markerRegistry = markerRegistryRef.current;
+    const markerCompanyRegistry = markerCompanyRegistryRef.current;
+    const markerDataMap = markerDataMapRef.current;
+    const companyToMarkerIds = companyToMarkerIdsRef.current;
+    const renderedRecords = renderedRecordsRef.current;
+    const activeHoverIds = activeHoverMarkerIdsRef.current;
 
     const bounds = L.latLngBounds([]);
     const validList: [number, number][] = [];
@@ -986,113 +1067,170 @@ export default function LeafletMap({
       }
     }
 
-    if (filteredMarkers && filteredMarkers.length > 0) {
-      const renderSingleMarker = (m: LeafletMarkerItem) => {
-        const lat = Number(m.lat);
-        const lng = Number(m.lng);
-        if (!isFinite(lat) || !isFinite(lng)) return;
+    const nextKeys = new Set<string>();
+    companyToMarkerIds.clear();
 
-        const markerIcon = getMarkerIcon(m);
-        const marker = L.marker([lat, lng], {
-          draggable: m.draggable && !readonly,
-          icon: markerIcon,
-          zIndexOffset: getMarkerZIndexOffset(m),
-        });
+    const bindMarkerInteractions = (marker: L.Marker, markerId: string | number) => {
+      marker.on("click", () => {
+        const item = markerDataMapRef.current.get(markerId);
+        if (!item) return;
 
-        if (m.popupContent) {
-          marker.bindPopup(m.popupContent, {
-            maxWidth: 280,
-            className: "custom-leaflet-popup",
-          });
+        const wasNearbyMode = showNearbyRestaurantsRef.current;
+        if (wasNearbyMode) {
+          setShowNearbyRestaurants(false);
+          setHasSearchedNearby(false);
+          setActiveNearbyId(null);
         }
 
-        // For external HoReCa markers (without DB business page slug), show clean name tooltip on hover
-        if (!m.slug && m.name && !readonly) {
-          marker.bindTooltip(
-            `<div style="font-weight:600;font-size:12px;">${escapeHtml(m.name)}</div>${m.category ? `<div style="font-size:10px;color:#64748b;">${escapeHtml(m.category)}</div>` : ''}`,
-            { direction: "top", offset: [0, -30], opacity: 0.96 }
+        if (item.externalPlace) {
+          pinnedCompanyCardRef.current = false;
+          setIsPinnedCard(false);
+          setInternalHoveredCompanyId(null);
+          setSelectedExternalPlace(item.externalPlace);
+          return;
+        }
+
+        setSelectedExternalPlace(null);
+        if (item.slug && !readonly) {
+          const isMobileOrTouch = typeof window !== "undefined" && (
+            window.innerWidth <= 768 ||
+            window.matchMedia("(hover: none)").matches ||
+            ('ontouchstart' in window) ||
+            navigator.maxTouchPoints > 0
           );
-        }
-
-        marker.on("click", () => {
-          const wasNearbyMode = showNearbyRestaurantsRef.current;
-          if (wasNearbyMode) {
-            setShowNearbyRestaurants(false);
-            setHasSearchedNearby(false);
-            setActiveNearbyId(null);
+          if ((isMobileOrTouch || wasNearbyMode) && (item.id || item.companyId)) {
+            if (hoverTimeoutRef.current) clearTimeout(hoverTimeoutRef.current);
+            pinnedCompanyCardRef.current = true;
+            setIsPinnedCard(true);
+            setInternalHoveredCompanyId(item.locationId ? item.id : (item.companyId || item.id));
+          } else {
+            const targetUrl = item.locationId
+              ? `/business/${item.slug}?branch=${encodeURIComponent(String(item.locationId))}`
+              : `/business/${item.slug}`;
+            router.push(targetUrl);
           }
+        } else if (item.popupContent) {
+          marker.openPopup();
+        }
+      });
 
-          if (m.externalPlace) {
-            pinnedCompanyCardRef.current = false;
-            setIsPinnedCard(false);
+      marker.on("dragend", () => {
+        const item = markerDataMapRef.current.get(markerId);
+        if (item?.draggable && !readonly && onMarkerDragEnd) {
+          const pos = marker.getLatLng();
+          onMarkerDragEnd(item.id, pos.lat, pos.lng);
+        }
+      });
+
+      marker.on("mouseover", () => {
+        const item = markerDataMapRef.current.get(markerId);
+        if (!readonly && item?.slug && item?.companyId) {
+          if (pinnedCompanyCardRef.current) return;
+          if (hoverTimeoutRef.current) clearTimeout(hoverTimeoutRef.current);
+          setInternalHoveredCompanyId(item.companyId);
+        }
+      });
+
+      marker.on("mouseout", () => {
+        const item = markerDataMapRef.current.get(markerId);
+        if (!readonly && item?.slug && item?.companyId) {
+          if (pinnedCompanyCardRef.current) return;
+          if (hoverTimeoutRef.current) clearTimeout(hoverTimeoutRef.current);
+          hoverTimeoutRef.current = setTimeout(() => {
             setInternalHoveredCompanyId(null);
-            setSelectedExternalPlace(m.externalPlace);
-            return;
-          }
+          }, 260);
+        }
+      });
+    };
 
-          setSelectedExternalPlace(null);
-          if (m.slug && !readonly) {
-            const isMobileOrTouch = typeof window !== "undefined" && (
-              window.innerWidth <= 768 ||
-              window.matchMedia("(hover: none)").matches ||
-              ('ontouchstart' in window) ||
-              navigator.maxTouchPoints > 0
-            );
-            if ((isMobileOrTouch || wasNearbyMode) && (m.id || m.companyId)) {
-              if (hoverTimeoutRef.current) clearTimeout(hoverTimeoutRef.current);
-              pinnedCompanyCardRef.current = true;
-              setIsPinnedCard(true);
-              setInternalHoveredCompanyId(m.locationId ? m.id : (m.companyId || m.id));
+    const reconcileSingleMarker = (m: LeafletMarkerItem) => {
+      const lat = Number(m.lat);
+      const lng = Number(m.lng);
+      if (!isFinite(lat) || !isFinite(lng)) return;
+
+      const compId = m.companyId || m.id;
+      markerDataMap.set(m.id, m);
+      markerCompanyRegistry.set(m.id, compId);
+      let compSet = companyToMarkerIds.get(compId);
+      if (!compSet) {
+        compSet = new Set();
+        companyToMarkerIds.set(compId, compSet);
+      }
+      compSet.add(m.id);
+
+      const recordKey = `pin:${String(m.id)}`;
+      nextKeys.add(recordKey);
+      bounds.extend([lat, lng]);
+      validList.push([lat, lng]);
+
+      const sig = `${lat.toFixed(6)},${lng.toFixed(6)}|${m.isOpen ?? true ? 1 : 0}|${m.isPromoted ? 1 : 0}|${isExternalMarker(m) ? 1 : 0}|${m.plan || ""}|${m.draggable ? 1 : 0}|${m.slug || ""}|${m.name || ""}|${m.popupContent ? m.popupContent.length : 0}`;
+      const existing = renderedRecords.get(recordKey);
+      const isCurrentlyHovered = activeHoverIds.has(m.id);
+
+      if (existing) {
+        markerRegistry.set(m.id, existing.marker);
+        if (existing.sig !== sig) {
+          existing.marker.setLatLng([lat, lng]);
+          if (!isCurrentlyHovered) {
+            existing.marker.setIcon(getMarkerIcon(m));
+            existing.marker.setZIndexOffset(getMarkerZIndexOffset(m));
+          }
+          if (m.popupContent) {
+            if (existing.marker.getPopup()) {
+              existing.marker.setPopupContent(m.popupContent);
             } else {
-              const targetUrl = m.locationId
-                ? `/business/${m.slug}?branch=${encodeURIComponent(String(m.locationId))}`
-                : `/business/${m.slug}`;
-              router.push(targetUrl);
+              existing.marker.bindPopup(m.popupContent, {
+                maxWidth: 280,
+                className: "custom-leaflet-popup",
+              });
             }
-          } else if (m.popupContent) {
-            marker.openPopup();
           }
+          existing.sig = sig;
+        }
+        return;
+      }
+
+      const marker = L.marker([lat, lng], {
+        draggable: m.draggable && !readonly,
+        icon: isCurrentlyHovered ? buildHoveredIcon() : getMarkerIcon(m),
+        zIndexOffset: isCurrentlyHovered ? 1000 : getMarkerZIndexOffset(m),
+      });
+
+      if (m.popupContent) {
+        marker.bindPopup(m.popupContent, {
+          maxWidth: 280,
+          className: "custom-leaflet-popup",
         });
+      }
 
-        if (m.draggable && !readonly && onMarkerDragEnd) {
-          marker.on("dragend", () => {
-            const pos = marker.getLatLng();
-            onMarkerDragEnd(m.id, pos.lat, pos.lng);
-          });
-        }
+      // For external HoReCa markers (without DB business page slug), show clean name tooltip on hover
+      if (!m.slug && m.name && !readonly) {
+        marker.bindTooltip(
+          `<div style="font-weight:600;font-size:12px;">${escapeHtml(m.name)}</div>${m.category ? `<div style="font-size:10px;color:#64748b;">${escapeHtml(m.category)}</div>` : ''}`,
+          { direction: "top", offset: [0, -30], opacity: 0.96 }
+        );
+      }
 
-        if (!readonly && m.slug && m.companyId) {
-          marker.on("mouseover", () => {
-            if (pinnedCompanyCardRef.current) return;
-            if (hoverTimeoutRef.current) clearTimeout(hoverTimeoutRef.current);
-            setInternalHoveredCompanyId(m.companyId!);
-          });
-          marker.on("mouseout", () => {
-            if (pinnedCompanyCardRef.current) return;
-            if (hoverTimeoutRef.current) clearTimeout(hoverTimeoutRef.current);
-            hoverTimeoutRef.current = setTimeout(() => {
-              setInternalHoveredCompanyId(null);
-            }, 300);
-          });
-        }
+      bindMarkerInteractions(marker, m.id);
+      marker.addTo(markersGroup);
+      if (isCurrentlyHovered) {
+        marker.getElement()?.classList.add("is-hovered-pin");
+      }
+      markerRegistry.set(m.id, marker);
+      renderedRecords.set(recordKey, { marker, sig, markerId: m.id });
+    };
 
-        marker.addTo(markersGroup);
-        markerRegistryRef.current.set(m.id, marker);
-        markerCompanyRegistryRef.current.set(m.id, m.companyId || m.id);
-        bounds.extend([lat, lng]);
-        validList.push([lat, lng]);
-      };
-
+    if (filteredMarkers && filteredMarkers.length > 0) {
       const registeredPins = filteredMarkers.filter((m) => !isExternalMarker(m));
       const externalPins = filteredMarkers.filter((m) => isExternalMarker(m));
 
       // Registered green Treeo partners are always rendered individually and prominently
-      registeredPins.forEach(renderSingleMarker);
+      registeredPins.forEach(reconcileSingleMarker);
 
       // Cluster unregistered slate pins when zoomed out (zoom <= 11) for nationwide clarity
-      if (externalPins.length > 0 && currentZoom <= 11 && !readonly) {
+      if (externalPins.length > 0 && clusterZoomBucket <= 11 && !readonly) {
         const gridDeg =
-          currentZoom <= 8 ? 0.25 : currentZoom <= 9 ? 0.14 : currentZoom <= 10 ? 0.07 : 0.035;
+          clusterZoomBucket <= 8 ? 0.25 : clusterZoomBucket <= 9 ? 0.14 : clusterZoomBucket <= 10 ? 0.07 : 0.035;
         const clusters = new Map<string, LeafletMarkerItem[]>();
 
         externalPins.forEach((m) => {
@@ -1105,29 +1243,47 @@ export default function LeafletMap({
           else clusters.set(cellKey, [m]);
         });
 
-        clusters.forEach((group) => {
+        clusters.forEach((group, cellKey) => {
           if (group.length === 1) {
-            renderSingleMarker(group[0]);
+            reconcileSingleMarker(group[0]);
             return;
           }
           const avgLat = group.reduce((s, item) => s + Number(item.lat), 0) / group.length;
           const avgLng = group.reduce((s, item) => s + Number(item.lng), 0) / group.length;
+          const recordKey = `cluster:${cellKey}:${group.length}:${avgLat.toFixed(3)},${avgLng.toFixed(3)}`;
+          nextKeys.add(recordKey);
+          if (renderedRecords.has(recordKey)) return;
+
           const clusterMarker = L.marker([avgLat, avgLng], {
             icon: buildClusterIcon(group.length),
             zIndexOffset: -50,
           });
           clusterMarker.on("click", () => {
             if (isMapAlive(map)) {
-              const targetZoom = Math.min(14, Math.max(12, currentZoom + 3));
+              const targetZoom = Math.min(14, Math.max(12, Math.round(map.getZoom()) + 3));
               map.setView([avgLat, avgLng], targetZoom, { animate: true });
             }
           });
           clusterMarker.addTo(markersGroup);
+          renderedRecords.set(recordKey, { marker: clusterMarker, sig: recordKey });
         });
       } else {
-        externalPins.forEach(renderSingleMarker);
+        externalPins.forEach(reconcileSingleMarker);
       }
     }
+
+    // Remove only stale markers/clusters that left the active set
+    renderedRecords.forEach((rec, key) => {
+      if (nextKeys.has(key)) return;
+      markersGroup.removeLayer(rec.marker);
+      renderedRecords.delete(key);
+      if (rec.markerId !== undefined) {
+        markerRegistry.delete(rec.markerId);
+        markerCompanyRegistry.delete(rec.markerId);
+        markerDataMap.delete(rec.markerId);
+        activeHoverIds.delete(rec.markerId);
+      }
+    });
 
     const safeCenter: [number, number] = [
       !isFinite(Number(center[0])) ? 40.1811 : Number(center[0]),
@@ -1135,19 +1291,18 @@ export default function LeafletMap({
     ];
 
     const doFitBounds = (animate: boolean) => {
-      if (!isEffectActive || blockFitBoundsRef.current) return;
+      if (blockFitBoundsRef.current) return;
       const m = mapRef.current;
       if (!isMapAlive(m)) return;
       const size = m.getSize();
       if (size.x === 0 || size.y === 0) return; // Prevent NaN errors if container is hidden
 
-      m.invalidateSize({ animate: false });
       if (fitAllBounds && propValidList.length > 1) {
-        m.fitBounds(propBounds, { padding: [40, 40], maxZoom: 14, animate, duration: animate ? 0.6 : undefined });
+        m.fitBounds(propBounds, { padding: [40, 40], maxZoom: 14, animate, duration: animate ? 0.5 : undefined });
       } else if (fitAllBounds && propValidList.length === 1) {
         m.setView(propValidList[0], 15, { animate });
       } else if (fitAllBounds && validList.length > 1 && (!markers || markers.length === 0)) {
-        m.fitBounds(bounds, { padding: [40, 40], maxZoom: 14, animate, duration: animate ? 0.6 : undefined });
+        m.fitBounds(bounds, { padding: [40, 40], maxZoom: 14, animate, duration: animate ? 0.5 : undefined });
       } else {
         m.setView(safeCenter, zoom, { animate });
       }
@@ -1163,41 +1318,19 @@ export default function LeafletMap({
       didFlyToHoverRef.current = false;
       doFitBounds(true);
     }
-
-    // Stabilisation passes (no animation after first)
-    const timers = [200, 600, 1200].map((delay) =>
-      setTimeout(() => {
-        if (!isEffectActive) return;
-        const m = mapRef.current;
-        if (!isMapAlive(m)) return;
-        const { x, y } = m.getSize();
-        if (x > 0 && y > 0 && !hoveredLocationId && !internalHoveredCompanyId) {
-          m.invalidateSize({ animate: false });
-        }
-      }, delay)
-    );
-
-    return () => {
-      isEffectActive = false;
-      timers.forEach(clearTimeout);
-    };
     // hoveredLocationId intentionally excluded — handle it in a separate effect
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [allMarkers, center, zoom, clusterZoomBucket, readonly, onMarkerDragEnd, fitAllBounds, router, showNearbyRestaurants, hasSearchedNearby, nearbyRestaurants]);
 
-  // ── 3. Handle hover: swap icons + flyTo (no marker rebuild) ──────────────
+  // ── 3. Handle hover: differential swap on active pins + CSS container dim ─
   useEffect(() => {
     const map = mapRef.current;
     if (!isMapAlive(map)) return;
     const registry = markerRegistryRef.current;
     const companyRegistry = markerCompanyRegistryRef.current;
-
-    // Reset all markers to default
-    registry.forEach((marker, id) => {
-      const m = allMarkersRef.current.find((item) => item.id === id);
-      marker.setIcon(getMarkerIcon(m));
-      marker.setZIndexOffset(getMarkerZIndexOffset(m));
-    });
+    const markerDataMap = markerDataMapRef.current;
+    const companyToMarkerIds = companyToMarkerIdsRef.current;
+    const prevHoverIds = activeHoverMarkerIdsRef.current;
 
     let activeCompanyId: string | number | null = null;
     let explicitLocationId: string | number | null = null;
@@ -1211,27 +1344,49 @@ export default function LeafletMap({
       explicitLocationId = hoveredLocationId;
       if (companyRegistry.has(hoveredLocationId)) {
         activeCompanyId = companyRegistry.get(hoveredLocationId) || null;
-      } else {
-        const values = Array.from(companyRegistry.values());
-        if (values.includes(hoveredLocationId)) {
-          activeCompanyId = hoveredLocationId;
-        }
+      } else if (companyToMarkerIds.has(hoveredLocationId)) {
+        activeCompanyId = hoveredLocationId;
       }
     }
 
-    if (activeCompanyId) {
-      registry.forEach((marker, id) => {
-        if (companyRegistry.get(id) === activeCompanyId) {
-          marker.setIcon(buildHoveredIcon());
-          marker.setOpacity(1); // Ensure it's visible
-          marker.setZIndexOffset(1000);
-        } else {
-          // Keep all other markers visible but slightly dimmed for focus
-          marker.setOpacity(0.6);
-        }
-      });
+    const nextHoverIds = new Set<string | number>();
+    if (activeCompanyId !== null) {
+      const mappedIds = companyToMarkerIds.get(activeCompanyId);
+      if (mappedIds) {
+        mappedIds.forEach((id) => nextHoverIds.add(id));
+      } else if (registry.has(activeCompanyId)) {
+        nextHoverIds.add(activeCompanyId);
+      }
+    }
 
-      // If triggered by external hover (list card or nearby slider), fly to the markers
+    // Restore only previously hovered pins that are no longer hovered
+    prevHoverIds.forEach((prevId) => {
+      if (nextHoverIds.has(prevId)) return;
+      const marker = registry.get(prevId);
+      if (marker) {
+        const m = markerDataMap.get(prevId);
+        marker.setIcon(getMarkerIcon(m));
+        marker.setZIndexOffset(getMarkerZIndexOffset(m));
+        marker.getElement()?.classList.remove("is-hovered-pin");
+      }
+    });
+
+    // Highlight only newly hovered pins
+    const hoveredIcon = buildHoveredIcon();
+    nextHoverIds.forEach((id) => {
+      const marker = registry.get(id);
+      if (marker && !prevHoverIds.has(id)) {
+        marker.setIcon(hoveredIcon);
+        marker.setZIndexOffset(1000);
+        marker.getElement()?.classList.add("is-hovered-pin");
+      }
+    });
+
+    activeHoverMarkerIdsRef.current = nextHoverIds;
+    map.getContainer().classList.toggle("leaflet-has-active-hover", nextHoverIds.size > 0);
+
+    if (activeCompanyId) {
+      // If triggered by external hover (list card or nearby slider), fly cleanly to the markers
       if (explicitLocationId && isMapAlive(map)) {
         if (!preHoverViewRef.current) {
           const curCenter = map.getCenter();
@@ -1241,17 +1396,15 @@ export default function LeafletMap({
           };
         }
         didFlyToHoverRef.current = true;
-        map.invalidateSize({ animate: false }); // Force size update immediately when hover activates
         const size = map.getSize();
         if (size.x > 0 && size.y > 0) {
-          // Collect all markers for the active company
           const companyMarkersLatLng: [number, number][] = [];
-          registry.forEach((marker, id) => {
-            if (companyRegistry.get(id) === activeCompanyId) {
-              const { lat, lng } = marker.getLatLng();
-              if (isFinite(lat) && isFinite(lng)) {
-                companyMarkersLatLng.push([lat, lng]);
-              }
+          nextHoverIds.forEach((id) => {
+            const marker = registry.get(id);
+            if (!marker) return;
+            const { lat, lng } = marker.getLatLng();
+            if (isFinite(lat) && isFinite(lng)) {
+              companyMarkersLatLng.push([lat, lng]);
             }
           });
 
@@ -1260,26 +1413,21 @@ export default function LeafletMap({
             if (companyMarkersLatLng.length === 1) {
               map.flyTo(companyMarkersLatLng[0], Math.max(map.getZoom(), 14), {
                 animate: true,
-                duration: 0.5,
+                duration: 0.42,
                 easeLinearity: 0.25,
               });
             } else {
-              const boundsObj = companyMarkersLatLng; // flyToBounds accepts LatLngBoundsExpression which is LatLngTuple[]
-              map.flyToBounds(boundsObj, {
+              map.flyToBounds(companyMarkersLatLng, {
                 animate: true,
-                duration: 0.5,
+                duration: 0.45,
                 padding: [50, 50],
-                maxZoom: 14
+                maxZoom: 14,
               });
             }
           }
         }
       }
     } else {
-      // If no active hover, ensure all markers are visible and restore pre-hover map view
-      registry.forEach((marker) => {
-        marker.setOpacity(1);
-      });
       if (didFlyToHoverRef.current && preHoverViewRef.current && isMapAlive(map)) {
         const restoreView = preHoverViewRef.current;
         preHoverViewRef.current = null;
@@ -1287,7 +1435,7 @@ export default function LeafletMap({
         map.stop();
         map.flyTo(restoreView.center, restoreView.zoom, {
           animate: true,
-          duration: 0.45,
+          duration: 0.4,
           easeLinearity: 0.25,
         });
       } else {
@@ -1295,7 +1443,6 @@ export default function LeafletMap({
         didFlyToHoverRef.current = false;
       }
     }
-    // Track prev ID so we can optimize next render if needed
     prevHoveredIdRef.current = hoveredLocationId ?? null;
   }, [hoveredLocationId, internalHoveredCompanyId, activeNearbyId]);
 
@@ -1342,16 +1489,31 @@ export default function LeafletMap({
     const container = containerRef.current;
     if (!container) return;
 
+    let rafId: number | null = null;
     const ro = new ResizeObserver((entries) => {
       const currentMap = mapRef.current;
       if (!isMapAlive(currentMap)) return;
+      let hasValidSize = false;
       for (const e of entries) {
-        const { width, height: h } = e.contentRect;
-        if (width > 0 && h > 0) currentMap.invalidateSize({ animate: false });
+        if (e.contentRect.width > 0 && e.contentRect.height > 0) {
+          hasValidSize = true;
+          break;
+        }
       }
+      if (!hasValidSize) return;
+      if (rafId !== null) cancelAnimationFrame(rafId);
+      rafId = requestAnimationFrame(() => {
+        rafId = null;
+        const m = mapRef.current;
+        if (!isMapAlive(m)) return;
+        m.invalidateSize({ animate: false, pan: false });
+      });
     });
     ro.observe(container);
-    return () => ro.disconnect();
+    return () => {
+      if (rafId !== null) cancelAnimationFrame(rafId);
+      ro.disconnect();
+    };
   }, []);
 
   // ─────────────────────────────────────────────────────────────────────────

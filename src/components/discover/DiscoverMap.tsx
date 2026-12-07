@@ -1,8 +1,10 @@
 "use client";
-import React, { useMemo } from "react";
+import React, { memo, useMemo } from "react";
 import MapWorkspace, { LocationItem } from "@/components/map/MapWorkspace";
 import { getOpenStatus } from "@/components/discover/BusinessCard";
 import { useI18n } from "@/i18n";
+import { doesLocationMatchFilter, resolveCanonicalLocation } from "@/lib/locationMatcher";
+import { transliterateArmenian } from "@/lib/transliterate";
 
 interface DiscoverMapProps {
   businesses: any[];
@@ -45,9 +47,41 @@ const CITY_COORDINATES: Record<string, [number, number]> = {
   "ալավերդի": [41.0950, 44.6540],
   artashat: [39.9534, 44.5464],
   "արտաշատ": [39.9534, 44.5464],
+  ashtarak: [40.2991, 44.3620],
+  "աշտարակ": [40.2991, 44.3620],
+  aragatsotn: [40.4000, 44.2000],
+  "արագածոտն": [40.4000, 44.2000],
+  ararat: [39.8300, 44.7000],
+  "արարատ": [39.8300, 44.7000],
+  armavir: [40.1546, 44.0382],
+  "արմավիր": [40.1546, 44.0382],
+  gavar: [40.3540, 45.1270],
+  "գավառ": [40.3540, 45.1270],
+  gegharkunik: [40.3540, 45.1270],
+  "գեղարքունիք": [40.3540, 45.1270],
+  kotayk: [40.3800, 44.6800],
+  "կոտայք": [40.3800, 44.6800],
+  lori: [40.9200, 44.4900],
+  "լոռի": [40.9200, 44.4900],
+  shirak: [40.7829, 43.8465],
+  "շիրակ": [40.7829, 43.8465],
+  syunik: [39.4000, 46.3000],
+  "սյունիք": [39.4000, 46.3000],
+  tavush: [40.8800, 45.1500],
+  "տավուշ": [40.8800, 45.1500],
+  ijewan: [40.8780, 45.1490],
+  ijevan: [40.8780, 45.1490],
+  "իջևան": [40.8780, 45.1490],
+  vayots: [39.7600, 45.3300],
+  yeghegnadzor: [39.7610, 45.3330],
+  "եղեգնաձոր": [39.7610, 45.3330],
+  charentsavan: [40.4090, 44.6430],
+  "չարենցավան": [40.4090, 44.6430],
+  jrvezh: [40.1840, 44.6020],
+  "ջրվեժ": [40.1840, 44.6020],
 };
 
-export default function DiscoverMap({
+function DiscoverMap({
   businesses,
   hoveredBusinessId,
   onMapClick,
@@ -57,11 +91,10 @@ export default function DiscoverMap({
 }: DiscoverMapProps) {
   const { t } = useI18n();
 
-  // Registry to track duplicates and apply small offsets (jitter) to prevent overlap
-  const coordinateRegistry: Record<string, number> = {};
-
   // Map businesses to strict LocationItem structure with coordinates correction
   const locations: LocationItem[] = useMemo(() => {
+    // Registry to track duplicates and apply small offsets (jitter) to prevent overlap
+    const coordinateRegistry: Record<string, number> = {};
     return (businesses || []).flatMap((biz) => {
       const allLocations: LocationItem[] = [];
       const openStatus = getOpenStatus(biz.operatingHours || biz.metadata?.operatingHours, t);
@@ -109,10 +142,17 @@ export default function DiscoverMap({
         return { lat, lng };
       };
 
-      // 1. Find primary location
-      const activeLocations = Array.isArray(biz.locations)
+      // 1. Find active branches (narrowing to matching branches when city filter is set)
+      const allActiveLocations = Array.isArray(biz.locations)
         ? biz.locations.filter((loc: any) => loc.active !== false)
         : [];
+      const matchingBranches = selectedCity
+        ? allActiveLocations.filter((loc: any) =>
+            doesLocationMatchFilter(loc.city, loc.address, selectedCity)
+          )
+        : allActiveLocations;
+      const activeLocations =
+        selectedCity && matchingBranches.length > 0 ? matchingBranches : allActiveLocations;
       const primaryBranch = activeLocations.find((loc: any) => loc.isPrimary) || activeLocations[0];
       let pLat, pLng, pAddress, pCity;
 
@@ -221,14 +261,22 @@ export default function DiscoverMap({
 
       return allLocations;
     });
-  }, [businesses]);
+  }, [businesses, selectedCity, t]);
 
   const defaultCenter: [number, number] = useMemo(() => {
     if (selectedCity) {
-      const key = selectedCity.toLowerCase().trim();
-      if (CITY_COORDINATES[key]) return CITY_COORDINATES[key];
-      for (const [k, coords] of Object.entries(CITY_COORDINATES)) {
-        if (key.includes(k) || k.includes(key)) return coords;
+      const canonical = resolveCanonicalLocation(selectedCity);
+      const candidates = [
+        selectedCity.toLowerCase().trim(),
+        canonical.toLowerCase().trim(),
+        transliterateArmenian(canonical, "en").toLowerCase().trim(),
+      ];
+      for (const key of candidates) {
+        if (!key) continue;
+        if (CITY_COORDINATES[key]) return CITY_COORDINATES[key];
+        for (const [k, coords] of Object.entries(CITY_COORDINATES)) {
+          if (key.includes(k) || k.includes(key)) return coords;
+        }
       }
     }
     return [40.1811, 44.5136];
@@ -247,4 +295,6 @@ export default function DiscoverMap({
     />
   );
 }
+
+export default memo(DiscoverMap);
 

@@ -6,6 +6,8 @@ import axios from "axios";
 import { useI18n } from "@/i18n";
 import { getApiUrl } from "@/lib/utils";
 import type { ShowcaseRestaurant } from "@/components/landing/MenuShowcaseSection";
+import { LocationSelect } from "@/components/ui/LocationSelect";
+import { doesBusinessMatchLocation } from "@/lib/locationMatcher";
 import {
   Search,
   ChefHat,
@@ -36,14 +38,14 @@ interface MenuDish {
 }
 
 export default function MenusDirectoryPage() {
-  const { locale } = useI18n();
+  const { t, locale } = useI18n();
 
   const [loadingList, setLoadingList] = useState(true);
   const [restaurants, setRestaurants] = useState<ShowcaseRestaurant[]>([]);
 
   // Sidebar search & city filter
   const [query, setQuery] = useState("");
-  const [cityFilter, setCityFilter] = useState<string>("all");
+  const [cityFilter, setCityFilter] = useState<string>("");
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
 
   // Selected business & its dishes
@@ -56,9 +58,38 @@ export default function MenusDirectoryPage() {
     let mounted = true;
     async function loadDirectory() {
       try {
-        const res = await axios.get(`${getApiUrl()}/businesses/showcase-menus`);
-        if (mounted && res.data?.success && res.data?.data) {
-          const list: ShowcaseRestaurant[] = res.data.data.restaurants || [];
+        const [res, bizRes] = await Promise.allSettled([
+          axios.get(`${getApiUrl()}/businesses/showcase-menus`),
+          axios.get(`${getApiUrl()}/businesses`, { params: { limit: 100 } }),
+        ]);
+
+        const extraBySlug = new Map<string, { city?: string; address?: string; locations?: any[] }>();
+        if (bizRes.status === "fulfilled" && bizRes.value.data?.success && Array.isArray(bizRes.value.data.data)) {
+          for (const b of bizRes.value.data.data) {
+            if (b?.slug) {
+              extraBySlug.set(b.slug, {
+                city: b.city,
+                address: b.address,
+                locations: Array.isArray(b.locations) ? b.locations : [],
+              });
+            }
+          }
+        }
+
+        if (mounted && res.status === "fulfilled" && res.value.data?.success && res.value.data?.data) {
+          const rawList: ShowcaseRestaurant[] = res.value.data.data.restaurants || [];
+          const list: ShowcaseRestaurant[] = rawList.map((r) => {
+            const extra = extraBySlug.get(r.slug);
+            return {
+              ...r,
+              city: r.city || extra?.city || "Yerevan",
+              address: r.address || extra?.address || "",
+              locations:
+                Array.isArray(r.locations) && r.locations.length > 0
+                  ? r.locations
+                  : extra?.locations || [],
+            };
+          });
           setRestaurants(list);
 
           const urlParam =
@@ -131,21 +162,13 @@ export default function MenusDirectoryPage() {
     }
   };
 
-  const cities = useMemo(() => {
-    const set = new Set<string>();
-    for (const r of restaurants) {
-      if (r.city) set.add(r.city);
-    }
-    return Array.from(set);
-  }, [restaurants]);
-
   const filteredRestaurants = useMemo(() => {
     const q = query.trim().toLowerCase();
     const base = restaurants.filter((r) => {
-      if (cityFilter !== "all" && r.city !== cityFilter) return false;
+      if (cityFilter && !doesBusinessMatchLocation(r, cityFilter)) return false;
       if (q) {
         const matchName = r.name.toLowerCase().includes(q);
-        const matchCity = (r.city || "").toLowerCase().includes(q);
+        const matchCity = (r.city || "").toLowerCase().includes(q) || doesBusinessMatchLocation(r, q);
         const matchItems = (r.sampleItems || []).some((s) => s.toLowerCase().includes(q));
         if (!matchName && !matchCity && !matchItems) return false;
       }
@@ -277,19 +300,18 @@ export default function MenusDirectoryPage() {
           )}
         </div>
 
-        {cities.length > 1 && (
-          <select
+        {restaurants.length > 0 && (
+          <LocationSelect
             value={cityFilter}
             onChange={(e) => setCityFilter(e.target.value)}
-            className="w-full px-2.5 py-1.5 rounded-lg bg-[hsl(var(--background))] border border-[hsl(var(--border))] text-[11px] font-semibold focus:outline-none"
-          >
-            <option value="all">{labels.allCities}</option>
-            {cities.map((c) => (
-              <option key={c} value={c}>
-                {c}
-              </option>
-            ))}
-          </select>
+            placeholder={t.discover?.allLocations || labels.allCities}
+            disablePlaceholder={false}
+            className={`px-3 py-2 rounded-xl border text-xs transition-all cursor-pointer ${
+              cityFilter
+                ? "bg-emerald-500/10 border-emerald-500/50 text-emerald-700 dark:text-emerald-300 shadow-sm"
+                : "bg-[hsl(var(--background))] border-[hsl(var(--border))] hover:border-emerald-500/40"
+            }`}
+          />
         )}
       </div>
 

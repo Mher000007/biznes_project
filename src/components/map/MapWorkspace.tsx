@@ -94,7 +94,7 @@ export default function MapWorkspace({
         image: loc.image,
       };
     });
-  }, [locations]);
+  }, [locations, locale, t]);
 
   const tileLayerUrl = "https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png";
 
@@ -105,7 +105,7 @@ export default function MapWorkspace({
         zoom={locations.length === 1 && fitAllBounds ? 15 : 13}
         markers={markers}
         height="100%"
-        scrollWheelZoom={false}
+        scrollWheelZoom={true}
         zoomControl={true}
         tileLayerUrl={tileLayerUrl}
         tileLayerAttribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors &copy; <a href="https://carto.com/attributions">CARTO</a>'
