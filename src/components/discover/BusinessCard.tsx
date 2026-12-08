@@ -222,8 +222,8 @@ export default function BusinessCard({ business, viewMode = "list", onShowMap }:
       style={
         resolvedBadge
           ? {
-              borderColor: `${resolvedBadge.bgColor}66`,
-              boxShadow: `0 8px 24px -6px ${resolvedBadge.bgColor}26`,
+              borderColor: `${resolvedBadge.bgColor.slice(0, 7)}66`,
+              boxShadow: `0 8px 24px -6px ${resolvedBadge.bgColor.slice(0, 7)}26`,
             }
           : undefined
       }

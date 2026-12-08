@@ -17,6 +17,9 @@ export interface MenuCardItem {
   image?: string | null;
   plan?: string;
   featuredSlider?: FeaturedBadgeInfo | null;
+  menuShowcase?: FeaturedBadgeInfo | null;
+  hasMenuShowcasePromo?: boolean;
+  hasMenuCardBadge?: boolean;
   hasPaidPromo?: boolean;
 }
 
@@ -70,16 +73,25 @@ function MenuTicketCard({
   const hasImage = Boolean(item.image && failedSrc !== item.image);
   const initial = Array.from(item.name.trim())[0]?.toUpperCase() || "?";
   const hasPaidPackage = item.plan === "standard" || item.plan === "premium";
+  const hasMenuShowcase = Boolean(
+    item.menuShowcase?.active || item.hasMenuShowcasePromo || item.hasMenuCardBadge
+  );
+  const menuShowcaseBadge = hasMenuShowcase
+    ? resolveFeaturedStatusDisplay(item.menuShowcase, locale, true)
+    : null;
   const adminBadge = hasPaidPackage
     ? resolveFeaturedStatusDisplay(item.featuredSlider, locale, false)
     : null;
-  const packageRibbon = hasPaidPackage
-    ? adminBadge || {
-        label: item.plan === "premium" ? "PREMIUM" : "PRO",
-        bgColor: "#6d28d9",
-        foldColor: "#3e1c96",
-      }
-    : null;
+  const packageRibbon =
+    menuShowcaseBadge ||
+    adminBadge ||
+    (hasPaidPackage
+      ? {
+          label: item.plan === "premium" ? "PREMIUM" : "PRO",
+          bgColor: "#00c85373",
+          foldColor: "#00963f66",
+        }
+      : null);
 
   useEffect(() => {
     return () => {

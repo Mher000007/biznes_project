@@ -13,6 +13,7 @@ import dynamic from "next/dynamic";
 import styles from "./Discover.module.scss";
 import { useI18n } from "@/i18n";
 import { doesBusinessMatchLocation, resolveCanonicalLocation } from "@/lib/locationMatcher";
+import { sortWithPinnedSlots } from "@/lib/promotionSort";
 
 const API = getApiUrl();
 
@@ -68,9 +69,23 @@ function normalizeBackendBusiness(b: any) {
     status: b.active ? "active" : "inactive",
     isFeatured: b.featured || false,
     isVerified: b.verified || false,
-    isPromoted: Boolean(b.isPromoted),
-    hasPaidPromo: Boolean(b.hasPaidPromo),
-    featuredSlider: b.featuredSlider || undefined,
+    isPromoted: Boolean(b.hasDiscoverPromo),
+    hasPaidPromo: Boolean(b.hasDiscoverPromo),
+    hasDiscoverPromo: Boolean(b.hasDiscoverPromo),
+    featuredSlider: b.hasDiscoverPromo
+      ? b.discoverBoost?.active
+        ? {
+            active: true,
+            order: b.discoverBoost.order,
+            isPinned: b.discoverBoost.isPinned,
+            pinnedPosition: b.discoverBoost.pinnedPosition,
+            status: "recommended",
+            statusLabel: b.discoverBoost.badgeLabel || "",
+          }
+        : b.featuredSlider
+      : undefined,
+    menuShowcase: b.menuShowcase || undefined,
+    discoverBoost: b.discoverBoost || undefined,
     promotedUntil: b.promotedUntil,
     adTier: b.adTier || "none",
     activePromotions: b.activePromotions || [],
@@ -189,44 +204,50 @@ function DiscoverContent() {
   }, []);
 
   const filtered = useMemo(() => {
-    return businesses
-      .filter((b) => {
-        if (filters.query) {
-          const q = filters.query.toLowerCase();
-          if (
-            !b.name.toLowerCase().includes(q) &&
-            !(b.shortDescription || "").toLowerCase().includes(q) &&
-            !(b.tags || []).some((tag: string) => tag.toLowerCase().includes(q))
-          )
-            return false;
-        }
-        if (filters.category && b.category?.slug !== filters.category) return false;
-        if (filters.city && !doesBusinessMatchLocation(b, filters.city)) return false;
-        if (filters.employeeCount && b.employeeCount !== filters.employeeCount) return false;
-        if (filters.verifiedOnly && !b.isVerified) return false;
-        if (filters.ratingMin && (b.ratingAvg || 0) < filters.ratingMin) return false;
-        if (statusFilter !== "all") {
-          const { isOpen } = getOpenStatus(b.operatingHours, t);
-          if (statusFilter === "open" && !isOpen) return false;
-          if (statusFilter === "closed" && isOpen) return false;
-        }
-        return true;
-      })
-      .sort((a, b) => {
-        if (Boolean(a.isPromoted) !== Boolean(b.isPromoted)) {
-          return a.isPromoted ? -1 : 1;
-        }
-        switch (filters.sortBy) {
-          case "rating":
-            return (b.ratingAvg || 0) - (a.ratingAvg || 0);
-          case "newest":
-            return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
-          case "name":
-            return a.name.localeCompare(b.name);
-          default:
-            return (b.viewCount || 0) - (a.viewCount || 0);
-        }
-      });
+    const compareFallback = (a: any, b: any) => {
+      switch (filters.sortBy) {
+        case "rating":
+          return (b.ratingAvg || 0) - (a.ratingAvg || 0);
+        case "newest":
+          return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
+        case "name":
+          return a.name.localeCompare(b.name);
+        default:
+          return (b.viewCount || 0) - (a.viewCount || 0);
+      }
+    };
+
+    const matching = businesses.filter((b) => {
+      if (filters.query) {
+        const q = filters.query.toLowerCase();
+        if (
+          !b.name.toLowerCase().includes(q) &&
+          !(b.shortDescription || "").toLowerCase().includes(q) &&
+          !(b.tags || []).some((tag: string) => tag.toLowerCase().includes(q))
+        )
+          return false;
+      }
+      if (filters.category && b.category?.slug !== filters.category) return false;
+      if (filters.city && !doesBusinessMatchLocation(b, filters.city)) return false;
+      if (filters.employeeCount && b.employeeCount !== filters.employeeCount) return false;
+      if (filters.verifiedOnly && !b.isVerified) return false;
+      if (filters.ratingMin && (b.ratingAvg || 0) < filters.ratingMin) return false;
+      if (statusFilter !== "all") {
+        const { isOpen } = getOpenStatus(b.operatingHours, t);
+        if (statusFilter === "open" && !isOpen) return false;
+        if (statusFilter === "closed" && isOpen) return false;
+      }
+      return true;
+    });
+
+    const promotedItems = sortWithPinnedSlots(
+      matching.filter((b) => Boolean(b.isPromoted)),
+      (b) => (b.discoverBoost?.active ? b.discoverBoost : { order: 9999 }),
+      compareFallback
+    );
+    const regularItems = matching.filter((b) => !b.isPromoted).sort(compareFallback);
+
+    return [...promotedItems, ...regularItems];
   }, [
     businesses,
     filters.query,

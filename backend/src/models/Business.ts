@@ -44,6 +44,9 @@ export interface IBusiness extends Document {
     category?: string;
     image?: string;
     isPromoted?: boolean;
+    isSpecialOffer?: boolean;
+    specialPrice?: number;
+    promoTagline?: string;
     promotedUntil?: Date;
   }>;
   sets?: Array<{
@@ -56,16 +59,29 @@ export interface IBusiness extends Document {
     pax?: number;
     image?: string;
     isPromoted?: boolean;
+    isSpecialOffer?: boolean;
+    specialPrice?: number;
+    promoTagline?: string;
     promotedUntil?: Date;
   }>;
   promotions?: Array<{
     _id?: mongoose.Types.ObjectId;
-    type: 'menu_dish_ad' | 'recommended_restaurant' | 'discover_badge_map' | 'hero_banner' | 'vip_package';
+    type:
+      | 'premium_logo_slider'
+      | 'menu_dish_ad'
+      | 'menu_showcase_logo'
+      | 'recommended_restaurant'
+      | 'discover_badge_map'
+      | 'hero_banner'
+      | 'vip_package';
     title: string;
     targetItemId?: string;
     targetItemName?: string;
     targetItemImage?: string;
     targetItemPrice?: number;
+    originalPrice?: number;
+    specialPrice?: number;
+    badgeLabel?: string;
     targetItemType?: string;
     tagline?: string;
     pricePaid: number;
@@ -73,6 +89,10 @@ export interface IBusiness extends Document {
     active: boolean;
     startsAt: Date;
     expiresAt: Date;
+    priorityOrder?: number;
+    isPinned?: boolean;
+    pinnedPosition?: number;
+    grantedByAdmin?: boolean;
     impressions?: number;
     clicks?: number;
   }>;
@@ -98,15 +118,41 @@ export interface IBusiness extends Document {
     active: boolean;
     expiresAt?: Date;
     order?: number;
+    isPinned?: boolean;
+    pinnedPosition?: number;
   };
   featuredSlider?: {
     active: boolean;
     expiresAt?: Date;
     order?: number;
+    isPinned?: boolean;
+    pinnedPosition?: number;
     status?: string;
     statusLabel?: string;
     badgeColor?: string;
     foldColor?: string;
+  };
+  menuShowcase?: {
+    active: boolean;
+    expiresAt?: Date;
+    order?: number;
+    isPinned?: boolean;
+    pinnedPosition?: number;
+    status?: string;
+    statusLabel?: string;
+    badgeColor?: string;
+    foldColor?: string;
+  };
+  discoverBoost?: {
+    active: boolean;
+    expiresAt?: Date;
+    order?: number;
+    isPinned?: boolean;
+    pinnedPosition?: number;
+    badgeLabel?: string;
+  };
+  adLimits?: {
+    maxMenuSpecialOffers?: number;
   };
   requestedExternalPlaceId?: mongoose.Types.ObjectId;
   phoneVerified?: boolean;
@@ -210,6 +256,9 @@ const businessSchema = new Schema<IBusiness>({
     category: String,
     image: String,
     isPromoted: { type: Boolean, default: false },
+    isSpecialOffer: { type: Boolean, default: false },
+    specialPrice: Number,
+    promoTagline: String,
     promotedUntil: Date,
   }],
   sets: [{
@@ -221,12 +270,23 @@ const businessSchema = new Schema<IBusiness>({
     pax: { type: Number, default: 2 },
     image: String,
     isPromoted: { type: Boolean, default: false },
+    isSpecialOffer: { type: Boolean, default: false },
+    specialPrice: Number,
+    promoTagline: String,
     promotedUntil: Date,
   }],
   promotions: [{
     type: {
       type: String,
-      enum: ['menu_dish_ad', 'recommended_restaurant', 'discover_badge_map', 'hero_banner', 'vip_package'],
+      enum: [
+        'premium_logo_slider',
+        'menu_dish_ad',
+        'menu_showcase_logo',
+        'recommended_restaurant',
+        'discover_badge_map',
+        'hero_banner',
+        'vip_package',
+      ],
       required: true,
     },
     title: { type: String, required: true },
@@ -234,6 +294,9 @@ const businessSchema = new Schema<IBusiness>({
     targetItemName: String,
     targetItemImage: String,
     targetItemPrice: Number,
+    originalPrice: Number,
+    specialPrice: Number,
+    badgeLabel: String,
     targetItemType: String,
     tagline: String,
     pricePaid: { type: Number, default: 0 },
@@ -241,6 +304,10 @@ const businessSchema = new Schema<IBusiness>({
     active: { type: Boolean, default: true },
     startsAt: { type: Date, default: Date.now },
     expiresAt: Date,
+    priorityOrder: { type: Number, default: 9999 },
+    isPinned: { type: Boolean, default: false },
+    pinnedPosition: Number,
+    grantedByAdmin: { type: Boolean, default: false },
     impressions: { type: Number, default: 0 },
     clicks: { type: Number, default: 0 },
   }],
@@ -278,16 +345,42 @@ const businessSchema = new Schema<IBusiness>({
   premiumSlider: {
     active: { type: Boolean, default: false },
     expiresAt: { type: Date },
-    order: { type: Number, default: 0 }
+    order: { type: Number, default: 9999 },
+    isPinned: { type: Boolean, default: false },
+    pinnedPosition: { type: Number },
   },
   featuredSlider: {
     active: { type: Boolean, default: false },
     expiresAt: { type: Date },
-    order: { type: Number, default: 0 },
+    order: { type: Number, default: 9999 },
+    isPinned: { type: Boolean, default: false },
+    pinnedPosition: { type: Number },
     status: { type: String, default: 'none' },
     statusLabel: { type: String, default: '' },
     badgeColor: { type: String, default: '' },
-    foldColor: { type: String, default: '' }
+    foldColor: { type: String, default: '' },
+  },
+  menuShowcase: {
+    active: { type: Boolean, default: false },
+    expiresAt: { type: Date },
+    order: { type: Number, default: 9999 },
+    isPinned: { type: Boolean, default: false },
+    pinnedPosition: { type: Number },
+    status: { type: String, default: 'none' },
+    statusLabel: { type: String, default: '' },
+    badgeColor: { type: String, default: '' },
+    foldColor: { type: String, default: '' },
+  },
+  discoverBoost: {
+    active: { type: Boolean, default: false },
+    expiresAt: { type: Date },
+    order: { type: Number, default: 9999 },
+    isPinned: { type: Boolean, default: false },
+    pinnedPosition: { type: Number },
+    badgeLabel: { type: String, default: '' },
+  },
+  adLimits: {
+    maxMenuSpecialOffers: { type: Number },
   },
   requestedExternalPlaceId: {
     type: Schema.Types.ObjectId,

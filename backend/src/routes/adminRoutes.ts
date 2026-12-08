@@ -30,6 +30,10 @@ import {
   reorderPremiumSlider,
   updateFeaturedSlider,
   reorderFeaturedSlider,
+  grantAdminAd,
+  reorderSectionAds,
+  updateBusinessAdLimits,
+  revokeAdminAd,
 } from '../controllers/adminController.js';
 import { authenticate, authorize } from '../middleware/auth.js';
 
@@ -52,6 +56,10 @@ router.put('/businesses/premium-slider/reorder', reorderPremiumSlider);
 router.put('/businesses/:id/premium-slider', updatePremiumSlider);
 router.put('/businesses/featured-slider/reorder', reorderFeaturedSlider);
 router.put('/businesses/:id/featured-slider', updateFeaturedSlider);
+router.post('/ads/grant', grantAdminAd);
+router.put('/ads/section-reorder', reorderSectionAds);
+router.put('/ads/business/:businessId/limits', updateBusinessAdLimits);
+router.delete('/ads/revoke', revokeAdminAd);
 router.delete('/businesses/:id', deleteBusiness);
 
 // Bookings

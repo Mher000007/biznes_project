@@ -14,6 +14,14 @@ import { triggerOnboardingWebhook } from '../utils/n8n.js';
 import { isValidCity } from '../utils/locationValidator.js';
 import { normalizePhoneE164, validateEmail, validatePhone } from '../utils/validators.js';
 import { verifyPhoneVerificationToken } from '../utils/tokenUtils.js';
+import {
+  sortWithPinnedSlots,
+  isSectionActive,
+  getActivePromotions,
+  syncBusinessPromotionFlags,
+  clearUnusedMenuItemFlags,
+  sanitizeMenuItemsForResponse,
+} from '../utils/promotionSort.js';
 
 const ALLOWED_BUSINESS_UPDATE_FIELDS = [
   'name',
@@ -193,16 +201,40 @@ export const getBusinesses = asyncHandler(async (req: Request, res: Response): P
       bizObj.plan = plan;
       bizObj.locations = locations || [];
 
-      const activePromos = Array.isArray(bizObj.promotions)
-        ? bizObj.promotions.filter((p: any) => p.active && (!p.expiresAt || new Date(p.expiresAt) > now))
-        : [];
-      const hasPromotedFlag = Boolean(bizObj.isPromoted && (!bizObj.promotedUntil || new Date(bizObj.promotedUntil) > now));
-      const hasFeaturedSlider = Boolean(bizObj.featuredSlider?.active && (!bizObj.featuredSlider.expiresAt || new Date(bizObj.featuredSlider.expiresAt) > now));
+      const activePromos = getActivePromotions(bizObj.promotions, now);
+      const hasFeaturedSlider = isSectionActive(bizObj.featuredSlider, now);
+      const hasMenuShowcase = isSectionActive(bizObj.menuShowcase, now);
+      const hasDiscoverBoost = isSectionActive(bizObj.discoverBoost, now);
+
+      const hasFeaturedPromo =
+        hasFeaturedSlider ||
+        activePromos.some((p: any) =>
+          ['recommended_restaurant', 'vip_package', 'hero_banner'].includes(p.type)
+        );
+      const hasDiscoverPromo =
+        hasDiscoverBoost ||
+        activePromos.some((p: any) =>
+          ['discover_badge_map', 'vip_package', 'hero_banner'].includes(p.type)
+        );
+      const hasMenuShowcasePromo =
+        hasMenuShowcase ||
+        activePromos.some((p: any) =>
+          ['menu_showcase_logo', 'vip_package', 'hero_banner'].includes(p.type)
+        );
+      const hasMenuDishPromo = activePromos.some((p: any) =>
+        ['menu_dish_ad', 'vip_package'].includes(p.type)
+      );
 
       bizObj.activePromotions = activePromos;
-      bizObj.hasPaidPromo = hasPromotedFlag || activePromos.length > 0;
+      bizObj.hasFeaturedPromo = hasFeaturedPromo;
+      bizObj.hasDiscoverPromo = hasDiscoverPromo;
+      bizObj.hasMenuShowcasePromo = hasMenuShowcasePromo;
+      bizObj.hasMenuDishPromo = hasMenuDishPromo;
+      bizObj.hasPaidPromo = hasDiscoverPromo || hasFeaturedPromo;
       bizObj.featuredSlider = hasFeaturedSlider ? bizObj.featuredSlider : { active: false };
-      bizObj.isPromoted = bizObj.hasPaidPromo || hasFeaturedSlider;
+      bizObj.menuShowcase = hasMenuShowcase ? bizObj.menuShowcase : { active: false };
+      bizObj.discoverBoost = hasDiscoverBoost ? bizObj.discoverBoost : { active: false };
+      bizObj.isPromoted = hasDiscoverPromo;
       if (!bizObj.adTier || bizObj.adTier === 'none') {
         bizObj.adTier = bizObj.isPromoted ? 'boost' : 'none';
       }
@@ -239,9 +271,20 @@ export const getBusinesses = asyncHandler(async (req: Request, res: Response): P
     }
   }));
 
+  const orderedBusinesses =
+    sort === 'featuredSliderOrder'
+      ? sortWithPinnedSlots(populatedBusinesses, (b: any) => b.featuredSlider)
+      : [
+          ...sortWithPinnedSlots(
+            populatedBusinesses.filter((b: any) => Boolean(b.hasDiscoverPromo)),
+            (b: any) => b.discoverBoost
+          ),
+          ...populatedBusinesses.filter((b: any) => !b.hasDiscoverPromo),
+        ];
+
   res.status(200).json({
     success: true,
-    data: populatedBusinesses,
+    data: orderedBusinesses,
     pagination: {
       current: pageNum,
       total: Math.ceil(total / limitNum),
@@ -265,10 +308,25 @@ export const getBusinessById = asyncHandler(async (req: Request, res: Response):
   const sub = await Subscription.findOne({ business: business._id, status: 'active' });
   const locations = await BusinessLocation.find({ business: business._id }).sort({ isPrimary: -1, createdAt: 1 });
   const plan = sub ? sub.plan : 'starter';
+  const now = new Date();
 
   const bizObj = business.toObject() as any;
+  const activePromos = getActivePromotions(bizObj.promotions, now);
+  const hasPromotedFlag = Boolean(bizObj.isPromoted && (!bizObj.promotedUntil || new Date(bizObj.promotedUntil) > now));
+  const hasFeaturedSlider = isSectionActive(bizObj.featuredSlider, now);
+  const hasMenuShowcase = isSectionActive(bizObj.menuShowcase, now);
+  const hasDiscoverBoost = isSectionActive(bizObj.discoverBoost, now);
+
   bizObj.plan = plan;
   bizObj.locations = locations;
+  bizObj.activePromotions = activePromos;
+  bizObj.hasPaidPromo = hasPromotedFlag || activePromos.length > 0;
+  bizObj.featuredSlider = hasFeaturedSlider ? bizObj.featuredSlider : { active: false };
+  bizObj.menuShowcase = hasMenuShowcase ? bizObj.menuShowcase : { active: false };
+  bizObj.discoverBoost = hasDiscoverBoost ? bizObj.discoverBoost : { active: false };
+  bizObj.isPromoted = bizObj.hasPaidPromo || hasFeaturedSlider || hasMenuShowcase || hasDiscoverBoost;
+  bizObj.menu = sanitizeMenuItemsForResponse(bizObj.menu, activePromos, now);
+  bizObj.sets = sanitizeMenuItemsForResponse(bizObj.sets, activePromos, now);
 
   res.status(200).json({
     success: true,
@@ -320,15 +378,19 @@ export const getBusinessBySlug = asyncHandler(
     bizObj.offers = offers;
 
     const now = new Date();
-    const activePromos = Array.isArray(bizObj.promotions)
-      ? bizObj.promotions.filter((p: any) => p.active && (!p.expiresAt || new Date(p.expiresAt) > now))
-      : [];
+    const activePromos = getActivePromotions(bizObj.promotions, now);
     const hasPromotedFlag = Boolean(bizObj.isPromoted && (!bizObj.promotedUntil || new Date(bizObj.promotedUntil) > now));
-    const hasFeaturedSlider = Boolean(bizObj.featuredSlider?.active && (!bizObj.featuredSlider.expiresAt || new Date(bizObj.featuredSlider.expiresAt) > now));
+    const hasFeaturedSlider = isSectionActive(bizObj.featuredSlider, now);
+    const hasMenuShowcase = isSectionActive(bizObj.menuShowcase, now);
+    const hasDiscoverBoost = isSectionActive(bizObj.discoverBoost, now);
     bizObj.activePromotions = activePromos;
     bizObj.hasPaidPromo = hasPromotedFlag || activePromos.length > 0;
     bizObj.featuredSlider = hasFeaturedSlider ? bizObj.featuredSlider : { active: false };
-    bizObj.isPromoted = bizObj.hasPaidPromo || hasFeaturedSlider;
+    bizObj.menuShowcase = hasMenuShowcase ? bizObj.menuShowcase : { active: false };
+    bizObj.discoverBoost = hasDiscoverBoost ? bizObj.discoverBoost : { active: false };
+    bizObj.isPromoted = bizObj.hasPaidPromo || hasFeaturedSlider || hasMenuShowcase || hasDiscoverBoost;
+    bizObj.menu = sanitizeMenuItemsForResponse(bizObj.menu, activePromos, now);
+    bizObj.sets = sanitizeMenuItemsForResponse(bizObj.sets, activePromos, now);
 
     if (Array.isArray(bizObj.highlights)) {
       bizObj.highlights = bizObj.highlights.map((h: any) => {
@@ -948,9 +1010,10 @@ export const getPremiumSliderBusinesses = asyncHandler(async (req: Request, res:
       { 'premiumSlider.expiresAt': { $exists: false } },
       { 'premiumSlider.expiresAt': null }
     ]
-  }).select('id name slug logo').sort({ 'premiumSlider.order': 1 });
+  }).select('id name slug logo premiumSlider').sort({ 'premiumSlider.order': 1 });
 
-  res.status(200).json({ success: true, count: businesses.length, data: businesses });
+  const sorted = sortWithPinnedSlots(businesses, (b: any) => b.premiumSlider);
+  res.status(200).json({ success: true, count: sorted.length, data: sorted });
 });
 
 // @desc    Get showcase menus, dishes, sets & promoted food ads for homepage & /menus
@@ -966,13 +1029,14 @@ export const getShowcaseMenus = asyncHandler(async (req: Request, res: Response)
       { 'menu.0': { $exists: true } },
       { 'sets.0': { $exists: true } },
       { 'promotions.0': { $exists: true } },
+      { 'menuShowcase.active': true },
       { _id: { $in: offerBizIds } },
     ],
   })
     .populate('category', 'name slug')
-    .select('name slug logo images metadata shortDescription description city address locations rating reviewCount menu sets services promotions isPromoted promotedUntil adTier featuredSlider')
+    .select('name slug logo images metadata shortDescription description city address locations rating reviewCount menu sets services promotions isPromoted promotedUntil adTier featuredSlider menuShowcase discoverBoost')
     .sort({ isPromoted: -1, rating: -1 })
-    .limit(60);
+    .limit(80);
 
   const bizIds = businesses.map((b) => b._id);
   const [offersAgg, activePaidSubs] = await Promise.all([
@@ -1008,20 +1072,19 @@ export const getShowcaseMenus = asyncHandler(async (req: Request, res: Response)
 
   for (const biz of businesses) {
     const bObj = biz.toObject() as any;
-    const activePromos = (bObj.promotions || []).filter(
-      (p: any) => p.active && (!p.expiresAt || new Date(p.expiresAt) > now)
+    const activePromos = getActivePromotions(bObj.promotions, now);
+    const hasFeaturedSlider = isSectionActive(bObj.featuredSlider, now);
+    const hasMenuShowcaseSection = isSectionActive(bObj.menuShowcase, now);
+    const hasMenuShowcasePromo = activePromos.some((p: any) =>
+      ['menu_showcase_logo', 'vip_package', 'hero_banner'].includes(p.type)
     );
-    const hasFeaturedSlider = Boolean(
-      bObj.featuredSlider?.active &&
-        (!bObj.featuredSlider.expiresAt || new Date(bObj.featuredSlider.expiresAt) > now)
-    );
-    const hasPaidPromo =
-      Boolean(bObj.isPromoted && (!bObj.promotedUntil || new Date(bObj.promotedUntil) > now)) ||
-      activePromos.length > 0;
-    const bizIsPromoted = hasPaidPromo || hasFeaturedSlider;
+    const hasAnyMenuDishAd = activePromos.some((p: any) => p.type === 'menu_dish_ad');
+    const hasMenuShowcase = hasMenuShowcaseSection || hasMenuShowcasePromo;
+    const hasPaidPromo = hasMenuShowcase || hasAnyMenuDishAd;
+    const bizIsPromoted = hasPaidPromo;
 
-    const dishesList = Array.isArray(bObj.menu) ? bObj.menu : [];
-    const setsList = Array.isArray(bObj.sets) ? bObj.sets : [];
+    const dishesList = sanitizeMenuItemsForResponse(bObj.menu, activePromos, now);
+    const setsList = sanitizeMenuItemsForResponse(bObj.sets, activePromos, now);
     const offersCount = offersCountMap.get(String(bObj._id)) || 0;
     const coverCandidate = Array.isArray(bObj.metadata?.coverUrl)
       ? bObj.metadata.coverUrl[0]
@@ -1055,6 +1118,15 @@ export const getShowcaseMenus = asyncHandler(async (req: Request, res: Response)
       isPromoted: bizIsPromoted,
       hasPaidPromo,
       featuredSlider: hasFeaturedSlider ? bObj.featuredSlider : null,
+      hasMenuShowcasePromo: hasMenuShowcase,
+      hasMenuCardBadge: hasMenuShowcase || hasAnyMenuDishAd,
+      menuShowcase: hasMenuShowcase
+        ? bObj.menuShowcase?.active
+          ? bObj.menuShowcase
+          : { active: true, status: 'recommended', order: 9999, isPinned: false }
+        : hasAnyMenuDishAd
+          ? { active: true, status: 'recommended', order: 9999, isPinned: false }
+          : null,
       adTier: bObj.adTier || 'none',
       sampleItems: [
         ...dishesList.slice(0, 2).map((d: any) => d.name),
@@ -1063,37 +1135,63 @@ export const getShowcaseMenus = asyncHandler(async (req: Request, res: Response)
     });
 
     for (const promo of activePromos) {
-      if (promo.type === 'menu_dish_ad' || promo.type === 'vip_package') {
+      const targetsSpecificMenuItem =
+        Boolean(promo.targetItemId) ||
+        Boolean(promo.specialPrice) ||
+        (promo.targetItemType && promo.targetItemType !== 'business');
+      if ((promo.type === 'menu_dish_ad' && targetsSpecificMenuItem) || promo.type === 'vip_package') {
+        const matchedSource =
+          dishesList.find((d: any) => String(d._id) === String(promo.targetItemId) || d.name === promo.targetItemName) ||
+          setsList.find((s: any) => String(s._id) === String(promo.targetItemId) || s.name === promo.targetItemName);
+        const regularPrice =
+          Number(promo.originalPrice ?? matchedSource?.price ?? promo.targetItemPrice ?? 0) || 0;
+        const promoSpecialPrice =
+          typeof promo.specialPrice === 'number' && promo.specialPrice > 0
+            ? promo.specialPrice
+            : typeof matchedSource?.specialPrice === 'number' && matchedSource.specialPrice > 0
+              ? matchedSource.specialPrice
+              : undefined;
+        const effectivePrice = promoSpecialPrice ?? (Number(promo.targetItemPrice ?? regularPrice) || 0);
+
         promotedAds.push({
           id: `promo-${promo._id}`,
-          promoId: promo._id,
+          promoId: String(promo._id),
           type: promo.targetItemType || 'dish',
           name: promo.targetItemName || promo.title,
           tagline: promo.tagline || promo.title,
-          price: promo.targetItemPrice || 0,
-          image: promo.targetItemImage || bObj.logo || '',
-          businessId: bObj._id,
+          price: effectivePrice,
+          originalPrice: promoSpecialPrice && regularPrice > promoSpecialPrice ? regularPrice : undefined,
+          specialPrice: promoSpecialPrice,
+          isSpecialOffer: Boolean(promoSpecialPrice || promo.type === 'menu_dish_ad'),
+          badgeLabel: promo.badgeLabel || undefined,
+          image: promo.targetItemImage || matchedSource?.image || bObj.logo || '',
+          businessId: String(bObj._id),
           businessName: bObj.name,
           businessSlug: bObj.slug,
           businessLogo: bObj.logo || '',
           businessCity: bObj.city || 'Yerevan',
           rating: bObj.rating || 0,
           isAd: true,
+          priorityOrder: typeof promo.priorityOrder === 'number' ? promo.priorityOrder : 9999,
+          isPinned: Boolean(promo.isPinned),
+          pinnedPosition: typeof promo.pinnedPosition === 'number' ? promo.pinnedPosition : undefined,
         });
       }
     }
 
     for (const dish of dishesList) {
-      const dishPromoted = Boolean(
-        dish.isPromoted && (!dish.promotedUntil || new Date(dish.promotedUntil) > now)
-      );
+      const dishPromoted = Boolean(dish.isPromoted);
       items.push({
         id: String(dish._id || `${bObj._id}-${dish.name}`),
         itemType: 'dish',
         name: dish.name,
         description: dish.description || '',
         ingredients: dish.ingredients || dish.description || '',
-        price: Number(dish.price) || 0,
+        price: dish.specialPrice ?? (Number(dish.price) || 0),
+        originalPrice: dish.specialPrice && Number(dish.price) > dish.specialPrice ? Number(dish.price) : undefined,
+        specialPrice: dish.specialPrice,
+        isSpecialOffer: Boolean(dish.isSpecialOffer),
+        promoTagline: dish.promoTagline,
         weight: dish.weight || '',
         category: dish.category || 'Dish',
         image: dish.image || '',
@@ -1108,16 +1206,18 @@ export const getShowcaseMenus = asyncHandler(async (req: Request, res: Response)
     }
 
     for (const setItem of setsList) {
-      const setPromoted = Boolean(
-        setItem.isPromoted && (!setItem.promotedUntil || new Date(setItem.promotedUntil) > now)
-      );
+      const setPromoted = Boolean(setItem.isPromoted);
       items.push({
         id: String(setItem._id || `${bObj._id}-set-${setItem.name}`),
         itemType: 'set',
         name: setItem.name,
         description: setItem.description || '',
         ingredients: setItem.ingredients || setItem.description || '',
-        price: Number(setItem.price) || 0,
+        price: setItem.specialPrice ?? (Number(setItem.price) || 0),
+        originalPrice: setItem.specialPrice && Number(setItem.price) > setItem.specialPrice ? Number(setItem.price) : undefined,
+        specialPrice: setItem.specialPrice,
+        isSpecialOffer: Boolean(setItem.isSpecialOffer),
+        promoTagline: setItem.promoTagline,
         weight: setItem.weight || '',
         pax: setItem.pax || 2,
         category: 'Set',
@@ -1133,17 +1233,43 @@ export const getShowcaseMenus = asyncHandler(async (req: Request, res: Response)
     }
   }
 
-  // Sort promoted restaurants first, then by total dishes+sets+offers & rating
-  restaurants.sort((a, b) => {
-    if (a.isPromoted !== b.isPromoted) return a.isPromoted ? -1 : 1;
-    const totalA = a.dishesCount + a.setsCount + a.offersCount;
-    const totalB = b.dishesCount + b.setsCount + b.offersCount;
-    if (totalB !== totalA) return totalB - totalA;
-    return (b.rating || 0) - (a.rating || 0);
-  });
+  // Sort menuShowcase-promoted restaurants first (honoring admin pin locks & explicit order),
+  // then remaining restaurants by promotion & volume/rating
+  const showcasePromotedRestaurants = sortWithPinnedSlots(
+    restaurants.filter((r) => r.hasMenuShowcasePromo),
+    (r) => r.menuShowcase,
+    (a, b) => (b.rating || 0) - (a.rating || 0)
+  );
+  const menuDishPromotedRestaurants = restaurants
+    .filter((r) => !r.hasMenuShowcasePromo && r.hasMenuCardBadge)
+    .sort((a, b) => (b.rating || 0) - (a.rating || 0));
+  const otherRestaurants = restaurants
+    .filter((r) => !r.hasMenuShowcasePromo && !r.hasMenuCardBadge)
+    .sort((a, b) => {
+      const totalA = a.dishesCount + a.setsCount + a.offersCount;
+      const totalB = b.dishesCount + b.setsCount + b.offersCount;
+      if (totalB !== totalA) return totalB - totalA;
+      return (b.rating || 0) - (a.rating || 0);
+    });
+  const sortedRestaurants = [
+    ...showcasePromotedRestaurants,
+    ...menuDishPromotedRestaurants,
+    ...otherRestaurants,
+  ];
 
-  // Sort promoted items first, then items with photos & high rating
+  const sortedPromotedAds = sortWithPinnedSlots(
+    promotedAds,
+    (ad) => ({
+      order: ad.priorityOrder,
+      isPinned: ad.isPinned,
+      pinnedPosition: ad.pinnedPosition,
+    }),
+    (a, b) => (b.rating || 0) - (a.rating || 0)
+  );
+
+  // Sort special-offer & promoted items first, then items with photos & high rating
   items.sort((a, b) => {
+    if (Boolean(a.isSpecialOffer) !== Boolean(b.isSpecialOffer)) return a.isSpecialOffer ? -1 : 1;
     if (a.isPromoted !== b.isPromoted) return a.isPromoted ? -1 : 1;
     if (Boolean(a.image) !== Boolean(b.image)) return a.image ? -1 : 1;
     return (b.rating || 0) - (a.rating || 0);
@@ -1152,33 +1278,83 @@ export const getShowcaseMenus = asyncHandler(async (req: Request, res: Response)
   res.status(200).json({
     success: true,
     data: {
-      promotedAds,
-      restaurants,
-      items: items.slice(0, 36),
+      promotedAds: sortedPromotedAds,
+      restaurants: sortedRestaurants,
+      items: items.slice(0, 48),
     },
   });
 });
 
-// @desc    Activate a paid promotion / ad package for a business
+// @desc    Activate one or more paid promotion / ad placements for a business
 // @route   POST /api/businesses/:id/promotions
 // @access  Private (Owner)
 export const activatePromotion = asyncHandler(async (req: Request & { user?: any }, res: Response): Promise<void> => {
   const { id } = req.params;
   const {
+    items,
     type,
     title,
     targetItemId,
     targetItemName,
     targetItemImage,
     targetItemPrice,
+    originalPrice,
+    specialPrice,
+    badgeLabel,
     targetItemType,
     tagline,
     durationDays = 14,
     pricePaid,
   } = req.body;
 
-  const allowedTypes = ['menu_dish_ad', 'recommended_restaurant', 'discover_badge_map', 'hero_banner', 'vip_package'];
-  if (!type || !allowedTypes.includes(type)) {
+  const allowedTypes = [
+    'premium_logo_slider',
+    'menu_dish_ad',
+    'menu_showcase_logo',
+    'recommended_restaurant',
+    'discover_badge_map',
+    'hero_banner',
+    'vip_package',
+  ];
+
+  const requestedItems: Array<{
+    type: string;
+    title?: string;
+    targetItemId?: string;
+    targetItemName?: string;
+    targetItemImage?: string;
+    targetItemPrice?: number;
+    originalPrice?: number;
+    specialPrice?: number;
+    badgeLabel?: string;
+    targetItemType?: string;
+    tagline?: string;
+    durationDays?: number;
+    pricePaid?: number;
+  }> = Array.isArray(items) && items.length > 0
+    ? items
+    : type
+      ? [{
+          type,
+          title,
+          targetItemId,
+          targetItemName,
+          targetItemImage,
+          targetItemPrice,
+          originalPrice,
+          specialPrice,
+          badgeLabel,
+          targetItemType,
+          tagline,
+          durationDays,
+          pricePaid,
+        }]
+      : [];
+
+  if (
+    requestedItems.length === 0 ||
+    requestedItems.some((item) => !item?.type || !allowedTypes.includes(item.type))
+  ) {
     res.status(400).json({ success: false, message: 'Invalid promotion package type' });
     return;
   }
@@ -1200,72 +1376,146 @@ export const activatePromotion = asyncHandler(async (req: Request & { user?: any
     return;
   }
 
-  const days = Math.max(1, Math.min(365, Number(durationDays) || 14));
-  const startsAt = new Date();
-  const expiresAt = new Date();
-  expiresAt.setDate(expiresAt.getDate() + days);
-
-  const newPromo = {
-    type,
-    title: title || type,
-    targetItemId: targetItemId || undefined,
-    targetItemName: targetItemName || undefined,
-    targetItemImage: targetItemImage || undefined,
-    targetItemPrice: targetItemPrice !== undefined ? Number(targetItemPrice) : undefined,
-    targetItemType: targetItemType || undefined,
-    tagline: tagline || undefined,
-    pricePaid: Number(pricePaid) || 0,
-    durationDays: days,
-    active: true,
-    startsAt,
-    expiresAt,
-    impressions: 0,
-    clicks: 0,
-  };
-
   if (!Array.isArray(business.promotions)) {
     business.promotions = [];
   }
-  business.promotions.push(newPromo as any);
 
-  // Elevate business promotion status
-  business.isPromoted = true;
-  if (!business.promotedUntil || expiresAt > business.promotedUntil) {
-    business.promotedUntil = expiresAt;
-  }
-
-  if (type === 'vip_package' || type === 'hero_banner') {
-    business.adTier = 'spotlight';
-    business.featured = true;
-    business.featuredSlider = { active: true, expiresAt, order: 0 };
-  } else if (type === 'recommended_restaurant') {
-    if (business.adTier !== 'spotlight') business.adTier = 'vip';
-    business.featured = true;
-    business.featuredSlider = { active: true, expiresAt, order: business.featuredSlider?.order || 0 };
-  } else if (type === 'discover_badge_map') {
-    if (business.adTier === 'none') business.adTier = 'boost';
-    business.featured = true;
-  } else if (type === 'menu_dish_ad' && targetItemId) {
-    if (business.adTier === 'none') business.adTier = 'boost';
-    // Flag target dish or set as promoted
-    if (Array.isArray(business.menu)) {
-      business.menu.forEach((m: any) => {
-        if (String(m._id) === String(targetItemId) || m.name === targetItemName) {
-          m.isPromoted = true;
-          m.promotedUntil = expiresAt;
-        }
+  const now = new Date();
+  const maxAllowedMenuOffers = business.adLimits?.maxMenuSpecialOffers;
+  if (typeof maxAllowedMenuOffers === 'number' && maxAllowedMenuOffers > 0) {
+    const incomingMenuDishCount = requestedItems.filter(
+      (i) => i.type === 'menu_dish_ad' && (Boolean(i.targetItemId) || i.targetItemType !== 'business')
+    ).length;
+    if (incomingMenuDishCount > maxAllowedMenuOffers) {
+      res.status(400).json({
+        success: false,
+        message: `You can activate up to ${maxAllowedMenuOffers} menu special offers with your current plan`,
       });
-    }
-    if (Array.isArray(business.sets)) {
-      business.sets.forEach((s: any) => {
-        if (String(s._id) === String(targetItemId) || s.name === targetItemName) {
-          s.isPromoted = true;
-          s.promotedUntil = expiresAt;
-        }
-      });
+      return;
     }
   }
 
+  const startsAt = now;
+
+  for (const item of requestedItems) {
+    const days = Math.max(1, Math.min(365, Number(item.durationDays ?? durationDays) || 14));
+    const expiresAt = new Date(startsAt);
+    expiresAt.setDate(expiresAt.getDate() + days);
+
+    const parsedSpecialPrice =
+      item.specialPrice !== undefined && Number(item.specialPrice) > 0
+        ? Number(item.specialPrice)
+        : undefined;
+    const parsedOriginalPrice =
+      item.originalPrice !== undefined && Number(item.originalPrice) > 0
+        ? Number(item.originalPrice)
+        : item.targetItemPrice !== undefined
+          ? Number(item.targetItemPrice)
+          : undefined;
+    const resolvedPrice = parsedSpecialPrice ?? parsedOriginalPrice;
+
+    const newPromo = {
+      type: item.type,
+      title: item.title || item.type,
+      targetItemId: item.targetItemId || undefined,
+      targetItemName: item.targetItemName || undefined,
+      targetItemImage: item.targetItemImage || undefined,
+      targetItemPrice: resolvedPrice,
+      originalPrice: parsedOriginalPrice,
+      specialPrice: parsedSpecialPrice,
+      badgeLabel: item.badgeLabel || (item.type === 'menu_dish_ad' ? 'Հատուկ առաջարկ' : undefined),
+      targetItemType: item.targetItemType || undefined,
+      tagline: item.tagline || undefined,
+      pricePaid: Number(item.pricePaid) || 0,
+      durationDays: days,
+      active: true,
+      startsAt,
+      expiresAt,
+      priorityOrder: 9999,
+      isPinned: false,
+      grantedByAdmin: false,
+      impressions: 0,
+      clicks: 0,
+    };
+
+    business.promotions.push(newPromo as any);
+
+    if (item.type === 'vip_package' || item.type === 'hero_banner') {
+      business.featured = true;
+      business.featuredSlider = {
+        ...(business.featuredSlider || {}),
+        active: true,
+        expiresAt,
+        order: business.featuredSlider?.order ?? 9999,
+        status: business.featuredSlider?.status && business.featuredSlider.status !== 'none'
+          ? business.featuredSlider.status
+          : 'recommended',
+      };
+      business.premiumSlider = {
+        ...(business.premiumSlider || {}),
+        active: true,
+        expiresAt,
+        order: business.premiumSlider?.order ?? 9999,
+      };
+    } else if (item.type === 'premium_logo_slider') {
+      business.premiumSlider = {
+        ...(business.premiumSlider || {}),
+        active: true,
+        expiresAt,
+        order: business.premiumSlider?.order ?? 9999,
+      };
+    } else if (item.type === 'recommended_restaurant') {
+      business.featured = true;
+      business.featuredSlider = {
+        ...(business.featuredSlider || {}),
+        active: true,
+        expiresAt,
+        order: business.featuredSlider?.order ?? 9999,
+        status: business.featuredSlider?.status && business.featuredSlider.status !== 'none'
+          ? business.featuredSlider.status
+          : 'recommended',
+      };
+    } else if (item.type === 'menu_showcase_logo') {
+      business.menuShowcase = {
+        ...(business.menuShowcase || {}),
+        active: true,
+        expiresAt,
+        order: business.menuShowcase?.order ?? 9999,
+        status: business.menuShowcase?.status && business.menuShowcase.status !== 'none'
+          ? business.menuShowcase.status
+          : 'recommended',
+      };
+    } else if (item.type === 'discover_badge_map') {
+      business.featured = true;
+      business.discoverBoost = {
+        ...(business.discoverBoost || {}),
+        active: true,
+        expiresAt,
+        order: business.discoverBoost?.order ?? 9999,
+      };
+    } else if (item.type === 'menu_dish_ad') {
+      if (item.targetItemId || item.targetItemName) {
+        for (const collection of [business.menu, business.sets]) {
+          if (!Array.isArray(collection)) continue;
+          collection.forEach((entry: any) => {
+            if (String(entry._id) === String(item.targetItemId) || entry.name === item.targetItemName) {
+              entry.isPromoted = true;
+              entry.isSpecialOffer = true;
+              entry.promotedUntil = expiresAt;
+              if (parsedSpecialPrice !== undefined) {
+                entry.specialPrice = parsedSpecialPrice;
+              }
+              if (item.tagline) {
+                entry.promoTagline = item.tagline;
+              }
+            }
+          });
+        }
+      }
+    }
+  }
+
+  syncBusinessPromotionFlags(business, startsAt);
   await business.save();
 
   res.status(201).json({
@@ -1295,22 +1545,61 @@ export const deactivatePromotion = asyncHandler(async (req: Request & { user?: a
     return;
   }
 
+  let deactivatedPromo: any = null;
   business.promotions = (business.promotions || []).map((p: any) => {
     if (String(p._id) === String(promoId)) {
       p.active = false;
+      deactivatedPromo = p;
     }
     return p;
   });
 
   const now = new Date();
-  const stillActive = (business.promotions || []).filter(
-    (p: any) => p.active && (!p.expiresAt || new Date(p.expiresAt) > now)
-  );
-  business.isPromoted = stillActive.length > 0;
-  if (stillActive.length === 0) {
-    business.adTier = 'none';
+  const stillActive = getActivePromotions(business.promotions, now);
+
+  if (deactivatedPromo) {
+    const stillHasLogoSlider = stillActive.some(
+      (p: any) => p.type === 'premium_logo_slider' || p.type === 'vip_package' || p.type === 'hero_banner'
+    );
+    if (
+      !stillHasLogoSlider &&
+      (deactivatedPromo.type === 'premium_logo_slider' ||
+        deactivatedPromo.type === 'vip_package' ||
+        deactivatedPromo.type === 'hero_banner') &&
+      business.premiumSlider
+    ) {
+      business.premiumSlider.active = false;
+    }
+
+    const stillHasFeaturedSlider = stillActive.some(
+      (p: any) => p.type === 'recommended_restaurant' || p.type === 'vip_package' || p.type === 'hero_banner'
+    );
+    if (
+      !stillHasFeaturedSlider &&
+      (deactivatedPromo.type === 'recommended_restaurant' ||
+        deactivatedPromo.type === 'vip_package' ||
+        deactivatedPromo.type === 'hero_banner') &&
+      business.featuredSlider
+    ) {
+      business.featuredSlider.active = false;
+    }
+
+    const stillHasMenuShowcase = stillActive.some((p: any) => p.type === 'menu_showcase_logo');
+    if (!stillHasMenuShowcase && deactivatedPromo.type === 'menu_showcase_logo' && business.menuShowcase) {
+      business.menuShowcase.active = false;
+    }
+
+    const stillHasDiscoverBoost = stillActive.some((p: any) => p.type === 'discover_badge_map');
+    if (!stillHasDiscoverBoost && deactivatedPromo.type === 'discover_badge_map' && business.discoverBoost) {
+      business.discoverBoost.active = false;
+    }
+
+    if (deactivatedPromo.type === 'menu_dish_ad' && (deactivatedPromo.targetItemId || deactivatedPromo.targetItemName)) {
+      clearUnusedMenuItemFlags(business, stillActive, deactivatedPromo.targetItemId, deactivatedPromo.targetItemName);
+    }
   }
 
+  syncBusinessPromotionFlags(business, now);
   await business.save();
 
   res.status(200).json({

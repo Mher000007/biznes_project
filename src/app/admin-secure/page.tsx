@@ -8,13 +8,14 @@ import StatusRibbon, {
   FEATURED_STATUS_PRESETS,
   resolveFeaturedStatusDisplay,
 } from "@/components/common/StatusRibbon";
+import AdminAdsControlPanel from "@/components/admin/AdminAdsControlPanel";
 import {
   BarChart3, Building2, CalendarDays, Gem, Flag, Users,
   Mail, Phone, Trash2, CheckCircle2,
   X, Ban, RefreshCw, LogOut, CheckCircle, AlertOctagon,
   UserCircle2, Crown, Briefcase, Star, Eye, EyeOff, Tag, Award,
   MessageSquare, Send, CheckSquare, Square, HeadphonesIcon, Coins, ImageIcon, PlusCircle, GripVertical, Sparkles,
-  MapPin, Link2, Search
+  MapPin, Link2, Search, Megaphone
 } from "lucide-react";
 
 const API = getApiUrl();
@@ -135,11 +136,38 @@ interface Business {
     active: boolean;
     expiresAt?: string;
     order?: number;
+    isPinned?: boolean;
+    pinnedPosition?: number;
     status?: string;
     statusLabel?: string;
     badgeColor?: string;
     foldColor?: string;
   };
+  menuShowcase?: {
+    active: boolean;
+    expiresAt?: string;
+    order?: number;
+    isPinned?: boolean;
+    pinnedPosition?: number;
+    status?: string;
+    statusLabel?: string;
+    badgeColor?: string;
+    foldColor?: string;
+  };
+  discoverBoost?: {
+    active: boolean;
+    expiresAt?: string;
+    order?: number;
+    isPinned?: boolean;
+    pinnedPosition?: number;
+    badgeLabel?: string;
+  };
+  adLimits?: {
+    maxMenuSpecialOffers?: number;
+  };
+  promotions?: any[];
+  menu?: any[];
+  sets?: any[];
 }
 interface Booking {
   _id: string; customerName: string; customerPhone: string;
@@ -205,7 +233,7 @@ interface PromoCode {
   createdAt: string;
 }
 
-type TabKey = "overview" | "businesses" | "bookings" | "subscriptions" | "reviews" | "users" | "promocodes" | "messages" | "livechat" | "heroimages" | "slider" | "featuredSlider";
+type TabKey = "overview" | "businesses" | "bookings" | "subscriptions" | "reviews" | "users" | "promocodes" | "messages" | "livechat" | "heroimages" | "slider" | "featuredSlider" | "adsmanager";
 
 function getToken() {
   if (typeof window === "undefined") return null;
@@ -468,8 +496,8 @@ function AdminDashboard({ onLogout }: { onLogout: () => void }) {
   const [featuredDuration, setFeaturedDuration] = useState(30);
   const [featuredStatusKey, setFeaturedStatusKey] = useState<string>("vip");
   const [featuredStatusLabel, setFeaturedStatusLabel] = useState<string>("");
-  const [featuredBadgeColor, setFeaturedBadgeColor] = useState<string>("#6d28d9");
-  const [featuredFoldColor, setFeaturedFoldColor] = useState<string>("#3e1c96");
+  const [featuredBadgeColor, setFeaturedBadgeColor] = useState<string>("#00c85373");
+  const [featuredFoldColor, setFeaturedFoldColor] = useState<string>("#00963f66");
   const [featuredUpdatingId, setFeaturedUpdatingId] = useState<string | null>(null);
   const [featuredSaving, setFeaturedSaving] = useState(false);
   const [featuredSearchTerm, setFeaturedSearchTerm] = useState("");
@@ -500,13 +528,13 @@ function AdminDashboard({ onLogout }: { onLogout: () => void }) {
         const preset = FEATURED_STATUS_PRESETS.find((p) => p.key === key);
         setFeaturedStatusKey(key);
         setFeaturedStatusLabel(fs.statusLabel || "");
-        setFeaturedBadgeColor(fs.badgeColor || preset?.bgColor || "#6d28d9");
-        setFeaturedFoldColor(fs.foldColor || preset?.foldColor || "#3e1c96");
+        setFeaturedBadgeColor(fs.badgeColor || preset?.bgColor || "#00c85373");
+        setFeaturedFoldColor(fs.foldColor || preset?.foldColor || "#00963f66");
       } else {
         setFeaturedStatusKey("vip");
         setFeaturedStatusLabel("");
-        setFeaturedBadgeColor("#6d28d9");
-        setFeaturedFoldColor("#3e1c96");
+        setFeaturedBadgeColor("#00c85373");
+        setFeaturedFoldColor("#00963f66");
       }
       setFeaturedDuration(30);
     } else {
@@ -514,8 +542,8 @@ function AdminDashboard({ onLogout }: { onLogout: () => void }) {
       setFeaturedSearchTerm("");
       setFeaturedStatusKey("vip");
       setFeaturedStatusLabel("");
-      setFeaturedBadgeColor("#6d28d9");
-      setFeaturedFoldColor("#3e1c96");
+      setFeaturedBadgeColor("#00c85373");
+      setFeaturedFoldColor("#00963f66");
       setFeaturedDuration(30);
     }
     setFeaturedModalOpen(true);
@@ -987,6 +1015,7 @@ function AdminDashboard({ onLogout }: { onLogout: () => void }) {
     { key: "heroimages", label: "Հերո Պատկերներ", Icon: ImageIcon },
     { key: "slider", label: "Պրեմիում Սլայդեր", Icon: Star },
     { key: "featuredSlider", label: "Առաջարկվող Բիզնեսներ", Icon: Sparkles },
+    { key: "adsmanager", label: "Գովազդներ և Դիրքեր", Icon: Megaphone },
   ];
 
   const tabBtn = (t: TabDef) => {
@@ -3161,6 +3190,15 @@ return (
               })()}
             </div>
           </div>
+        )}
+
+        {tab === "adsmanager" && (
+          <AdminAdsControlPanel
+            businesses={businesses}
+            onBusinessesChange={(next) => setBusinesses(next)}
+            authHeaders={authHeaders}
+            onReloadBusinesses={load}
+          />
         )}
 
       </main>

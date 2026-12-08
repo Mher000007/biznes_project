@@ -31,6 +31,9 @@ interface MenuDish {
   description?: string;
   ingredients?: string;
   price?: number;
+  specialPrice?: number;
+  isSpecialOffer?: boolean;
+  promoTagline?: string;
   weight?: string;
   category?: string;
   image?: string;
@@ -176,6 +179,11 @@ export default function MenusDirectoryPage() {
     });
 
     return [...base].sort((a, b) => {
+      // Preserve backend menuShowcase pinned & ordered ranking first
+      const showcaseA = Boolean(a.hasMenuShowcasePromo || a.menuShowcase?.active);
+      const showcaseB = Boolean(b.hasMenuShowcasePromo || b.menuShowcase?.active);
+      if (showcaseA && showcaseB) return 0;
+      if (showcaseA !== showcaseB) return showcaseA ? -1 : 1;
       if (Boolean(b.isPromoted) !== Boolean(a.isPromoted)) {
         return Number(Boolean(b.isPromoted)) - Number(Boolean(a.isPromoted));
       }
@@ -185,7 +193,11 @@ export default function MenusDirectoryPage() {
 
   const dishes: MenuDish[] = useMemo(() => {
     if (!Array.isArray(selectedBusiness?.menu)) return [];
-    return selectedBusiness.menu;
+    return [...selectedBusiness.menu].sort((a: MenuDish, b: MenuDish) => {
+      if (Boolean(a.isSpecialOffer) !== Boolean(b.isSpecialOffer)) return a.isSpecialOffer ? -1 : 1;
+      if (Boolean(a.isPromoted) !== Boolean(b.isPromoted)) return a.isPromoted ? -1 : 1;
+      return 0;
+    });
   }, [selectedBusiness]);
 
   const dishCategories = useMemo(() => {
@@ -615,18 +627,38 @@ export default function MenusDirectoryPage() {
                                   {dish.category}
                                 </span>
                               )}
-                              {dish.isPromoted && (
+                              {(dish.isSpecialOffer || dish.isPromoted) && (
                                 <span className="ml-auto inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-gradient-to-r from-amber-500 to-orange-500 text-white text-[10px] font-black shadow">
                                   <Sparkles className="w-3 h-3" />
-                                  {labels.featuredDish}
+                                  {dish.isSpecialOffer
+                                    ? locale === "hy"
+                                      ? "Հատուկ առաջարկ"
+                                      : locale === "ru"
+                                      ? "Спецпредложение"
+                                      : "Special Offer"
+                                    : labels.featuredDish}
                                 </span>
                               )}
                             </div>
 
                             <div className="absolute bottom-3 left-3 right-3 flex items-end justify-between gap-2">
-                              <span className="px-3 py-1 rounded-xl bg-emerald-500 text-white font-black text-sm shadow-lg">
-                                {Number(dish.price || 0).toLocaleString()} ֏
-                              </span>
+                              <div className="flex items-center gap-1.5 flex-wrap">
+                                <span className="px-3 py-1 rounded-xl bg-emerald-500 text-white font-black text-sm shadow-lg tabular-nums">
+                                  {Number(
+                                    dish.specialPrice && dish.specialPrice > 0
+                                      ? dish.specialPrice
+                                      : dish.price || 0
+                                  ).toLocaleString()}{" "}
+                                  ֏
+                                </span>
+                                {dish.specialPrice &&
+                                  dish.price &&
+                                  dish.price > dish.specialPrice && (
+                                    <span className="px-2 py-0.5 rounded-lg bg-black/65 backdrop-blur-md text-white/85 text-xs line-through tabular-nums">
+                                      {Number(dish.price).toLocaleString()} ֏
+                                    </span>
+                                  )}
+                              </div>
                               {dish.weight && (
                                 <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-black/65 backdrop-blur-md text-white text-[11px] font-bold">
                                   <Scale className="w-3 h-3 text-emerald-400" />
@@ -640,6 +672,11 @@ export default function MenusDirectoryPage() {
                             <h3 className="text-base font-extrabold text-[hsl(var(--foreground))] group-hover:text-emerald-600 dark:group-hover:text-emerald-400 transition-colors line-clamp-1">
                               {dish.name}
                             </h3>
+                            {dish.promoTagline && (dish.isSpecialOffer || dish.isPromoted) && (
+                              <p className="text-[11px] font-bold text-amber-600 dark:text-amber-400">
+                                {dish.promoTagline}
+                              </p>
+                            )}
                             {(dish.ingredients || dish.description) && (
                               <p className="text-xs text-[hsl(var(--muted-foreground))] leading-relaxed line-clamp-2">
                                 <span className="font-bold text-[hsl(var(--foreground))]/80 mr-1">

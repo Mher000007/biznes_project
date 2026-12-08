@@ -17,6 +17,11 @@ import { AuthRequest } from '../middleware/auth.js';
 import { sendReportResolutionEmail } from '../utils/emailService.js';
 import { haversineDistanceMeters, normalizePlaceSearchName } from '../utils/externalPlaceHelper.js';
 import { normalizePhoneE164 } from '../utils/validators.js';
+import {
+  syncBusinessPromotionFlags,
+  clearUnusedMenuItemFlags,
+  getActivePromotions,
+} from '../utils/promotionSort.js';
 
 // ─── GET admin aggregate stats ───────────────────────────────────────────────
 export const getAdminStats = asyncHandler(
@@ -1055,18 +1060,31 @@ export const updatePremiumSlider = asyncHandler(
       return;
     }
 
-    let expiresAt = undefined;
+    let expiresAt: Date | undefined = undefined;
     if (active) {
       expiresAt = new Date();
       if (durationInDays && durationInDays !== -1) {
-        expiresAt.setDate(expiresAt.getDate() + durationInDays);
+        expiresAt.setDate(expiresAt.getDate() + Number(durationInDays));
       } else {
         // permanent
         expiresAt.setFullYear(expiresAt.getFullYear() + 100);
       }
     }
 
-    business.premiumSlider = { active, expiresAt };
+    business.premiumSlider = {
+      ...(business.premiumSlider || {}),
+      active: Boolean(active),
+      expiresAt,
+      order: business.premiumSlider?.order ?? 9999,
+      isPinned: Boolean(req.body.isPinned ?? (active ? business.premiumSlider?.isPinned : false)),
+      pinnedPosition:
+        req.body.pinnedPosition !== undefined
+          ? Number(req.body.pinnedPosition)
+          : active
+            ? business.premiumSlider?.pinnedPosition
+            : undefined,
+    };
+    syncBusinessPromotionFlags(business);
     await business.save();
 
     res.status(200).json({ success: true, data: business });
@@ -1117,12 +1135,15 @@ export const updateFeaturedSlider = asyncHandler(
       business.featuredSlider = {
         active: false,
         expiresAt: undefined,
-        order: 0,
+        order: 9999,
+        isPinned: false,
+        pinnedPosition: undefined,
         status: 'none',
         statusLabel: '',
         badgeColor: '',
         foldColor: '',
       };
+      syncBusinessPromotionFlags(business);
       await business.save();
       res.status(200).json({ success: true, data: business });
       return;
@@ -1142,12 +1163,18 @@ export const updateFeaturedSlider = asyncHandler(
     business.featuredSlider = {
       active: true,
       expiresAt,
-      order: business.featuredSlider?.order ?? 0,
+      order: business.featuredSlider?.order ?? 9999,
+      isPinned: Boolean(req.body.isPinned ?? business.featuredSlider?.isPinned),
+      pinnedPosition:
+        req.body.pinnedPosition !== undefined
+          ? Number(req.body.pinnedPosition)
+          : business.featuredSlider?.pinnedPosition,
       status: status !== undefined ? status : (business.featuredSlider?.status || 'none'),
       statusLabel: statusLabel !== undefined ? statusLabel : (business.featuredSlider?.statusLabel || ''),
       badgeColor: badgeColor !== undefined ? badgeColor : (business.featuredSlider?.badgeColor || ''),
       foldColor: foldColor !== undefined ? foldColor : (business.featuredSlider?.foldColor || ''),
     };
+    syncBusinessPromotionFlags(business);
     await business.save();
 
     res.status(200).json({ success: true, data: business });
@@ -1177,5 +1204,483 @@ export const reorderFeaturedSlider = asyncHandler(
     }
 
     res.status(200).json({ success: true });
+  }
+);
+
+function computeAdminExpiry(durationInDays?: number): Date {
+  const expiresAt = new Date();
+  if (durationInDays === -1) {
+    expiresAt.setFullYear(expiresAt.getFullYear() + 100);
+    return expiresAt;
+  }
+  const safeDays = Math.max(1, Math.min(3650, Number(durationInDays) || 30));
+  expiresAt.setDate(expiresAt.getDate() + safeDays);
+  return expiresAt;
+}
+
+const ADMIN_AD_SECTIONS = [
+  'premium_logo_slider',
+  'recommended_restaurant',
+  'menu_showcase_logo',
+  'discover_badge_map',
+  'menu_dish_ad',
+  'hero_banner',
+] as const;
+
+type AdminAdSection = (typeof ADMIN_AD_SECTIONS)[number];
+
+const SECTION_DEFAULT_TITLES: Record<AdminAdSection, string> = {
+  premium_logo_slider: 'Գլխավոր էջի լոգոների սլայդեր',
+  recommended_restaurant: '«Առաջարկվող բիզնեսներ» բաժին և պիտակ',
+  menu_showcase_logo: '«Մենյու և առաջարկներ» բաժնում լոգո և տարբերանշան',
+  discover_badge_map: 'Discover վերևի դիրք և քարտեզի ոսկե պին',
+  menu_dish_ad: 'Մենյուի հատուկ առաջարկ',
+  hero_banner: 'Գլխավոր Hero բաններ',
+};
+
+// @desc    Grant any ad placement for free from Admin Panel with custom duration, limits & pinning
+// @route   POST /api/admin/ads/grant
+// @access  Private/Admin
+export const grantAdminAd = asyncHandler(
+  async (req: AuthRequest, res: Response): Promise<void> => {
+    const {
+      businessId,
+      section,
+      durationInDays = 30,
+      isPinned = false,
+      pinnedPosition,
+      status = 'recommended',
+      statusLabel = '',
+      badgeColor = '',
+      foldColor = '',
+      badgeLabel = 'Հատուկ առաջարկ',
+      maxMenuSpecialOffers,
+      offerItems,
+    } = req.body;
+
+    if (!businessId || !mongoose.Types.ObjectId.isValid(businessId)) {
+      res.status(400).json({ success: false, message: 'Valid businessId is required' });
+      return;
+    }
+    if (!ADMIN_AD_SECTIONS.includes(section)) {
+      res.status(400).json({ success: false, message: 'Invalid ad section type' });
+      return;
+    }
+
+    const business: any = await Business.findById(businessId);
+    if (!business) {
+      res.status(404).json({ success: false, message: 'Business not found' });
+      return;
+    }
+
+    const now = new Date();
+    const expiresAt = computeAdminExpiry(durationInDays);
+    const resolvedDays = durationInDays === -1 ? 36500 : Math.max(1, Math.min(3650, Number(durationInDays) || 30));
+    const parsedPinnedPos =
+      pinnedPosition !== undefined && pinnedPosition !== null && pinnedPosition !== ''
+        ? Math.max(0, Number(pinnedPosition) || 0)
+        : undefined;
+    const effectiveOrder = isPinned && parsedPinnedPos !== undefined ? parsedPinnedPos : 9999;
+
+    if (maxMenuSpecialOffers !== undefined) {
+      const parsedLimit = Number(maxMenuSpecialOffers);
+      business.adLimits = {
+        ...(business.adLimits || {}),
+        maxMenuSpecialOffers: parsedLimit > 0 ? parsedLimit : undefined,
+      };
+    }
+
+    if (!Array.isArray(business.promotions)) {
+      business.promotions = [];
+    }
+
+    if (section === 'premium_logo_slider') {
+      business.premiumSlider = {
+        ...(business.premiumSlider || {}),
+        active: true,
+        expiresAt,
+        order: parsedPinnedPos ?? business.premiumSlider?.order ?? 9999,
+        isPinned: Boolean(isPinned),
+        pinnedPosition: Boolean(isPinned) ? parsedPinnedPos ?? 0 : undefined,
+      };
+    } else if (section === 'recommended_restaurant') {
+      business.featured = true;
+      business.featuredSlider = {
+        ...(business.featuredSlider || {}),
+        active: true,
+        expiresAt,
+        order: parsedPinnedPos ?? business.featuredSlider?.order ?? 9999,
+        isPinned: Boolean(isPinned),
+        pinnedPosition: Boolean(isPinned) ? parsedPinnedPos ?? 0 : undefined,
+        status: status || business.featuredSlider?.status || 'recommended',
+        statusLabel: statusLabel !== undefined ? statusLabel : business.featuredSlider?.statusLabel || '',
+        badgeColor: badgeColor !== undefined ? badgeColor : business.featuredSlider?.badgeColor || '',
+        foldColor: foldColor !== undefined ? foldColor : business.featuredSlider?.foldColor || '',
+      };
+    } else if (section === 'menu_showcase_logo') {
+      business.menuShowcase = {
+        ...(business.menuShowcase || {}),
+        active: true,
+        expiresAt,
+        order: parsedPinnedPos ?? business.menuShowcase?.order ?? 9999,
+        isPinned: Boolean(isPinned),
+        pinnedPosition: Boolean(isPinned) ? parsedPinnedPos ?? 0 : undefined,
+        status: status || business.menuShowcase?.status || 'recommended',
+        statusLabel: statusLabel !== undefined ? statusLabel : business.menuShowcase?.statusLabel || '',
+        badgeColor: badgeColor !== undefined ? badgeColor : business.menuShowcase?.badgeColor || '',
+        foldColor: foldColor !== undefined ? foldColor : business.menuShowcase?.foldColor || '',
+      };
+    } else if (section === 'discover_badge_map') {
+      business.featured = true;
+      business.discoverBoost = {
+        ...(business.discoverBoost || {}),
+        active: true,
+        expiresAt,
+        order: parsedPinnedPos ?? business.discoverBoost?.order ?? 9999,
+        isPinned: Boolean(isPinned),
+        pinnedPosition: Boolean(isPinned) ? parsedPinnedPos ?? 0 : undefined,
+        badgeLabel: badgeLabel || statusLabel || business.discoverBoost?.badgeLabel || '',
+      };
+    } else if (section === 'hero_banner') {
+      business.featured = true;
+      business.premiumSlider = {
+        ...(business.premiumSlider || {}),
+        active: true,
+        expiresAt,
+        order: parsedPinnedPos ?? business.premiumSlider?.order ?? 9999,
+        isPinned: Boolean(isPinned),
+        pinnedPosition: Boolean(isPinned) ? parsedPinnedPos ?? 0 : undefined,
+      };
+      business.featuredSlider = {
+        ...(business.featuredSlider || {}),
+        active: true,
+        expiresAt,
+        order: parsedPinnedPos ?? business.featuredSlider?.order ?? 9999,
+        isPinned: Boolean(isPinned),
+        pinnedPosition: Boolean(isPinned) ? parsedPinnedPos ?? 0 : undefined,
+        status: status || 'vip',
+        statusLabel: statusLabel || '',
+        badgeColor: badgeColor || '',
+        foldColor: foldColor || '',
+      };
+    }
+
+    if (section === 'menu_dish_ad') {
+      const normalizedOffers = Array.isArray(offerItems) && offerItems.length > 0
+        ? offerItems
+        : [{ targetItemName: business.name, targetItemType: 'business', tagline: badgeLabel || 'Հատուկ առաջարկ' }];
+
+      for (const offer of normalizedOffers) {
+        const parsedSpecial =
+          offer.specialPrice !== undefined && Number(offer.specialPrice) > 0
+            ? Number(offer.specialPrice)
+            : undefined;
+        const parsedOriginal =
+          offer.originalPrice !== undefined && Number(offer.originalPrice) > 0
+            ? Number(offer.originalPrice)
+            : undefined;
+
+        const existingIdx = business.promotions.findIndex(
+          (p: any) =>
+            p.type === 'menu_dish_ad' &&
+            ((offer.targetItemId && String(p.targetItemId) === String(offer.targetItemId)) ||
+              (offer.targetItemName && p.targetItemName === offer.targetItemName))
+        );
+
+        const promoPayload = {
+          type: 'menu_dish_ad',
+          title: SECTION_DEFAULT_TITLES.menu_dish_ad,
+          targetItemId: offer.targetItemId || undefined,
+          targetItemName: offer.targetItemName || business.name,
+          targetItemImage: offer.targetItemImage || business.logo || '',
+          targetItemPrice: parsedSpecial ?? parsedOriginal ?? 0,
+          originalPrice: parsedOriginal,
+          specialPrice: parsedSpecial,
+          badgeLabel: badgeLabel || 'Հատուկ առաջարկ',
+          targetItemType: offer.targetItemType || 'dish',
+          tagline: offer.tagline || 'Հատուկ առաջարկ մեր մենյուից',
+          pricePaid: 0,
+          durationDays: resolvedDays,
+          active: true,
+          startsAt: now,
+          expiresAt,
+          priorityOrder: effectiveOrder,
+          isPinned: Boolean(isPinned),
+          pinnedPosition: Boolean(isPinned) ? parsedPinnedPos ?? 0 : undefined,
+          grantedByAdmin: true,
+          impressions: existingIdx >= 0 ? business.promotions[existingIdx].impressions || 0 : 0,
+          clicks: existingIdx >= 0 ? business.promotions[existingIdx].clicks || 0 : 0,
+        };
+
+        if (existingIdx >= 0) {
+          business.promotions[existingIdx] = {
+            ...business.promotions[existingIdx].toObject?.(),
+            ...promoPayload,
+          };
+        } else {
+          business.promotions.push(promoPayload);
+        }
+
+        if (offer.targetItemId || offer.targetItemName) {
+          for (const collection of [business.menu, business.sets]) {
+            if (!Array.isArray(collection)) continue;
+            collection.forEach((entry: any) => {
+              if (String(entry._id) === String(offer.targetItemId) || entry.name === offer.targetItemName) {
+                entry.isPromoted = true;
+                entry.isSpecialOffer = true;
+                entry.promotedUntil = expiresAt;
+                if (parsedSpecial !== undefined) entry.specialPrice = parsedSpecial;
+                if (offer.tagline) entry.promoTagline = offer.tagline;
+              }
+            });
+          }
+        }
+      }
+    } else {
+      // Deactivate any older duplicated self-serve entry of same type or refresh existing active admin entry
+      const existingIdx = business.promotions.findIndex((p: any) => p.type === section && p.active);
+      const promoPayload = {
+        type: section,
+        title: SECTION_DEFAULT_TITLES[section as AdminAdSection] || section,
+        targetItemName: business.name,
+        targetItemImage: business.logo || '',
+        targetItemType: 'business',
+        badgeLabel: statusLabel || badgeLabel || undefined,
+        pricePaid: 0,
+        durationDays: resolvedDays,
+        active: true,
+        startsAt: now,
+        expiresAt,
+        priorityOrder: effectiveOrder,
+        isPinned: Boolean(isPinned),
+        pinnedPosition: Boolean(isPinned) ? parsedPinnedPos ?? 0 : undefined,
+        grantedByAdmin: true,
+        impressions: existingIdx >= 0 ? business.promotions[existingIdx].impressions || 0 : 0,
+        clicks: existingIdx >= 0 ? business.promotions[existingIdx].clicks || 0 : 0,
+      };
+      if (existingIdx >= 0) {
+        business.promotions[existingIdx] = {
+          ...business.promotions[existingIdx].toObject?.(),
+          ...promoPayload,
+        };
+      } else {
+        business.promotions.push(promoPayload);
+      }
+    }
+
+    syncBusinessPromotionFlags(business, now);
+    await business.save();
+
+    res.status(200).json({ success: true, data: business });
+  }
+);
+
+// @desc    Reorder & pin/unpin entries within any placement section
+// @route   PUT /api/admin/ads/section-reorder
+// @access  Private/Admin
+export const reorderSectionAds = asyncHandler(
+  async (req: AuthRequest, res: Response): Promise<void> => {
+    const { section, items } = req.body;
+    if (!ADMIN_AD_SECTIONS.includes(section) || !Array.isArray(items)) {
+      res.status(400).json({ success: false, message: 'Valid section and items array are required' });
+      return;
+    }
+
+    const sectionFieldMap: Record<string, string> = {
+      premium_logo_slider: 'premiumSlider',
+      recommended_restaurant: 'featuredSlider',
+      menu_showcase_logo: 'menuShowcase',
+      discover_badge_map: 'discoverBoost',
+    };
+
+    if (section === 'menu_dish_ad') {
+      const groupedByBiz = new Map<
+        string,
+        Array<{ promoId?: string; order: number; isPinned: boolean; pinnedPosition?: number }>
+      >();
+      for (let i = 0; i < items.length; i++) {
+        const entry = items[i];
+        if (!entry?.businessId) continue;
+        const arr = groupedByBiz.get(entry.businessId) || [];
+        arr.push({
+          promoId: entry.promoId,
+          order: typeof entry.order === 'number' ? entry.order : i,
+          isPinned: Boolean(entry.isPinned),
+          pinnedPosition: Boolean(entry.isPinned)
+            ? typeof entry.pinnedPosition === 'number'
+              ? entry.pinnedPosition
+              : i
+            : undefined,
+        });
+        groupedByBiz.set(entry.businessId, arr);
+      }
+
+      for (const [bizId, updates] of groupedByBiz.entries()) {
+        const biz: any = await Business.findById(bizId);
+        if (!biz || !Array.isArray(biz.promotions)) continue;
+        for (const u of updates) {
+          biz.promotions.forEach((p: any) => {
+            if (p.type === 'menu_dish_ad' && (!u.promoId || String(p._id) === String(u.promoId))) {
+              p.priorityOrder = u.order;
+              p.isPinned = u.isPinned;
+              p.pinnedPosition = u.isPinned ? u.pinnedPosition : undefined;
+            }
+          });
+        }
+        await biz.save();
+      }
+      res.status(200).json({ success: true });
+      return;
+    }
+
+    const field = sectionFieldMap[section];
+    if (field) {
+      const bulkOps = items
+        .filter((entry: any) => entry?.businessId && mongoose.Types.ObjectId.isValid(entry.businessId))
+        .map((entry: any, idx: number) => {
+          const ord = typeof entry.order === 'number' ? entry.order : idx;
+          const pinned = Boolean(entry.isPinned);
+          const pinPos = pinned
+            ? typeof entry.pinnedPosition === 'number'
+              ? entry.pinnedPosition
+              : ord
+            : null;
+          return {
+            updateOne: {
+              filter: { _id: entry.businessId },
+              update: {
+                $set: {
+                  [`${field}.order`]: ord,
+                  [`${field}.isPinned`]: pinned,
+                  ...(pinned
+                    ? { [`${field}.pinnedPosition`]: pinPos }
+                    : { [`${field}.pinnedPosition`]: undefined }),
+                },
+              },
+            },
+          };
+        });
+
+      if (bulkOps.length > 0) {
+        await Business.bulkWrite(bulkOps);
+      }
+    }
+
+    res.status(200).json({ success: true });
+  }
+);
+
+// @desc    Update custom ad limits/quotas for a business
+// @route   PUT /api/admin/ads/business/:businessId/limits
+// @access  Private/Admin
+export const updateBusinessAdLimits = asyncHandler(
+  async (req: AuthRequest, res: Response): Promise<void> => {
+    const { businessId } = req.params;
+    const { maxMenuSpecialOffers } = req.body;
+
+    const business: any = await Business.findById(businessId);
+    if (!business) {
+      res.status(404).json({ success: false, message: 'Business not found' });
+      return;
+    }
+
+    const parsedLimit =
+      maxMenuSpecialOffers === null || maxMenuSpecialOffers === '' || Number(maxMenuSpecialOffers) <= 0
+        ? undefined
+        : Math.max(1, Math.min(100, Number(maxMenuSpecialOffers)));
+
+    business.adLimits = {
+      ...(business.adLimits || {}),
+      maxMenuSpecialOffers: parsedLimit,
+    };
+    await business.save();
+
+    res.status(200).json({ success: true, data: business });
+  }
+);
+
+// @desc    Revoke / disable any ad placement or menu special offer promo from Admin Panel
+// @route   DELETE /api/admin/ads/revoke
+// @access  Private/Admin
+export const revokeAdminAd = asyncHandler(
+  async (req: AuthRequest, res: Response): Promise<void> => {
+    const payload = { ...(req.query || {}), ...(req.body || {}) };
+    const { businessId, section, promoId } = payload as {
+      businessId?: string;
+      section?: string;
+      promoId?: string;
+    };
+
+    if (!businessId || !mongoose.Types.ObjectId.isValid(businessId)) {
+      res.status(400).json({ success: false, message: 'Valid businessId is required' });
+      return;
+    }
+
+    const business: any = await Business.findById(businessId);
+    if (!business) {
+      res.status(404).json({ success: false, message: 'Business not found' });
+      return;
+    }
+
+    const now = new Date();
+    const deactivatedItems: any[] = [];
+    if (Array.isArray(business.promotions)) {
+      business.promotions.forEach((p: any) => {
+        const matchPromoId = promoId && String(p._id) === String(promoId);
+        const matchSection = !promoId && section && p.type === section;
+        if (matchPromoId || matchSection) {
+          p.active = false;
+          deactivatedItems.push(p);
+        }
+      });
+    }
+
+    if (section === 'premium_logo_slider' || section === 'hero_banner') {
+      business.premiumSlider = {
+        ...(business.premiumSlider || {}),
+        active: false,
+        isPinned: false,
+        pinnedPosition: undefined,
+      };
+    }
+    if (section === 'recommended_restaurant' || section === 'hero_banner') {
+      business.featuredSlider = {
+        ...(business.featuredSlider || {}),
+        active: false,
+        isPinned: false,
+        pinnedPosition: undefined,
+      };
+    }
+    if (section === 'menu_showcase_logo') {
+      business.menuShowcase = {
+        ...(business.menuShowcase || {}),
+        active: false,
+        isPinned: false,
+        pinnedPosition: undefined,
+      };
+    }
+    if (section === 'discover_badge_map') {
+      business.discoverBoost = {
+        ...(business.discoverBoost || {}),
+        active: false,
+        isPinned: false,
+        pinnedPosition: undefined,
+      };
+    }
+
+    const stillActive = getActivePromotions(business.promotions, now);
+    if (section === 'menu_dish_ad' || promoId) {
+      for (const d of deactivatedItems) {
+        clearUnusedMenuItemFlags(business, stillActive, d.targetItemId, d.targetItemName);
+      }
+      if (!promoId && section === 'menu_dish_ad') {
+        clearUnusedMenuItemFlags(business, stillActive);
+      }
+    }
+
+    syncBusinessPromotionFlags(business, now);
+    await business.save();
+
+    res.status(200).json({ success: true, data: business });
   }
 );

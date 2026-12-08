@@ -8,6 +8,7 @@ import styles from "./FeaturedBusinesses.module.scss";
 import { useI18n } from "@/i18n";
 import BusinessCard from "@/components/discover/BusinessCard";
 import type { Business } from "@/types/business";
+import { sortWithPinnedSlots } from "@/lib/promotionSort";
 
 interface RankedBusiness {
   id: string;
@@ -73,8 +74,9 @@ function normalizeBusiness(b: any): Business {
     operatingHours: b.operatingHours || b.metadata?.operatingHours || [],
     tags: b.tags || [],
     plan: b.plan || 'premium',
-    isPromoted: Boolean(b.isPromoted),
-    hasPaidPromo: Boolean(b.hasPaidPromo),
+    isPromoted: Boolean(b.hasFeaturedPromo || b.featuredSlider?.active),
+    hasPaidPromo: Boolean(b.hasFeaturedPromo),
+    hasFeaturedPromo: Boolean(b.hasFeaturedPromo),
     featuredSlider: b.featuredSlider || undefined,
     adTier: b.adTier || 'none',
   };
@@ -124,7 +126,9 @@ export default function FeaturedBusinesses() {
         const sliderRaw: any[] = pRes.data?.success && pRes.data.data?.length > 0 ? pRes.data.data : [];
         const promotedRaw: any[] =
           promoRes.data?.success && Array.isArray(promoRes.data.data)
-            ? promoRes.data.data.filter((b: any) => b.isPromoted)
+            ? promoRes.data.data.filter(
+                (b: any) => Boolean(b.hasFeaturedPromo || b.featuredSlider?.active)
+              )
             : [];
 
         const mergedMap = new Map<string, Business>();
@@ -134,7 +138,12 @@ export default function FeaturedBusinesses() {
             mergedMap.set(norm.id, norm);
           }
         }
-        setPremiumBusinesses(Array.from(mergedMap.values()));
+        setPremiumBusinesses(
+          sortWithPinnedSlots(
+            Array.from(mergedMap.values()),
+            (b: any) => b.featuredSlider
+          )
+        );
       } catch (err) {
         setPremiumBusinesses([]);
       }

@@ -26,6 +26,23 @@ const processQueue = (error: any = null) => {
   failedQueue = [];
 };
 
+const retryOriginalRequest = (originalRequest: any) => {
+  if (originalRequest?.headers) {
+    if (typeof originalRequest.headers.delete === "function") {
+      originalRequest.headers.delete("Authorization");
+      originalRequest.headers.delete("authorization");
+    } else {
+      delete originalRequest.headers.Authorization;
+      delete originalRequest.headers.authorization;
+    }
+  }
+  const reqUrl = String(originalRequest?.url || "");
+  if (!originalRequest?.baseURL && (reqUrl.startsWith("/api/") || /^https?:\/\//i.test(reqUrl))) {
+    return axios(originalRequest);
+  }
+  return api(originalRequest);
+};
+
 const responseInterceptor = async (error: any) => {
   const originalRequest = error?.config;
 
@@ -57,7 +74,7 @@ const responseInterceptor = async (error: any) => {
       return new Promise((resolve, reject) => {
         failedQueue.push({ resolve, reject });
       })
-        .then(() => api(originalRequest))
+        .then(() => retryOriginalRequest(originalRequest))
         .catch((err) => Promise.reject(err));
     }
 
@@ -67,7 +84,7 @@ const responseInterceptor = async (error: any) => {
     try {
       await api.post("/auth/refresh");
       processQueue(null);
-      return api(originalRequest);
+      return retryOriginalRequest(originalRequest);
     } catch (refreshError) {
       processQueue(refreshError);
       if (typeof window !== "undefined") {

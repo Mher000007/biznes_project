@@ -1,18 +1,17 @@
 "use client";
 
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import axios from "axios";
 import { useI18n } from "@/i18n";
 import { getApiUrl } from "@/lib/utils";
 import MenuCards from "@/components/landing/MenuCards";
+import menuCardsStyles from "@/components/landing/MenuCards.module.scss";
 import type { FeaturedBadgeInfo } from "@/components/common/StatusRibbon";
 import {
   UtensilsCrossed,
   ArrowRight,
-  MapPin,
   ChefHat,
-  Megaphone,
   ChevronLeft,
   ChevronRight,
 } from "lucide-react";
@@ -24,6 +23,10 @@ interface PromotedAdItem {
   name: string;
   tagline?: string;
   price: number;
+  originalPrice?: number;
+  specialPrice?: number;
+  isSpecialOffer?: boolean;
+  badgeLabel?: string;
   image?: string;
   businessId: string;
   businessName: string;
@@ -54,9 +57,14 @@ export interface ShowcaseRestaurant {
   isPromoted?: boolean;
   hasPaidPromo?: boolean;
   featuredSlider?: FeaturedBadgeInfo | null;
+  hasMenuShowcasePromo?: boolean;
+  hasMenuCardBadge?: boolean;
+  menuShowcase?: FeaturedBadgeInfo | null;
   adTier?: string;
   sampleItems?: string[];
 }
+
+const SPOTLIGHT_AUTO_INTERVAL_MS = 5500;
 
 export default function MenuShowcaseSection() {
   const { locale } = useI18n();
@@ -65,6 +73,8 @@ export default function MenuShowcaseSection() {
   const [restaurants, setRestaurants] = useState<ShowcaseRestaurant[]>([]);
   const [filter, setFilter] = useState<"all" | "with_dishes" | "with_sets" | "promoted">("all");
   const [spotlightIndex, setSpotlightIndex] = useState(0);
+  const [isSpotlightPaused, setIsSpotlightPaused] = useState(false);
+  const [interactionTick, setInteractionTick] = useState(0);
 
   useEffect(() => {
     let mounted = true;
@@ -90,12 +100,30 @@ export default function MenuShowcaseSection() {
   }, []);
 
   useEffect(() => {
-    if (promotedAds.length <= 1) return;
+    if (promotedAds.length === 0) {
+      setSpotlightIndex(0);
+      return;
+    }
+    setSpotlightIndex((prev) => (prev >= promotedAds.length ? 0 : prev));
+  }, [promotedAds.length]);
+
+  const goToSlide = useCallback(
+    (targetIndex: number) => {
+      const total = promotedAds.length;
+      if (total <= 1) return;
+      setSpotlightIndex(((targetIndex % total) + total) % total);
+      setInteractionTick((tick) => tick + 1);
+    },
+    [promotedAds.length]
+  );
+
+  useEffect(() => {
+    if (promotedAds.length <= 1 || isSpotlightPaused) return;
     const timer = setInterval(() => {
       setSpotlightIndex((prev) => (prev + 1) % promotedAds.length);
-    }, 6000);
+    }, SPOTLIGHT_AUTO_INTERVAL_MS);
     return () => clearInterval(timer);
-  }, [promotedAds.length]);
+  }, [promotedAds.length, isSpotlightPaused, interactionTick]);
 
   const filteredRestaurants = useMemo(() => {
     return restaurants.filter((r) => {
@@ -185,7 +213,16 @@ export default function MenuShowcaseSection() {
     },
   }[locale === "hy" || locale === "ru" ? locale : "en"];
 
-  const currentSpotlight = promotedAds[spotlightIndex];
+  const safeIndex = promotedAds.length > 0 ? spotlightIndex % promotedAds.length : 0;
+  const hasMultipleAds = promotedAds.length > 1;
+  const navLabels =
+    locale === "hy"
+      ? { prev: "Նախորդ", next: "Հաջորդ" }
+      : locale === "ru"
+        ? { prev: "Назад", next: "Вперёд" }
+        : { prev: "Previous", next: "Next" };
+  const spotlightThumbWidthPct = 100 / Math.max(1, promotedAds.length);
+  const spotlightThumbOffsetPct = safeIndex * spotlightThumbWidthPct;
 
   if (loading) {
     return (
@@ -226,98 +263,187 @@ export default function MenuShowcaseSection() {
         </div>
       </div>
 
-      {/* Sponsored Food Ad Spotlight Banner (for promoted dish ads) */}
-      {promotedAds.length > 0 && currentSpotlight && (
-        <div className="mb-10 relative overflow-hidden rounded-3xl border border-amber-500/35 bg-gradient-to-br from-slate-950 via-slate-900 to-emerald-950 text-white shadow-2xl">
-          <div className="absolute -top-24 -right-24 w-72 h-72 rounded-full bg-amber-500/15 blur-3xl pointer-events-none" />
-          <div className="absolute -bottom-24 -left-24 w-72 h-72 rounded-full bg-emerald-500/15 blur-3xl pointer-events-none" />
+      {/* Sponsored Food Ad Spotlight Banner (lightweight GPU slide + uniform card size) */}
+      {promotedAds.length > 0 && (
+        <div
+          className={`mb-10 space-y-3 ${menuCardsStyles.root}`}
+          onPointerEnter={(e) => {
+            if (e.pointerType !== "touch") setIsSpotlightPaused(true);
+          }}
+          onPointerLeave={() => setIsSpotlightPaused(false)}
+        >
+          <div className="relative overflow-hidden rounded-3xl border border-amber-500/35 bg-gradient-to-br from-slate-950 via-slate-900 to-emerald-950 text-white shadow-2xl">
+            <div className="absolute -top-24 -right-24 w-72 h-72 rounded-full bg-amber-500/15 blur-3xl pointer-events-none" />
+            <div className="absolute -bottom-24 -left-24 w-72 h-72 rounded-full bg-emerald-500/15 blur-3xl pointer-events-none" />
 
-          <div className="grid grid-cols-1 lg:grid-cols-12 items-center">
-            <div className="lg:col-span-7 p-6 sm:p-9 space-y-5 relative z-10">
-              <div className="flex flex-wrap items-center gap-2.5">
-                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-gradient-to-r from-amber-500 to-orange-500 text-white text-[10px] font-black tracking-wider uppercase shadow-lg shadow-amber-500/30">
-                  <Megaphone className="w-3 h-3" />
-                  {labels.sponsoredBadge}
-                </span>
-                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/10 backdrop-blur-md text-xs font-semibold text-white/90">
-                  <MapPin className="w-3 h-3 text-emerald-400" />
-                  {currentSpotlight.businessName} · {currentSpotlight.businessCity || "Yerevan"}
-                </span>
-              </div>
+            <div
+              className={`flex transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none ${
+                hasMultipleAds ? "will-change-transform" : ""
+              }`}
+              style={{ transform: `translate3d(-${safeIndex * 100}%, 0, 0)` }}
+            >
+              {promotedAds.map((ad, idx) => {
+                const isCurrent = idx === safeIndex;
+                const discountPct =
+                  ad.originalPrice && ad.specialPrice && ad.originalPrice > ad.specialPrice
+                    ? Math.round(((ad.originalPrice - ad.specialPrice) / ad.originalPrice) * 100)
+                    : null;
+                const displayedPrice = Number(ad.specialPrice ?? ad.price);
 
-              <div className="space-y-2">
-                <h3 className="text-2xl sm:text-3xl font-black tracking-tight text-white">
-                  {currentSpotlight.name}
-                </h3>
-                {currentSpotlight.tagline && (
-                  <p className="text-sm sm:text-base text-slate-300 max-w-xl leading-relaxed">
-                    {currentSpotlight.tagline}
-                  </p>
-                )}
-              </div>
+                return (
+                  <div
+                    key={ad.id || idx}
+                    aria-hidden={!isCurrent}
+                    className={`w-full shrink-0 transition-opacity duration-500 motion-reduce:transition-none ${
+                      isCurrent ? "opacity-100" : "opacity-40"
+                    }`}
+                  >
+                    <div className="grid grid-cols-1 grid-rows-[1fr_13rem] sm:grid-rows-[1fr_16rem] lg:grid-cols-12 lg:grid-rows-1 h-[520px] sm:h-[480px] lg:h-[296px]">
+                      <div className="lg:col-span-7 p-5 sm:p-7 xl:p-8 flex flex-col justify-between gap-3 relative z-10 min-w-0 h-full overflow-hidden">
+                        {ad.businessName && (
+                          <div className="flex items-center justify-between gap-3 pb-2.5 border-b border-white/10 min-w-0">
+                            <Link
+                              href={`/menus/${ad.businessSlug}`}
+                              tabIndex={isCurrent ? 0 : -1}
+                              className="inline-flex items-center gap-2.5 max-w-full group/biz min-w-0"
+                            >
+                              {ad.businessLogo ? (
+                                <img
+                                  src={ad.businessLogo}
+                                  alt={ad.businessName}
+                                  decoding="async"
+                                  className="w-7 h-7 rounded-full object-cover ring-1 ring-white/25 shrink-0"
+                                />
+                              ) : (
+                                <span
+                                  aria-hidden="true"
+                                  className="w-7 h-7 rounded-full bg-emerald-500/20 border border-emerald-400/40 text-emerald-300 text-xs font-extrabold flex items-center justify-center shrink-0"
+                                >
+                                  {ad.businessName.trim().charAt(0).toUpperCase()}
+                                </span>
+                              )}
+                              <span className="text-xs sm:text-sm font-bold text-emerald-300 group-hover/biz:text-emerald-200 transition-colors truncate">
+                                {ad.businessName}
+                              </span>
+                            </Link>
+                          </div>
+                        )}
 
-              <div className="flex flex-wrap items-center gap-4 pt-1">
-                {currentSpotlight.price > 0 && (
-                  <div className="px-4 py-2 rounded-2xl bg-white/10 border border-white/15 backdrop-blur-md">
-                    <span className="text-[10px] uppercase tracking-wider text-slate-300 block font-semibold">
-                      {locale === "hy" ? "Արժեք" : "Price"}
-                    </span>
-                    <span className="text-xl font-black text-emerald-400">
-                      {Number(currentSpotlight.price).toLocaleString()} AMD
-                    </span>
+                        <div className="my-auto py-1 space-y-1.5 min-w-0">
+                          <div className="flex flex-wrap items-center gap-2.5 min-w-0">
+                            <h3 className="text-xl sm:text-2xl xl:text-[28px] font-black tracking-tight text-white leading-tight line-clamp-2">
+                              {ad.name}
+                            </h3>
+                            {discountPct !== null && discountPct > 0 && (
+                              <span className="inline-flex items-center px-2.5 py-1 rounded-full bg-emerald-500 text-white text-[10px] font-black tabular-nums shadow shrink-0">
+                                -{discountPct}%
+                              </span>
+                            )}
+                          </div>
+                          <p className="text-xs sm:text-sm text-slate-300/90 max-w-xl leading-relaxed line-clamp-2 min-h-[1.25rem]">
+                            {ad.tagline || "\u00A0"}
+                          </p>
+                        </div>
+
+                        <div className="grid grid-cols-1 sm:grid-cols-2 items-stretch gap-2.5 sm:gap-3 pt-2.5 border-t border-white/10 min-w-0">
+                          {ad.price > 0 && (
+                            <div className="h-[54px] sm:h-[56px] px-3.5 xl:px-4 rounded-2xl bg-white/[0.08] border border-white/15 flex flex-col justify-center min-w-0">
+                              <span className="text-[10px] uppercase tracking-wider text-slate-300 block font-semibold leading-tight">
+                                {ad.isSpecialOffer
+                                  ? locale === "hy"
+                                    ? "Հատուկ գին"
+                                    : locale === "ru"
+                                      ? "Спеццена"
+                                      : "Special price"
+                                  : locale === "hy"
+                                    ? "Արժեք"
+                                    : "Price"}
+                              </span>
+                              <div className="flex items-baseline gap-2 tabular-nums whitespace-nowrap overflow-hidden">
+                                <span className="text-base xl:text-lg font-black text-emerald-400">
+                                  {displayedPrice.toLocaleString()} AMD
+                                </span>
+                                {ad.originalPrice && ad.originalPrice > displayedPrice && (
+                                  <span className="text-[11px] xl:text-xs line-through text-slate-400 truncate">
+                                    {Number(ad.originalPrice).toLocaleString()} AMD
+                                  </span>
+                                )}
+                              </div>
+                            </div>
+                          )}
+
+                          <Link
+                            href={`/menus/${ad.businessSlug}`}
+                            tabIndex={isCurrent ? 0 : -1}
+                            className={`h-[52px] sm:h-[56px] w-full inline-flex items-center justify-center gap-2 px-4 xl:px-5 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-white font-bold text-xs xl:text-sm shadow-xl shadow-emerald-500/25 transition-all hover:-translate-y-0.5 whitespace-nowrap ${
+                              ad.price > 0 ? "" : "sm:col-span-2"
+                            }`}
+                          >
+                            <span className="text-white">{labels.openMenuPage}</span>
+                            <ArrowRight className="w-4 h-4 shrink-0" />
+                          </Link>
+                        </div>
+                      </div>
+
+                      <div className="lg:col-span-5 relative w-full h-full overflow-hidden">
+                        {ad.image ? (
+                          <img
+                            src={ad.image}
+                            alt={ad.name}
+                            decoding="async"
+                            className="absolute inset-0 w-full h-full object-cover transition-transform duration-500 hover:scale-105"
+                          />
+                        ) : (
+                          <div className="absolute inset-0 w-full h-full bg-gradient-to-br from-emerald-900/60 to-amber-900/40 flex items-center justify-center">
+                            <UtensilsCrossed className="w-16 h-16 text-white/30" />
+                          </div>
+                        )}
+                        <div className="absolute inset-0 bg-gradient-to-t lg:bg-gradient-to-r from-slate-950/90 via-slate-950/20 to-transparent" />
+                      </div>
+                    </div>
                   </div>
-                )}
-
-                <Link
-                  href={`/menus/${currentSpotlight.businessSlug}`}
-                  className="inline-flex items-center gap-2.5 px-6 py-3.5 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-white font-bold text-sm shadow-xl shadow-emerald-500/25 transition-all hover:-translate-y-0.5"
-                >
-                  <span className="text-white">{labels.openMenuPage}</span>
-                  <ArrowRight className="w-4 h-4" />
-                </Link>
-
-                {promotedAds.length > 1 && (
-                  <div className="flex items-center gap-1.5 ml-auto">
-                    <button
-                      type="button"
-                      onClick={() =>
-                        setSpotlightIndex(
-                          (prev) => (prev - 1 + promotedAds.length) % promotedAds.length
-                        )
-                      }
-                      className="w-9 h-9 rounded-xl bg-white/10 hover:bg-white/20 flex items-center justify-center transition-colors cursor-pointer"
-                      aria-label="Previous ad"
-                    >
-                      <ChevronLeft className="w-4 h-4" />
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setSpotlightIndex((prev) => (prev + 1) % promotedAds.length)}
-                      className="w-9 h-9 rounded-xl bg-white/10 hover:bg-white/20 flex items-center justify-center transition-colors cursor-pointer"
-                      aria-label="Next ad"
-                    >
-                      <ChevronRight className="w-4 h-4" />
-                    </button>
-                  </div>
-                )}
-              </div>
-            </div>
-
-            <div className="lg:col-span-5 h-56 sm:h-72 lg:h-full min-h-[260px] relative overflow-hidden">
-              {currentSpotlight.image ? (
-                <img
-                  src={currentSpotlight.image}
-                  alt={currentSpotlight.name}
-                  className="w-full h-full object-cover transition-transform duration-700 hover:scale-105"
-                />
-              ) : (
-                <div className="w-full h-full bg-gradient-to-br from-emerald-900/60 to-amber-900/40 flex items-center justify-center">
-                  <UtensilsCrossed className="w-16 h-16 text-white/30" />
-                </div>
-              )}
-              <div className="absolute inset-0 bg-gradient-to-t lg:bg-gradient-to-r from-slate-950/90 via-slate-950/20 to-transparent" />
+                );
+              })}
             </div>
           </div>
+
+          {hasMultipleAds && (
+            <div className={menuCardsStyles.controlsBar} style={{ marginBottom: 0 }}>
+              <div className={menuCardsStyles.progressWrap}>
+                <div className={menuCardsStyles.progressTrack} aria-hidden="true">
+                  <div
+                    className={menuCardsStyles.progressThumb}
+                    style={{
+                      width: `${spotlightThumbWidthPct}%`,
+                      left: `${spotlightThumbOffsetPct}%`,
+                    }}
+                  />
+                </div>
+                <span className="text-xs font-semibold tabular-nums text-[hsl(var(--muted-foreground))]">
+                  {safeIndex + 1}/{promotedAds.length}
+                </span>
+              </div>
+
+              <div className={menuCardsStyles.navGroup}>
+                <button
+                  type="button"
+                  onClick={() => goToSlide(safeIndex - 1)}
+                  aria-label={navLabels.prev}
+                  className={menuCardsStyles.navBtn}
+                >
+                  <ChevronLeft className="w-4 h-4" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => goToSlide(safeIndex + 1)}
+                  aria-label={navLabels.next}
+                  className={menuCardsStyles.navBtn}
+                >
+                  <ChevronRight className="w-4 h-4" />
+                </button>
+              </div>
+            </div>
+          )}
         </div>
       )}
 
@@ -382,6 +508,9 @@ export default function MenuShowcaseSection() {
               image: rest.logo || rest.coverImage || null,
               plan: rest.plan,
               featuredSlider: rest.featuredSlider || null,
+              menuShowcase: rest.menuShowcase || null,
+              hasMenuShowcasePromo: rest.hasMenuShowcasePromo,
+              hasMenuCardBadge: rest.hasMenuCardBadge,
               hasPaidPromo: rest.hasPaidPromo,
             }))}
           />

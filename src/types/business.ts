@@ -44,9 +44,13 @@ export interface Business {
   isVerified: boolean;
   isPromoted?: boolean;
   hasPaidPromo?: boolean;
+  hasDiscoverPromo?: boolean;
+  hasFeaturedPromo?: boolean;
+  hasMenuShowcasePromo?: boolean;
   promotedUntil?: string;
   adTier?: 'none' | 'boost' | 'vip' | 'spotlight';
   activePromotions?: any[];
+  discoverBoost?: any;
   featuredSlider?: {
     active?: boolean;
     expiresAt?: string;

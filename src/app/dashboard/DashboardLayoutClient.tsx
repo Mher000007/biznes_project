@@ -27,7 +27,6 @@ import {
   PanelLeftClose,
   PanelLeftOpen,
   Menu,
-  X,
   Receipt,
   Wallet,
   Megaphone,
@@ -177,42 +176,33 @@ function DashboardLayoutInner({ children }: { children: React.ReactNode }) {
         {/* Mobile Overlay */}
         {isMobileOpen && (
           <div
-            className="fixed inset-0 bg-black/50 z-40 lg:hidden"
-            style={{ top: '3.5rem' }}
+            className="fixed inset-0 bg-black/45 backdrop-blur-[2px] z-50 lg:hidden"
             onClick={() => setIsMobileOpen(false)}
           />
         )}
 
-        {/* Sidebar */}
-        <aside className={`fixed top-14 left-0 bottom-0 flex-col border-r border-[hsl(var(--border))] bg-[hsl(var(--card))] z-[60] lg:z-[60] transition-all duration-300 flex ${isMobileOpen ? "translate-x-0" : "-translate-x-full"} lg:translate-x-0 ${isSidebarCollapsed ? "w-64 lg:w-16" : "w-64"}`}>
+        {/* Floating Liquid-Glass Sidebar */}
+        <aside className={`${styles.glassSidebar} fixed top-[74px] left-3 bottom-3 lg:top-[90px] lg:left-4 lg:bottom-4 flex-col z-[60] transition-all duration-300 flex ${isMobileOpen ? "translate-x-0" : "-translate-x-[calc(100%+24px)]"} lg:translate-x-0 ${isSidebarCollapsed ? "w-64 lg:w-[68px]" : "w-64"}`}>
           {/* Fixed Header */}
-          <div className="px-4 pt-6 pb-3 shrink-0">
-            <div className={`flex items-center transition-all duration-300 ${isSidebarCollapsed ? "px-3 lg:px-1" : "px-3"}`}>
-              <div className={`overflow-hidden transition-all duration-300 ${isSidebarCollapsed ? "max-w-[120px] opacity-100 lg:max-w-0 lg:opacity-0" : "max-w-[120px] flex-1 opacity-100"}`}>
-                <p className="text-xs font-semibold text-[hsl(var(--muted-foreground))] uppercase tracking-wider whitespace-nowrap">
+          <div className="px-4 pt-5 pb-2.5 shrink-0">
+            <div className={`flex items-center transition-all duration-300 ${isSidebarCollapsed ? "justify-between lg:justify-center" : "justify-between px-2"}`}>
+              <div className={`overflow-hidden transition-all duration-300 ${isSidebarCollapsed ? "max-w-[120px] opacity-100 lg:max-w-0 lg:opacity-0" : "max-w-[140px] flex-1 opacity-100"}`}>
+                <p className="text-[11px] font-bold text-[hsl(var(--muted-foreground))] uppercase tracking-wider whitespace-nowrap">
                   Dashboard
                 </p>
               </div>
-              <div className="flex items-center gap-1">
-                <button
-                  onClick={() => setIsSidebarCollapsed(!isSidebarCollapsed)}
-                  className="hidden lg:block p-1 rounded-md hover:bg-emerald-500/10 text-emerald-500 transition-colors"
-                  title={isSidebarCollapsed ? "Expand Sidebar" : "Collapse Sidebar"}
-                >
-                  {isSidebarCollapsed ? <PanelLeftOpen className="h-4 w-4" /> : <PanelLeftClose className="h-4 w-4" />}
-                </button>
-                <button
-                  onClick={() => setIsMobileOpen(false)}
-                  className="lg:hidden p-1 rounded-md hover:bg-red-500/10 text-red-500 transition-colors"
-                >
-                  <X className="h-4 w-4" />
-                </button>
-              </div>
+              <button
+                onClick={() => setIsSidebarCollapsed(!isSidebarCollapsed)}
+                className={`hidden lg:inline-flex ${styles.sidebarIconBtn}`}
+                title={isSidebarCollapsed ? "Expand Sidebar" : "Collapse Sidebar"}
+              >
+                {isSidebarCollapsed ? <PanelLeftOpen className="h-3.5 w-3.5 text-emerald-500" /> : <PanelLeftClose className="h-3.5 w-3.5 text-emerald-500" />}
+              </button>
             </div>
           </div>
           
           {/* Scrollable Content */}
-          <div className={`flex flex-col flex-1 px-4 pb-4 gap-1 [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-thumb]:bg-[hsl(var(--border))] [&::-webkit-scrollbar-thumb]:rounded-full ${isSidebarCollapsed ? "overflow-visible" : "overflow-y-auto"}`}>
+          <div className={`flex flex-col flex-1 px-3 pb-3 gap-1 [&::-webkit-scrollbar]:w-1 [&::-webkit-scrollbar-thumb]:bg-black/15 dark:[&::-webkit-scrollbar-thumb]:bg-white/15 [&::-webkit-scrollbar-thumb]:rounded-full ${isSidebarCollapsed ? "overflow-visible" : "overflow-y-auto"}`}>
             {links.map((link) => {
 
               if (link.href === "/dashboard/profile") {
@@ -223,23 +213,20 @@ function DashboardLayoutInner({ children }: { children: React.ReactNode }) {
                       role="button"
                       tabIndex={0}
                       onClick={() => !isSidebarCollapsed && setProfileExpanded(!profileExpanded)}
-                      className={`group relative flex items-center w-full rounded-lg py-2.5 text-sm font-medium transition-all duration-300 cursor-pointer text-left ${isSidebarCollapsed ? "px-3 lg:px-2" : "px-3"} ${isProfileActive
-                        ? "bg-[hsl(var(--primary))]/5 text-[hsl(var(--primary))]"
-                        : "text-[hsl(var(--muted-foreground))] hover:bg-[hsl(var(--muted))] hover:text-[hsl(var(--foreground))]"
-                        }`}
+                      className={`group relative flex items-center cursor-pointer text-left py-2 ${isSidebarCollapsed ? "px-3 lg:px-0 lg:w-10 lg:h-10 lg:mx-auto lg:justify-center" : "w-full px-3.5"} ${styles.sidebarNavLink} ${isProfileActive ? styles.sidebarNavLinkActive : ""}`}
                     >
                       <link.icon className="h-4 w-4 shrink-0" />
-                      <div className={`flex items-center justify-between overflow-hidden transition-all duration-300 ${isSidebarCollapsed ? "max-w-[200px] opacity-100 lg:max-w-0 lg:opacity-0 ml-3" : "max-w-[200px] opacity-100 ml-3"} flex-1`}>
+                      <div className={`flex items-center justify-between overflow-hidden transition-all duration-300 ${isSidebarCollapsed ? "max-w-[200px] opacity-100 lg:max-w-0 lg:opacity-0 lg:ml-0 ml-3" : "max-w-[200px] opacity-100 ml-2.5 flex-1"}`}>
                         <span className="truncate">{link.label}</span>
                         {profileExpanded ? <ChevronDown className="h-3.5 w-3.5 shrink-0" /> : <ChevronRight className="h-3.5 w-3.5 shrink-0" />}
                       </div>
                       {isSidebarCollapsed && (
-                        <div className="hidden lg:block absolute left-full top-0 pl-2 opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all z-50">
-                          <div className="bg-[hsl(var(--card))] border border-[hsl(var(--border))] rounded-xl shadow-xl flex flex-col overflow-hidden w-48 text-[hsl(var(--foreground))]">
-                            <div className="px-3 py-2 font-semibold text-xs border-b border-[hsl(var(--border))] bg-[hsl(var(--muted))]/30">
+                        <div className="hidden lg:block absolute left-full top-0 pl-3 opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all z-50">
+                          <div className={`${styles.sidebarGlassPopover} flex flex-col overflow-hidden w-52 text-[hsl(var(--foreground))]`}>
+                            <div className="px-3.5 py-2 font-bold text-xs border-b border-black/[0.06] dark:border-white/[0.08]">
                               {link.label}
                             </div>
-                            <div className="flex flex-col p-1.5 gap-0.5">
+                            <div className="flex flex-col p-1.5 gap-1">
                               {profileSubLinks.map((sub) => {
                                 const active = isSubActive(sub.href);
                                 return (
@@ -247,10 +234,7 @@ function DashboardLayoutInner({ children }: { children: React.ReactNode }) {
                                     key={sub.href}
                                     href={sub.href}
                                     onClick={() => setIsMobileOpen(false)}
-                                    className={`flex items-center gap-2 rounded-lg px-2.5 py-2 text-xs font-medium transition-colors ${active
-                                        ? "text-[hsl(var(--primary))] font-semibold bg-[hsl(var(--primary))]/10"
-                                        : "text-[hsl(var(--muted-foreground))] hover:bg-[hsl(var(--muted))] hover:text-[hsl(var(--foreground))]"
-                                      }`}
+                                    className={`flex items-center gap-2 px-3 py-2 ${styles.sidebarSubLink} ${active ? styles.sidebarSubLinkActive : ""}`}
                                   >
                                     <sub.icon className="h-3.5 w-3.5 shrink-0" />
                                     <span className="truncate">{sub.label}</span>
@@ -264,7 +248,7 @@ function DashboardLayoutInner({ children }: { children: React.ReactNode }) {
                     </div>
 
                     {!isSidebarCollapsed && profileExpanded && (
-                      <div className="pl-6 flex flex-col gap-1 border-l border-[hsl(var(--border))]/60 ml-5 mt-1">
+                      <div className="pl-3 flex flex-col gap-0.5 border-l border-black/10 dark:border-white/10 ml-5 mt-0.5 mb-1">
                         {profileSubLinks.map((sub) => {
                           const active = isSubActive(sub.href);
 
@@ -273,10 +257,7 @@ function DashboardLayoutInner({ children }: { children: React.ReactNode }) {
                               key={sub.href}
                               href={sub.href}
                               onClick={() => setIsMobileOpen(false)}
-                              className={`flex items-center justify-between gap-2 rounded-lg px-3 py-2 text-xs font-medium transition-colors ${active
-                                  ? "text-[hsl(var(--primary))] font-semibold bg-[hsl(var(--primary))]/5"
-                                  : "text-[hsl(var(--muted-foreground))] hover:bg-[hsl(var(--muted))]/50 hover:text-[hsl(var(--foreground))]"
-                                }`}
+                              className={`flex items-center justify-between gap-2 px-3 py-1.5 ${styles.sidebarSubLink} ${active ? styles.sidebarSubLinkActive : ""}`}
                             >
                               <div className="flex items-center gap-2 truncate">
                                 <sub.icon className="h-3 w-3 shrink-0" />
@@ -299,13 +280,10 @@ function DashboardLayoutInner({ children }: { children: React.ReactNode }) {
                   key={link.href}
                   href={link.href}
                   onClick={() => setIsMobileOpen(false)}
-                  className={`group relative flex items-center rounded-lg py-2.5 text-sm font-medium transition-all duration-300 ${isSidebarCollapsed ? "px-3 lg:px-2" : "px-3"} ${isActive
-                      ? "bg-[hsl(var(--primary))]/10 text-[hsl(var(--primary))]"
-                      : "text-[hsl(var(--muted-foreground))] hover:bg-[hsl(var(--muted))] hover:text-[hsl(var(--foreground))]"
-                    }`}
+                  className={`group relative flex items-center py-2 ${isSidebarCollapsed ? "px-3 lg:px-0 lg:w-10 lg:h-10 lg:mx-auto lg:justify-center" : "px-3.5"} ${styles.sidebarNavLink} ${isActive ? styles.sidebarNavLinkActive : ""}`}
                 >
                   <link.icon className="h-4 w-4 shrink-0" />
-                  <div className={`flex items-center justify-between overflow-hidden transition-all duration-300 ${isSidebarCollapsed ? "max-w-[200px] opacity-100 lg:max-w-0 lg:opacity-0 ml-3" : "max-w-[200px] opacity-100 ml-3"} flex-1`}>
+                  <div className={`flex items-center justify-between overflow-hidden transition-all duration-300 ${isSidebarCollapsed ? "max-w-[200px] opacity-100 lg:max-w-0 lg:opacity-0 lg:ml-0 ml-3" : "max-w-[200px] opacity-100 ml-2.5 flex-1"}`}>
                     <span className="truncate">{link.label}</span>
                     {link.href === "/dashboard/inquiries" && unreadCount > 0 && (
                       <div className="flex items-center justify-center min-w-[20px] h-5 px-1.5 rounded-full bg-emerald-500 text-white text-[10px] font-bold shadow-sm">
@@ -314,7 +292,7 @@ function DashboardLayoutInner({ children }: { children: React.ReactNode }) {
                     )}
                   </div>
                   {isSidebarCollapsed && (
-                    <div className="hidden lg:block absolute left-full top-1/2 -translate-y-1/2 ml-4 px-2.5 py-1.5 bg-[hsl(var(--foreground))] text-[hsl(var(--background))] text-xs font-semibold rounded-md opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all whitespace-nowrap z-50 shadow-md">
+                    <div className={`hidden lg:block absolute left-full top-1/2 -translate-y-1/2 ml-3 px-3 py-1.5 ${styles.sidebarGlassPopover} text-[hsl(var(--foreground))] text-xs font-semibold opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all whitespace-nowrap z-50`}>
                       {link.label}
                     </div>
                   )}
@@ -322,17 +300,17 @@ function DashboardLayoutInner({ children }: { children: React.ReactNode }) {
               );
             })}
           </div>
-          <div className="p-4 border-t border-[hsl(var(--border))]">
+          <div className="p-3 border-t border-black/[0.06] dark:border-white/[0.08]">
             <button
               onClick={handleSignOut}
-              className={`group relative flex w-full items-center rounded-lg py-2.5 text-sm font-medium text-[hsl(var(--muted-foreground))] transition-all duration-300 hover:bg-[hsl(var(--muted))] hover:text-red-500 cursor-pointer ${isSidebarCollapsed ? "px-3 lg:px-2" : "px-3"}`}
+              className={`group relative flex items-center py-2 cursor-pointer ${styles.sidebarNavLink} hover:!text-red-600 dark:hover:!text-red-400 hover:!bg-red-500/10 ${isSidebarCollapsed ? "w-full px-3 lg:px-0 lg:w-10 lg:h-10 lg:mx-auto lg:justify-center" : "w-full px-3.5"}`}
             >
               <LogOut className="h-4 w-4 shrink-0" />
-              <div className={`overflow-hidden transition-all duration-300 whitespace-nowrap ${isSidebarCollapsed ? "max-w-[200px] opacity-100 lg:max-w-0 lg:opacity-0 ml-3 text-left" : "max-w-[200px] opacity-100 ml-3 text-left"}`}>
+              <div className={`overflow-hidden transition-all duration-300 whitespace-nowrap ${isSidebarCollapsed ? "max-w-[200px] opacity-100 lg:max-w-0 lg:opacity-0 lg:ml-0 ml-3 text-left" : "max-w-[200px] opacity-100 ml-2.5 text-left"}`}>
                 {t.dashboard?.signOut || "Sign Out"}
               </div>
               {isSidebarCollapsed && (
-                <div className="hidden lg:block absolute left-full top-1/2 -translate-y-1/2 ml-4 px-2.5 py-1.5 bg-[hsl(var(--foreground))] text-[hsl(var(--background))] text-xs font-semibold rounded-md opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all whitespace-nowrap z-50 shadow-md">
+                <div className={`hidden lg:block absolute left-full top-1/2 -translate-y-1/2 ml-3 px-3 py-1.5 ${styles.sidebarGlassPopover} text-[hsl(var(--foreground))] text-xs font-semibold opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all whitespace-nowrap z-50`}>
                   {t.dashboard?.signOut || "Sign Out"}
                 </div>
               )}
@@ -341,7 +319,7 @@ function DashboardLayoutInner({ children }: { children: React.ReactNode }) {
         </aside>
 
         {/* Content */}
-        <div className={`flex-1 min-w-0 flex flex-col transition-all duration-300 ${isSidebarCollapsed ? "lg:ml-16" : "lg:ml-64"}`}>
+        <div className={`flex-1 min-w-0 flex flex-col transition-all duration-300 ${isSidebarCollapsed ? "lg:ml-[84px]" : "lg:ml-[272px]"}`}>
           {/* Mobile Header */}
           <div className={`lg:hidden ${styles.mobileHeaderWrap}`}>
             <div className={`${styles.mobileHeaderPill} ${isHeaderStuck ? styles.stuck : ""}`}>

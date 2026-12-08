@@ -107,8 +107,22 @@ export default function MenuAndCustomOrderSection({
   const { showToast } = useToast();
   const { showAlert } = useAlert();
 
-  const dishes: any[] = useMemo(() => (Array.isArray(business?.menu) ? business.menu : []), [business]);
-  const sets: any[] = useMemo(() => (Array.isArray(business?.sets) ? business.sets : []), [business]);
+  const dishes: any[] = useMemo(() => {
+    const raw = Array.isArray(business?.menu) ? [...business.menu] : [];
+    return raw.sort((a, b) => {
+      if (Boolean(a.isSpecialOffer) !== Boolean(b.isSpecialOffer)) return a.isSpecialOffer ? -1 : 1;
+      if (Boolean(a.isPromoted) !== Boolean(b.isPromoted)) return a.isPromoted ? -1 : 1;
+      return 0;
+    });
+  }, [business]);
+  const sets: any[] = useMemo(() => {
+    const raw = Array.isArray(business?.sets) ? [...business.sets] : [];
+    return raw.sort((a, b) => {
+      if (Boolean(a.isSpecialOffer) !== Boolean(b.isSpecialOffer)) return a.isSpecialOffer ? -1 : 1;
+      if (Boolean(a.isPromoted) !== Boolean(b.isPromoted)) return a.isPromoted ? -1 : 1;
+      return 0;
+    });
+  }, [business]);
 
   const [activeTab, setActiveTab] = useState<"all" | "dishes" | "sets">("all");
   const setsScrollRef = useRef<HTMLDivElement>(null);
@@ -228,7 +242,7 @@ export default function MenuAndCustomOrderSection({
       itemId: String(s._id || s.id || idx),
       itemType: "set" as const,
       name: String(s.name || ""),
-      price: Number(s.price || 0),
+      price: Number(s.specialPrice && s.specialPrice > 0 ? s.specialPrice : s.price || 0),
       ingredients: String(s.ingredients || s.description || ""),
       weight: s.weight ? String(s.weight) : undefined,
       pax: s.pax,
@@ -240,7 +254,7 @@ export default function MenuAndCustomOrderSection({
       itemId: String(d._id || d.id || idx),
       itemType: "dish" as const,
       name: String(d.name || ""),
-      price: Number(d.price || 0),
+      price: Number(d.specialPrice && d.specialPrice > 0 ? d.specialPrice : d.price || 0),
       ingredients: String(d.ingredients || d.description || ""),
       weight: d.weight ? String(d.weight) : undefined,
       pax: undefined,
@@ -662,10 +676,18 @@ export default function MenuAndCustomOrderSection({
                               <Layers className="w-10 h-10" />
                             </div>
                           )}
-                          {s.isPromoted && (
+                          {(s.isSpecialOffer || s.isPromoted) && (
                             <span className="absolute top-3 left-3 px-2.5 py-1 rounded-full bg-gradient-to-r from-amber-500 to-orange-500 text-white text-[10px] font-bold flex items-center gap-1 shadow">
                               <Sparkles className="w-3 h-3" />
-                              {locale === "hy" ? "Առաջարկվող Սեթ" : "Promoted Set"}
+                              {s.isSpecialOffer
+                                ? locale === "hy"
+                                  ? "Հատուկ առաջարկ"
+                                  : locale === "ru"
+                                  ? "Спецпредложение"
+                                  : "Special Offer"
+                                : locale === "hy"
+                                ? "Առաջարկվող Սեթ"
+                                : "Promoted Set"}
                             </span>
                           )}
                         </div>
@@ -673,10 +695,28 @@ export default function MenuAndCustomOrderSection({
                         <div className="p-4 space-y-2">
                           <div className="flex items-start justify-between gap-2">
                             <h4 className="font-bold text-base">{s.name}</h4>
-                            <span className="shrink-0 font-black text-sm text-amber-600 dark:text-amber-400">
-                              {Number(s.price || 0).toLocaleString()} ֏
-                            </span>
+                            <div className="text-right shrink-0 tabular-nums">
+                              {s.specialPrice && s.specialPrice > 0 && s.price > s.specialPrice ? (
+                                <div className="flex items-baseline gap-1.5 justify-end">
+                                  <span className="text-xs line-through text-[hsl(var(--muted-foreground))]">
+                                    {Number(s.price).toLocaleString()}
+                                  </span>
+                                  <span className="font-black text-sm text-amber-600 dark:text-amber-400">
+                                    {Number(s.specialPrice).toLocaleString()} ֏
+                                  </span>
+                                </div>
+                              ) : (
+                                <span className="font-black text-sm text-amber-600 dark:text-amber-400">
+                                  {Number(s.price || 0).toLocaleString()} ֏
+                                </span>
+                              )}
+                            </div>
                           </div>
+                          {s.promoTagline && (s.isSpecialOffer || s.isPromoted) && (
+                            <p className="text-[11px] font-semibold text-amber-600 dark:text-amber-400">
+                              {s.promoTagline}
+                            </p>
+                          )}
                           {(s.ingredients || s.description) && (
                             <p className="text-xs text-[hsl(var(--muted-foreground))] leading-relaxed">
                               <span className="font-semibold text-[hsl(var(--foreground))]/80">
@@ -774,10 +814,18 @@ export default function MenuAndCustomOrderSection({
                               {d.category}
                             </span>
                           )}
-                          {d.isPromoted && (
+                          {(d.isSpecialOffer || d.isPromoted) && (
                             <span className="absolute top-2.5 left-2.5 px-2.5 py-0.5 rounded-full bg-gradient-to-r from-amber-500 to-orange-500 text-white text-[10px] font-bold flex items-center gap-1 shadow">
                               <Sparkles className="w-3 h-3" />
-                              {locale === "hy" ? "Գովազդվող" : "Featured"}
+                              {d.isSpecialOffer
+                                ? locale === "hy"
+                                  ? "Հատուկ առաջարկ"
+                                  : locale === "ru"
+                                  ? "Спецпредложение"
+                                  : "Special Offer"
+                                : locale === "hy"
+                                ? "Գովազդվող"
+                                : "Featured"}
                             </span>
                           )}
                         </div>
@@ -785,10 +833,28 @@ export default function MenuAndCustomOrderSection({
                         <div className="p-4 space-y-2">
                           <div className="flex items-start justify-between gap-2">
                             <h4 className="font-bold text-sm sm:text-base">{d.name}</h4>
-                            <span className="shrink-0 font-black text-sm text-emerald-600 dark:text-emerald-400">
-                              {Number(d.price || 0).toLocaleString()} ֏
-                            </span>
+                            <div className="text-right shrink-0 tabular-nums">
+                              {d.specialPrice && d.specialPrice > 0 && d.price > d.specialPrice ? (
+                                <div className="flex items-baseline gap-1.5 justify-end">
+                                  <span className="text-xs line-through text-[hsl(var(--muted-foreground))]">
+                                    {Number(d.price).toLocaleString()}
+                                  </span>
+                                  <span className="font-black text-sm text-emerald-600 dark:text-emerald-400">
+                                    {Number(d.specialPrice).toLocaleString()} ֏
+                                  </span>
+                                </div>
+                              ) : (
+                                <span className="font-black text-sm text-emerald-600 dark:text-emerald-400">
+                                  {Number(d.price || 0).toLocaleString()} ֏
+                                </span>
+                              )}
+                            </div>
                           </div>
+                          {d.promoTagline && (d.isSpecialOffer || d.isPromoted) && (
+                            <p className="text-[11px] font-semibold text-amber-600 dark:text-amber-400">
+                              {d.promoTagline}
+                            </p>
+                          )}
                           {(d.ingredients || d.description) && (
                             <p className="text-xs text-[hsl(var(--muted-foreground))] leading-relaxed line-clamp-2">
                               <span className="font-semibold text-[hsl(var(--foreground))]/80">
