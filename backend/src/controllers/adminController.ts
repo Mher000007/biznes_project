@@ -1,4 +1,8 @@
-import { Response, NextFunction } from 'express';
+import { Request, Response, NextFunction } from 'express';
+import fs from 'fs';
+import path from 'path';
+import { fileURLToPath } from 'url';
+import multer from 'multer';
 import mongoose from 'mongoose';
 import Review, { recalculateReviewAggregates } from '../models/Review.js';
 import Business from '../models/Business.js';
@@ -1014,7 +1018,102 @@ export const topUpUserCoins = asyncHandler(
   }
 );
 
-// ─── GET hero carousel images (public) ───────────────────────────────────────
+const __adminFilename = fileURLToPath(import.meta.url);
+const __adminDirname = path.dirname(__adminFilename);
+const HERO_UPLOAD_DIR = path.resolve(__adminDirname, '../../uploads/hero');
+const HERO_UPLOAD_PREFIX = '/api/uploads/hero/';
+const HERO_VIDEO_EXTS = new Set(['.mp4', '.webm', '.mov', '.m4v']);
+const HERO_IMAGE_EXTS = new Set(['.jpg', '.jpeg', '.png', '.webp']);
+const HERO_ALLOWED_EXTS = new Set([...HERO_VIDEO_EXTS, ...HERO_IMAGE_EXTS]);
+
+fs.mkdirSync(HERO_UPLOAD_DIR, { recursive: true });
+
+const heroMediaStorage = multer.diskStorage({
+  destination: (_req, _file, cb) => {
+    fs.mkdirSync(HERO_UPLOAD_DIR, { recursive: true });
+    cb(null, HERO_UPLOAD_DIR);
+  },
+  filename: (_req, file, cb) => {
+    const rawExt = path.extname(file.originalname || '').toLowerCase();
+    const safeExt = HERO_ALLOWED_EXTS.has(rawExt)
+      ? rawExt
+      : file.mimetype === 'video/webm'
+        ? '.webm'
+        : file.mimetype === 'video/quicktime'
+          ? '.mov'
+          : file.mimetype.startsWith('video/')
+            ? '.mp4'
+            : '.jpg';
+    const uniqueSuffix = `${Date.now()}-${Math.round(Math.random() * 1e6)}`;
+    cb(null, `hero-${uniqueSuffix}${safeExt}`);
+  },
+});
+
+const heroMediaMulter = multer({
+  storage: heroMediaStorage,
+  limits: {
+    fileSize: 100 * 1024 * 1024, // Up to 100 MB per lossless hero video/media file
+    files: 12,
+  },
+  fileFilter: (_req, file, cb) => {
+    const ext = path.extname(file.originalname || '').toLowerCase();
+    const isMimeAllowed =
+      file.mimetype.startsWith('video/') ||
+      file.mimetype === 'image/jpeg' ||
+      file.mimetype === 'image/png' ||
+      file.mimetype === 'image/webp';
+    if (HERO_ALLOWED_EXTS.has(ext) || isMimeAllowed) {
+      cb(null, true);
+      return;
+    }
+    cb(new Error('Unsupported hero media format. Use MP4, WebM, MOV, JPG, PNG, or WebP.'));
+  },
+});
+
+export const heroMediaUploadMiddleware = (
+  req: AuthRequest,
+  res: Response,
+  next: NextFunction
+): void => {
+  heroMediaMulter.array('media', 12)(req as unknown as Request, res, (err: any) => {
+    if (!err) {
+      next();
+      return;
+    }
+    const message =
+      err.code === 'LIMIT_FILE_SIZE'
+        ? 'File size exceeds 100 MB maximum limit.'
+        : err.message || 'Hero media upload failed';
+    res.status(400).json({ success: false, message });
+  });
+};
+
+// ─── UPLOAD hero media (videos & high-res images, admin only) ────────────────
+export const uploadHeroMedia = asyncHandler(
+  async (req: AuthRequest, res: Response): Promise<void> => {
+    const uploadedFiles = (req.files as Express.Multer.File[]) || [];
+    if (uploadedFiles.length === 0) {
+      res.status(400).json({ success: false, message: 'No media files uploaded' });
+      return;
+    }
+
+    const data = uploadedFiles.map((file) => {
+      const ext = path.extname(file.filename).toLowerCase();
+      const isVideo = HERO_VIDEO_EXTS.has(ext) || file.mimetype.startsWith('video/');
+      return {
+        url: `${HERO_UPLOAD_PREFIX}${file.filename}`,
+        mediaType: isVideo ? 'video' : 'image',
+        filename: file.filename,
+        size: file.size,
+        mimetype: file.mimetype,
+      };
+    });
+
+    res.status(201).json({ success: true, data });
+  }
+);
+
+// ─── GET hero carousel media (public) ────────────────────────────────────────
 export const getHeroImages = asyncHandler(
   async (req: AuthRequest, res: Response): Promise<void> => {
     try {
@@ -1027,7 +1126,7 @@ export const getHeroImages = asyncHandler(
   }
 );
 
-// ─── UPDATE hero carousel images (admin only) ─────────────────────────────────
+// ─── UPDATE hero carousel media (admin only) ──────────────────────────────────
 export const updateHeroImages = asyncHandler(
   async (req: AuthRequest, res: Response): Promise<void> => {
     const { images } = req.body;
@@ -1035,13 +1134,41 @@ export const updateHeroImages = asyncHandler(
       res.status(400).json({ success: false, message: 'images must be an array of URLs' });
       return;
     }
-    // Limit to 12 images
-    const capped = images.slice(0, 12);
+
+    const previousSetting = await SiteSettings.findOne({ key: 'heroImages' });
+    const previousUrls: string[] = Array.isArray(previousSetting?.value)
+      ? (previousSetting!.value as string[])
+      : [];
+
+    const capped = images
+      .filter((item): item is string => typeof item === 'string' && item.trim().length > 0)
+      .map((item) => item.trim())
+      .slice(0, 12);
+
     await SiteSettings.findOneAndUpdate(
       { key: 'heroImages' },
       { key: 'heroImages', value: capped },
       { upsert: true, new: true }
     );
+
+    // Clean up orphaned locally uploaded hero files that were removed from heroImages
+    const activeSet = new Set(capped);
+    for (const prevUrl of previousUrls) {
+      if (
+        typeof prevUrl === 'string' &&
+        prevUrl.startsWith(HERO_UPLOAD_PREFIX) &&
+        !activeSet.has(prevUrl)
+      ) {
+        const cleanFileName = path.basename(prevUrl.split('?')[0]);
+        if (cleanFileName && cleanFileName !== '.' && cleanFileName !== '..') {
+          const targetPath = path.join(HERO_UPLOAD_DIR, cleanFileName);
+          if (targetPath.startsWith(HERO_UPLOAD_DIR)) {
+            fs.promises.unlink(targetPath).catch(() => {});
+          }
+        }
+      }
+    }
+
     res.status(200).json({ success: true, data: capped });
   }
 );

@@ -26,6 +26,8 @@ import {
   sendNotification,
   getHeroImages,
   updateHeroImages,
+  uploadHeroMedia,
+  heroMediaUploadMiddleware,
   updatePremiumSlider,
   reorderPremiumSlider,
   updateFeaturedSlider,
@@ -92,7 +94,8 @@ router.delete('/promos/:id', deletePromoCode);
 // Notifications
 router.post('/notifications/send', sendNotification);
 
-// Hero carousel images
+// Hero carousel media (images & videos)
+router.post('/hero-media/upload', heroMediaUploadMiddleware, uploadHeroMedia);
 router.put('/hero-images', updateHeroImages);
 router.get('/hero-images', getHeroImages);
 

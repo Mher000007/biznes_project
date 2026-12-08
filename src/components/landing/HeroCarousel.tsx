@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import axios from "axios";
-import { getApiUrl } from "@/lib/utils";
+import { getApiUrl, isHeroVideoUrl } from "@/lib/utils";
 
 interface SlideItem {
   src: string;
@@ -111,13 +111,25 @@ export default function HeroCarousel() {
 
           {/* Slides */}
           {slides.map((slide, i) => {
+            const isVideo = isHeroVideoUrl(slide.src);
             const slideContent = (
               <div className="w-full h-full relative">
-                <img
-                  src={slide.src}
-                  alt={slide.alt}
-                  className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
-                />
+                {isVideo ? (
+                  <video
+                    src={slide.src}
+                    autoPlay={i === current}
+                    muted
+                    playsInline
+                    loop={slides.length === 1}
+                    className="w-full h-full object-cover"
+                  />
+                ) : (
+                  <img
+                    src={slide.src}
+                    alt={slide.alt}
+                    className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
+                  />
+                )}
                 <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-black/10 to-transparent" />
               </div>
             );

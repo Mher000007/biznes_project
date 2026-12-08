@@ -507,7 +507,7 @@ export default function DashboardAdsPage() {
   const [business, setBusiness] = useState<any>(null);
   const [loading, setLoading] = useState(true);
 
-  const [selectedIds, setSelectedIds] = useState<PlacementId[]>(["discover_badge_map"]);
+  const [selectedIds, setSelectedIds] = useState<PlacementId[]>([]);
   const [durationDays, setDurationDays] = useState<number>(14);
   const [selectedOffers, setSelectedOffers] = useState<SelectedSpecialOffer[]>([]);
   const [adTagline, setAdTagline] = useState("");
@@ -757,6 +757,8 @@ export default function DashboardAdsPage() {
       });
 
       setPaySuccess(true);
+      setSelectedIds([]);
+      setSelectedOffers([]);
       await loadBusiness();
       setTimeout(() => {
         setIsCheckoutOpen(false);

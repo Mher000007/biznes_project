@@ -90,22 +90,26 @@ const PROMOTED_ICON_CACHE: Record<"open" | "closed", L.DivIcon | null> = {
 let HOVERED_ICON_CACHE: L.DivIcon | null = null;
 const CLUSTER_ICON_CACHE = new Map<string, L.DivIcon>();
 
-function buildRegisteredIcon(isOpen: boolean = true): L.DivIcon {
-  const key = isOpen ? "open" : "closed";
-  if (REGISTERED_ICON_CACHE[key]) return REGISTERED_ICON_CACHE[key]!;
-  const fillColor = "#10b981";
-  const badgeColor = "#047857";
+interface VenuePinPalette {
+  fillColor: string;
+  innerColor: string;
+  badgeColor: string;
+  shadowColor: string;
+  variantClass: string;
+}
 
-  const icon = L.divIcon({
+function buildVenuePinIcon(isOpen: boolean, palette: VenuePinPalette): L.DivIcon {
+  const { fillColor, innerColor, badgeColor, shadowColor, variantClass } = palette;
+  return L.divIcon({
     html: `
       <svg width="34" height="42" viewBox="0 0 34 42" fill="none" xmlns="http://www.w3.org/2000/svg"
            style="display:block;">
-        <ellipse cx="16" cy="40.4" rx="5.5" ry="1.6" fill="rgba(15,23,42,0.22)"/>
+        <ellipse cx="16" cy="40.4" rx="5.5" ry="1.6" fill="${shadowColor}"/>
         <g transform="translate(2, 5)">
           <path d="M14 0C6.268 0 0 6.268 0 14c0 9.5 14 22 14 22S28 23.5 28 14C28 6.268 21.732 0 14 0z"
                 fill="${fillColor}" stroke="#ffffff" stroke-width="1.8"/>
           <circle cx="14" cy="14" r="6.5" fill="#ffffff" fill-opacity="0.96"/>
-          <rect x="10" y="10" width="8" height="8" rx="0.8" fill="${fillColor}"/>
+          <rect x="10" y="10" width="8" height="8" rx="0.8" fill="${innerColor}"/>
           <rect x="12" y="14" width="2" height="4" fill="#ffffff"/>
           <rect x="11" y="11" width="2.2" height="2.2" fill="#ffffff" fill-opacity="0.75"/>
           <rect x="14.8" y="11" width="2.2" height="2.2" fill="#ffffff" fill-opacity="0.75"/>
@@ -114,11 +118,23 @@ function buildRegisteredIcon(isOpen: boolean = true): L.DivIcon {
         <path d="M22.7 9.1l1.9 1.9 3.6-3.7" stroke="#ffffff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
       </svg>
     `,
-    className: `leaflet-custom-pin-icon leaflet-registered-pin-icon ${isOpen ? '' : 'is-closed-pin'}`,
+    className: `leaflet-custom-pin-icon ${variantClass} ${isOpen ? '' : 'is-closed-pin'}`,
     iconSize: [34, 42],
     iconAnchor: [16, 41],
     popupAnchor: [0, -40],
     tooltipAnchor: [16, -20],
+  });
+}
+
+function buildRegisteredIcon(isOpen: boolean = true): L.DivIcon {
+  const key = isOpen ? "open" : "closed";
+  if (REGISTERED_ICON_CACHE[key]) return REGISTERED_ICON_CACHE[key]!;
+  const icon = buildVenuePinIcon(isOpen, {
+    fillColor: "#10b981",
+    innerColor: "#10b981",
+    badgeColor: "#047857",
+    shadowColor: "rgba(15,23,42,0.22)",
+    variantClass: "leaflet-registered-pin-icon",
   });
   REGISTERED_ICON_CACHE[key] = icon;
   return icon;
@@ -153,33 +169,12 @@ function buildExternalHorecaIcon(isOpen: boolean = true): L.DivIcon {
 function buildPromotedIcon(isOpen: boolean = true): L.DivIcon {
   const key = isOpen ? "open" : "closed";
   if (PROMOTED_ICON_CACHE[key]) return PROMOTED_ICON_CACHE[key]!;
-
-  const icon = L.divIcon({
-    html: `
-      <div style="position:relative;width:36px;height:46px;opacity:1;">
-        <span style="position:absolute;left:50%;bottom:0;transform:translateX(-50%);width:22px;height:10px;border-radius:9999px;background:radial-gradient(circle,rgba(245,158,11,0.42) 0%,rgba(245,158,11,0) 72%);"></span>
-        <svg width="36" height="44" viewBox="0 0 36 44" fill="none" xmlns="http://www.w3.org/2000/svg"
-             style="position:relative;display:block;">
-          <defs>
-            <linearGradient id="treeoPromoGrad" x1="0" y1="0" x2="36" y2="44" gradientUnits="userSpaceOnUse">
-              <stop offset="0%" stop-color="#fbbf24"/>
-              <stop offset="55%" stop-color="#f59e0b"/>
-              <stop offset="100%" stop-color="#ea580c"/>
-            </linearGradient>
-          </defs>
-          <path d="M18 0C8.059 0 0 8.059 0 18c0 12.2 18 26 18 26s18-13.8 18-26C36 8.059 27.941 0 18 0z"
-                fill="url(#treeoPromoGrad)" stroke="#ffffff" stroke-width="2"/>
-          <circle cx="18" cy="17.5" r="8.5" fill="#ffffff" fill-opacity="0.96"/>
-          <path d="M18 11.8l1.65 3.35 3.7.54-2.67 2.6.63 3.68L18 20.23l-3.31 1.74.63-3.68-2.67-2.6 3.7-.54L18 11.8z"
-                fill="#f59e0b"/>
-        </svg>
-      </div>
-    `,
-    className: `leaflet-custom-pin-icon leaflet-promoted-pin-icon ${isOpen ? '' : 'is-closed-pin'}`,
-    iconSize: [36, 46],
-    iconAnchor: [18, 44],
-    popupAnchor: [0, -42],
-    tooltipAnchor: [18, -22],
+  const icon = buildVenuePinIcon(isOpen, {
+    fillColor: "#f59e0b",
+    innerColor: "#d97706",
+    badgeColor: "#b45309",
+    shadowColor: "rgba(180,83,9,0.28)",
+    variantClass: "leaflet-promoted-pin-icon",
   });
   PROMOTED_ICON_CACHE[key] = icon;
   return icon;

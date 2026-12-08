@@ -2,27 +2,31 @@
 import { useState, useEffect, useRef } from "react";
 import { Play, Pause } from "lucide-react";
 import axios from "axios";
-import { getApiUrl } from "@/lib/utils";
+import { getApiUrl, isHeroVideoUrl } from "@/lib/utils";
 
 interface SlideItem {
   src: string;
   alt: string;
+  isVideo: boolean;
 }
 
 export default function HeroSection() {
   const [slides, setSlides] = useState<SlideItem[]>([]);
   const [current, setCurrent] = useState(0);
   const [isPlaying, setIsPlaying] = useState(true);
+  const [videoDurations, setVideoDurations] = useState<Record<number, number>>({});
   const activeRef = useRef<HTMLButtonElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
+  const videoRefs = useRef<Record<number, HTMLVideoElement | null>>({});
+  const prevSlideIndexRef = useRef<number>(-1);
 
   useEffect(() => {
     if (activeRef.current && containerRef.current) {
       const container = containerRef.current;
       const activeEl = activeRef.current;
-      
+
       const scrollPos = activeEl.offsetTop - (container.clientHeight / 2) + (activeEl.clientHeight / 2);
-      
+
       container.scrollTo({
         top: scrollPos,
         behavior: "smooth"
@@ -30,18 +34,22 @@ export default function HeroSection() {
     }
   }, [current]);
 
-  // Fetch admin-configured hero images first, then fallback to premium businesses
+  // Fetch admin-configured hero media (images & videos) first, then fallback to premium businesses
   useEffect(() => {
     const fetchHeroImages = async () => {
       try {
         const API = getApiUrl();
-        // Try admin-configured hero images first
+        // Try admin-configured hero media first
         const heroRes = await axios.get(`${API}/hero-images`);
         if (heroRes.data?.success && heroRes.data?.data && heroRes.data.data.length > 0) {
-          const loadedSlides = heroRes.data.data.map((url: string, idx: number) => ({
-            src: url,
-            alt: `Hero image ${idx + 1}`,
-          }));
+          const loadedSlides: SlideItem[] = heroRes.data.data.map((url: string, idx: number) => {
+            const isVideo = isHeroVideoUrl(url);
+            return {
+              src: url,
+              alt: isVideo ? `Hero video ${idx + 1}` : `Hero image ${idx + 1}`,
+              isVideo,
+            };
+          });
           setSlides(loadedSlides);
           return;
         }
@@ -65,7 +73,7 @@ export default function HeroSection() {
             }
 
             if (img) {
-              loadedSlides.push({ src: img, alt: biz.name });
+              loadedSlides.push({ src: img, alt: biz.name, isVideo: isHeroVideoUrl(img) });
             }
           });
           setSlides(loadedSlides);
@@ -80,32 +88,109 @@ export default function HeroSection() {
     fetchHeroImages();
   }, []);
 
+  // Synchronize active/inactive HTML5 video playback cleanly with play/pause state
+  useEffect(() => {
+    const switchedSlide = prevSlideIndexRef.current !== current;
+    prevSlideIndexRef.current = current;
 
+    slides.forEach((slide, idx) => {
+      const videoEl = videoRefs.current[idx];
+      if (!slide.isVideo || !videoEl) return;
+
+      if (idx === current) {
+        videoEl.muted = true;
+        videoEl.defaultMuted = true;
+        if (switchedSlide && slides.length > 1) {
+          try {
+            videoEl.currentTime = 0;
+          } catch {
+            // Ignore seek if metadata is still loading
+          }
+        }
+        if (isPlaying) {
+          const playPromise = videoEl.play();
+          if (playPromise && typeof playPromise.catch === "function") {
+            playPromise.catch(() => {});
+          }
+        } else {
+          videoEl.pause();
+        }
+      } else {
+        videoEl.pause();
+      }
+    });
+  }, [current, isPlaying, slides]);
+
+  // Image slides auto-advance after 5s; video slides finish naturally and advance via onEnded
   useEffect(() => {
     if (slides.length <= 1 || !isPlaying) return;
+    if (slides[current]?.isVideo) return;
+
     const timer = setInterval(() => {
       setCurrent((prev) => (prev + 1) % slides.length);
     }, 5000);
     return () => clearInterval(timer);
-  }, [slides.length, current, isPlaying]);
+  }, [slides, current, isPlaying]);
+
+  const activeSlide = slides[current];
+  const indicatorDurationSec = activeSlide?.isVideo
+    ? Math.max(2, Math.min(120, Math.round(videoDurations[current] || 8)))
+    : 5;
 
   return (
-    <section className="hero-section pt-16 pb-12 sm:pt-32 sm:pb-24 relative overflow-hidden h-[350px] sm:min-h-[500px] lg:min-h-[580px] flex items-center">
+    <section className="hero-section pt-16 pb-12 sm:pt-32 sm:pb-24 relative overflow-hidden h-[350px] sm:min-h-[500px] lg:min-h-[580px] flex items-center bg-slate-950">
       {/* Background Slideshow */}
       <div className="absolute inset-0 z-0">
-        {slides.map((slide, i) => (
-          <div
-            key={`${slide.src}-${i}`}
-            className="absolute inset-0 transition-opacity duration-1000 ease-in-out"
-            style={{ opacity: i === current ? 1 : 0, zIndex: i === current ? 1 : 0 }}
-          >
-            <img
-              src={slide.src}
-              alt={slide.alt}
-              className="w-full h-full object-cover object-center"
-            />
-          </div>
-        ))}
+        {slides.map((slide, i) => {
+          const isAdjacent = slides.length > 1 && i === (current + 1) % slides.length;
+          return (
+            <div
+              key={`${slide.src}-${i}`}
+              className="absolute inset-0 transition-opacity duration-1000 ease-in-out"
+              style={{ opacity: i === current ? 1 : 0, zIndex: i === current ? 1 : 0 }}
+            >
+              {slide.isVideo ? (
+                <video
+                  ref={(el) => {
+                    videoRefs.current[i] = el;
+                  }}
+                  src={slide.src}
+                  autoPlay={i === current && isPlaying}
+                  muted
+                  playsInline
+                  disablePictureInPicture
+                  loop={slides.length === 1}
+                  preload={i === current || isAdjacent ? "auto" : "metadata"}
+                  onLoadedMetadata={(e) => {
+                    const dur = e.currentTarget.duration;
+                    if (Number.isFinite(dur) && dur > 0) {
+                      setVideoDurations((prev) =>
+                        prev[i] === dur ? prev : { ...prev, [i]: dur }
+                      );
+                    }
+                  }}
+                  onEnded={() => {
+                    if (slides.length > 1 && i === current && isPlaying) {
+                      setCurrent((prev) => (prev + 1) % slides.length);
+                    }
+                  }}
+                  onError={() => {
+                    if (slides.length > 1 && i === current && isPlaying) {
+                      setCurrent((prev) => (prev + 1) % slides.length);
+                    }
+                  }}
+                  className="w-full h-full object-cover object-center pointer-events-none"
+                />
+              ) : (
+                <img
+                  src={slide.src}
+                  alt={slide.alt}
+                  className="w-full h-full object-cover object-center"
+                />
+              )}
+            </div>
+          );
+        })}
       </div>
 
       {/* Dark gradient overlay blending with header */}
@@ -151,9 +236,15 @@ export default function HeroSection() {
                 {idx === current && (
                   <span
                     className="absolute top-0 left-0 w-full bg-white rounded-full"
-                    style={{ 
-                      animation: "fillDown 5s linear forwards",
-                      animationPlayState: isPlaying ? "running" : "paused"
+                    style={{
+                      animationName: "fillDown",
+                      animationDuration: `${indicatorDurationSec}s`,
+                      animationTimingFunction: "linear",
+                      animationFillMode:
+                        slides.length === 1 && activeSlide?.isVideo ? "none" : "forwards",
+                      animationIterationCount:
+                        slides.length === 1 && activeSlide?.isVideo ? "infinite" : 1,
+                      animationPlayState: isPlaying ? "running" : "paused",
                     }}
                   />
                 )}

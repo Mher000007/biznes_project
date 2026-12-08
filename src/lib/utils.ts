@@ -59,3 +59,15 @@ export function getOAuthUrl(): string {
   return getApiUrl();
 }
 
+const HERO_VIDEO_URL_PATTERN = /\.(mp4|webm|mov|m4v|ogg)(?:$|[?#])/i;
+
+/**
+ * Returns true if a hero media URL points to a video asset (local upload, external video, or data URI).
+ */
+export function isHeroVideoUrl(url?: string | null): boolean {
+  if (!url || typeof url !== "string") return false;
+  const trimmed = url.trim();
+  if (!trimmed) return false;
+  return /^data:video\//i.test(trimmed) || HERO_VIDEO_URL_PATTERN.test(trimmed);
+}
+

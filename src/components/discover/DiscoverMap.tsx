@@ -12,6 +12,7 @@ interface DiscoverMapProps {
   onMapClick?: () => void;
   selectedCity?: string;
   selectedCategory?: string;
+  featuredOnly?: boolean;
   hasSearchFilter?: boolean;
 }
 
@@ -87,6 +88,7 @@ function DiscoverMap({
   onMapClick,
   selectedCity,
   selectedCategory,
+  featuredOnly = false,
   hasSearchFilter = false,
 }: DiscoverMapProps) {
   const { t } = useI18n();
@@ -282,7 +284,7 @@ function DiscoverMap({
     return [40.1811, 44.5136];
   }, [selectedCity]);
 
-  const showHorecaPlaces = !selectedCategory || selectedCategory.toLowerCase() === "horeca";
+  const showHorecaPlaces = !featuredOnly && (!selectedCategory || selectedCategory.toLowerCase() === "horeca");
 
   return (
     <MapWorkspace

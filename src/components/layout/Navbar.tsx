@@ -16,6 +16,7 @@ import {
   ChevronDown,
   List as ListIcon,
   LayoutGrid,
+  Sparkles,
 } from "lucide-react";
 import ThemeToggle from "./ThemeToggle";
 import LanguageSwitcher from "./LanguageSwitcher";
@@ -33,6 +34,7 @@ import {
   setRatingMin,
   setSortBy,
   setStatusFilter,
+  setFeaturedOnly,
   setDiscoverViewMode,
   resetFilters,
 } from "@/store/slices/filterSlice";
@@ -447,6 +449,7 @@ export default function Navbar() {
     (filters.city ? 1 : 0) +
     (filters.ratingMin > 0 ? 1 : 0) +
     (filters.verifiedOnly ? 1 : 0) +
+    (filters.featuredOnly ? 1 : 0) +
     (filters.query ? 1 : 0) +
     (filters.sortBy !== "popular" ? 1 : 0) +
     (statusFilter !== "all" ? 1 : 0);
@@ -800,6 +803,22 @@ export default function Navbar() {
                           className={`${styles.filterChip} ${isDefaultFilters ? styles.filterChipActive : ""} shrink-0`}
                         >
                           {t.discover.all || "All"}
+                        </button>
+
+                        <button
+                          type="button"
+                          onClick={() => dispatch(setFeaturedOnly(!filters.featuredOnly))}
+                          aria-pressed={filters.featuredOnly}
+                          className={`${styles.filterChip} ${filters.featuredOnly ? styles.filterChipActive : ""} shrink-0 gap-1.5`}
+                        >
+                          <Sparkles className="h-3.5 w-3.5 shrink-0" />
+                          <span>
+                            {locale === "hy"
+                              ? "Հատուկ առաջարկվող"
+                              : locale === "ru"
+                                ? "Рекомендуемые"
+                                : "Featured"}
+                          </span>
                         </button>
 
                         <div className="relative inline-block shrink-0">

@@ -2,7 +2,7 @@
 import React, { useState, useEffect, useCallback, useRef } from "react";
 import axios from "axios";
 import api from "@/lib/api";
-import { getApiUrl } from "@/lib/utils";
+import { getApiUrl, isHeroVideoUrl } from "@/lib/utils";
 import { useAlert } from "@/context/AlertContext";
 import StatusRibbon, {
   FEATURED_STATUS_PRESETS,
@@ -15,14 +15,27 @@ import {
   X, Ban, RefreshCw, LogOut, CheckCircle, AlertOctagon,
   UserCircle2, Crown, Briefcase, Star, Eye, EyeOff, Tag, Award,
   MessageSquare, Send, CheckSquare, Square, HeadphonesIcon, Coins, ImageIcon, PlusCircle, GripVertical, Sparkles,
-  MapPin, Link2, Search, Megaphone
+  MapPin, Link2, Search, Megaphone, Video
 } from "lucide-react";
+
+function formatHeroMediaSource(url: string): string {
+  if (!url) return "Աղբյուր չկա";
+  if (url.startsWith("/api/uploads/")) return "Վերբեռնված ֆայլ (HD)";
+  if (url.startsWith("/")) return "Տեղական ֆայլ";
+  if (url.startsWith("data:video/")) return "Վերբեռնված վիդեո";
+  if (url.startsWith("data:image/")) return "Վերբեռնված նկար";
+  try {
+    return new URL(url).hostname;
+  } catch {
+    return url.slice(0, 32);
+  }
+}
 
 const API = getApiUrl();
 const ADMIN_TOKEN_KEY = "admin-token";
 const ADMIN_USER_KEY = "admin-user";
 
-function compressImageFile(file: File, maxWidth = 1920, maxHeight = 1080, quality = 0.85): Promise<string> {
+function compressImageFile(file: File, maxWidth = 2560, maxHeight = 1440, quality = 0.9): Promise<string> {
   return new Promise((resolve) => {
     const reader = new FileReader();
     reader.onload = (e) => {
@@ -435,11 +448,15 @@ function AdminDashboard({ onLogout }: { onLogout: () => void }) {
   const [promoSubTab, setPromoSubTab] = useState<"active" | "inactive" | "all">("active");
   const [planSubTab, setPlanSubTab] = useState<"subscriptions" | "gifts">("subscriptions");
 
-  // Hero images state
+  // Hero media (images & videos) state
   const [heroImages, setHeroImages] = useState<string[]>([]);
   const [heroImgInput, setHeroImgInput] = useState("");
   const [heroSaving, setHeroSaving] = useState(false);
   const [heroSaveMsg, setHeroSaveMsg] = useState("");
+  const [heroUploading, setHeroUploading] = useState(false);
+  const [heroUploadProgress, setHeroUploadProgress] = useState(0);
+  const [heroUploadMsg, setHeroUploadMsg] = useState("");
+  const [heroUploadError, setHeroUploadError] = useState("");
   // Live slides: what HeroSection is actually showing right now
   const [liveSlides, setLiveSlides] = useState<{ src: string; alt: string; source: "admin" | "business" | "default" }[]>([]);
   const [heroLoadingLive, setHeroLoadingLive] = useState(false);
@@ -672,7 +689,9 @@ function AdminDashboard({ onLogout }: { onLogout: () => void }) {
       const heroRes = await axios.get(`${API}/hero-images`);
       if (heroRes.data?.success && heroRes.data.data?.length > 0) {
         setLiveSlides(heroRes.data.data.map((url: string, i: number) => ({
-          src: url, alt: `Hero image ${i + 1}`, source: "admin" as const
+          src: url,
+          alt: isHeroVideoUrl(url) ? `Hero video ${i + 1}` : `Hero image ${i + 1}`,
+          source: "admin" as const
         })));
         setHeroLoadingLive(false);
         return;
@@ -1012,7 +1031,7 @@ function AdminDashboard({ onLogout }: { onLogout: () => void }) {
     { key: "promocodes", label: "Պրոմո Կոդեր", Icon: Tag },
     { key: "messages", label: "Ծանուցումներ", Icon: MessageSquare },
     { key: "livechat", label: "Կենդանի Չաթ", Icon: HeadphonesIcon },
-    { key: "heroimages", label: "Հերո Պատկերներ", Icon: ImageIcon },
+    { key: "heroimages", label: "Հերո Նկարներ և Վիդեո", Icon: Video },
     { key: "slider", label: "Պրեմիում Սլայդեր", Icon: Star },
     { key: "featuredSlider", label: "Առաջարկվող Բիզնեսներ", Icon: Sparkles },
     { key: "adsmanager", label: "Գովազդներ և Դիրքեր", Icon: Megaphone },
@@ -2383,10 +2402,10 @@ return (
           </div>
         )}
 
-        {/* HERO IMAGES */}
+        {/* HERO MEDIA (IMAGES & VIDEOS) */}
         {tab === "heroimages" && (
           <div>
-            {sectionHead("Հերո Բաժնի Պատկերներ", "Կառավարեք գլխավոր էջի ֆոնի սլայդշոուն: Այն ինչ տեսնում եք այստեղ — ճիշտ այն է, ինչ տեսնում են այցելուները:")}
+            {sectionHead("Հերո Բաժնի Մեդիա (Նկարներ և Վիդեոներ)", "Կառավարեք գլխավոր էջի ֆոնի նկարներն ու բարձրորակ վիդեոները․ վիդեոները վերբեռնվում են օրիգինալ որակով՝ առանց սեղմման:")}
 
             {/* ── LIVE PREVIEW PANEL ── */}
             <div style={{
@@ -2417,7 +2436,7 @@ return (
                           ? "#10b981" : C.muted,
                       padding: "3px 9px", borderRadius: 99
                     }}>
-                      {liveSlides[0]?.source === "admin" ? "Հատուկ Պատկերներ" :
+                      {liveSlides[0]?.source === "admin" ? "Հատուկ Մեդիա" :
                         liveSlides[0]?.source === "business" ? "Պրեմիում Բիզնեսներ" : "Կանխ. Պատկերներ"}
                     </span>
                   )}
@@ -2444,7 +2463,7 @@ return (
               {/* Slides grid */}
               {!heroShowLive && liveSlides.length === 0 ? (
                 <div style={{ padding: "28px 20px", textAlign: "center" }}>
-                  <ImageIcon size={32} style={{ color: "rgba(200,200,255,0.2)", marginBottom: 10 }} />
+                  <Video size={32} style={{ color: "rgba(200,200,255,0.2)", marginBottom: 10 }} />
                   <p style={{ fontSize: 13, color: C.muted, margin: 0 }}>
                     Սեղմեք <strong style={{ color: C.violet }}>"Ցուցադրել Կենդ. Սլայդ"</strong>՝ գլխավոր էջում ակտիվ կոնտենտը դիտելու համար
                   </p>
@@ -2461,177 +2480,284 @@ return (
                     gridTemplateColumns: "repeat(auto-fill, minmax(140px, 1fr))",
                     gap: 10
                   }}>
-                    {liveSlides.map((slide, idx) => (
-                      <div key={idx} style={{
-                        borderRadius: 12, overflow: "hidden", position: "relative",
-                        background: "rgba(255,255,255,0.04)",
-                        border: `1px solid ${C.border}`,
-                        cursor: "default"
-                      }}>
-                        {/* Image */}
-                        <div style={{ height: 90, overflow: "hidden" }}>
-                          <img
-                            src={slide.src}
-                            alt={slide.alt}
-                            style={{ width: "100%", height: "100%", objectFit: "cover" }}
-                            onError={e => { (e.currentTarget as HTMLImageElement).style.opacity = "0.3"; }}
-                          />
-                        </div>
-                        {/* Label */}
-                        <div style={{ padding: "8px 10px" }}>
-                          <p style={{
-                            fontSize: 11, fontWeight: 600, color: C.text,
-                            margin: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap"
-                          }} title={slide.alt}>
-                            {slide.alt}
-                          </p>
-                          <p style={{
-                            fontSize: 10, color: C.faint, margin: "2px 0 0",
-                            overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap"
-                          }} title={slide.src}>
-                            {slide.src ? (slide.src.startsWith("/") ? "Տեղական ֆայл" : new URL(slide.src).hostname) : "Աղ. չկա"}
-                          </p>
-                        </div>
-                        {/* Badge */}
-                        <span style={{
-                          position: "absolute", top: 6, left: 6,
-                          fontSize: 9, fontWeight: 800,
-                          background: "rgba(0,0,0,0.65)", color: "#fff",
-                          padding: "2px 6px", borderRadius: 99, backdropFilter: "blur(4px)"
-                        }}>#{idx + 1}</span>
-                        {/* Action buttons */}
-                        <div style={{
-                          position: "absolute", top: 6, right: 6,
-                          display: "flex", gap: 4
+                    {liveSlides.map((slide, idx) => {
+                      const slideIsVideo = isHeroVideoUrl(slide.src);
+                      return (
+                        <div key={idx} style={{
+                          borderRadius: 12, overflow: "hidden", position: "relative",
+                          background: "rgba(255,255,255,0.04)",
+                          border: `1px solid ${C.border}`,
+                          cursor: "default"
                         }}>
-                          {/* Import into managed list */}
-                          {!heroImages.includes(slide.src) && (
+                          {/* Media Thumbnail */}
+                          <div style={{ height: 90, overflow: "hidden", position: "relative", background: "#090d16" }}>
+                            {slideIsVideo ? (
+                              <video
+                                src={slide.src}
+                                muted
+                                loop
+                                autoPlay
+                                playsInline
+                                preload="metadata"
+                                style={{ width: "100%", height: "100%", objectFit: "cover" }}
+                              />
+                            ) : (
+                              <img
+                                src={slide.src}
+                                alt={slide.alt}
+                                style={{ width: "100%", height: "100%", objectFit: "cover" }}
+                                onError={e => { (e.currentTarget as HTMLImageElement).style.opacity = "0.3"; }}
+                              />
+                            )}
+                          </div>
+                          {/* Label */}
+                          <div style={{ padding: "8px 10px" }}>
+                            <p style={{
+                              fontSize: 11, fontWeight: 600, color: C.text,
+                              margin: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap"
+                            }} title={slide.alt}>
+                              {slide.alt}
+                            </p>
+                            <p style={{
+                              fontSize: 10, color: C.faint, margin: "2px 0 0",
+                              overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap"
+                            }} title={slide.src}>
+                              {formatHeroMediaSource(slide.src)}
+                            </p>
+                          </div>
+                          {/* Badge */}
+                          <span style={{
+                            position: "absolute", top: 6, left: 6,
+                            fontSize: 9, fontWeight: 800,
+                            background: slideIsVideo ? "rgba(16,185,129,0.88)" : "rgba(0,0,0,0.65)",
+                            color: "#fff",
+                            padding: "2px 6px", borderRadius: 99, backdropFilter: "blur(4px)"
+                          }}>{slideIsVideo ? `#${idx + 1} VIDEO` : `#${idx + 1}`}</span>
+                          {/* Action buttons */}
+                          <div style={{
+                            position: "absolute", top: 6, right: 6,
+                            display: "flex", gap: 4
+                          }}>
+                            {/* Import into managed list */}
+                            {!heroImages.includes(slide.src) && (
+                              <button
+                                type="button"
+                                title="Ավելացնել ցուցակին"
+                                onClick={() => setHeroImages(prev =>
+                                  prev.includes(slide.src) ? prev : [...prev, slide.src]
+                                )}
+                                style={{
+                                  background: "rgba(124,58,237,0.85)", border: "none",
+                                  color: "#fff", borderRadius: 6, padding: "4px 7px",
+                                  fontSize: 10, fontWeight: 700, cursor: "pointer",
+                                  backdropFilter: "blur(4px)"
+                                }}
+                              >+ </button>
+                            )}
+                            {heroImages.includes(slide.src) && (
+                              <span style={{
+                                background: "rgba(16,185,129,0.85)", color: "#fff",
+                                borderRadius: 6, padding: "4px 7px",
+                                fontSize: 10, fontWeight: 700, backdropFilter: "blur(4px)"
+                              }}>✓ Added</span>
+                            )}
+                            {/* Remove from live slideshow */}
                             <button
                               type="button"
-                              title="Ավելացնել ցուցակին"
-                              onClick={() => setHeroImages(prev =>
-                                prev.includes(slide.src) ? prev : [...prev, slide.src]
-                              )}
+                              title="Հեռացնել հերո սլայդ"
+                              onClick={() => {
+                                const remaining = liveSlides
+                                  .filter((_, i) => i !== idx)
+                                  .map(s => s.src);
+                                setHeroImages(remaining);
+                                setLiveSlides(prev => prev.filter((_, i) => i !== idx));
+                              }}
                               style={{
-                                background: "rgba(124,58,237,0.85)", border: "none",
+                                background: "rgba(239,68,68,0.82)", border: "none",
                                 color: "#fff", borderRadius: 6, padding: "4px 7px",
                                 fontSize: 10, fontWeight: 700, cursor: "pointer",
                                 backdropFilter: "blur(4px)"
                               }}
-                            >+ </button>
-                          )}
-                          {heroImages.includes(slide.src) && (
-                            <span style={{
-                              background: "rgba(16,185,129,0.85)", color: "#fff",
-                              borderRadius: 6, padding: "4px 7px",
-                              fontSize: 10, fontWeight: 700, backdropFilter: "blur(4px)"
-                            }}>✓ Added</span>
-                          )}
-                          {/* Remove from live slideshow */}
-                          <button
-                            type="button"
-                            title="Հեռացնել հերո սլայդ"
-                            onClick={() => {
-                              // Import all remaining slides (minus this one) into heroImages
-                              const remaining = liveSlides
-                                .filter((_, i) => i !== idx)
-                                .map(s => s.src);
-                              setHeroImages(remaining);
-                              // Update liveSlides immediately for visual feedback
-                              setLiveSlides(prev => prev.filter((_, i) => i !== idx));
-                            }}
-                            style={{
-                              background: "rgba(239,68,68,0.82)", border: "none",
-                              color: "#fff", borderRadius: 6, padding: "4px 7px",
-                              fontSize: 10, fontWeight: 700, cursor: "pointer",
-                              backdropFilter: "blur(4px)"
-                            }}
-                          >✕</button>
+                            >✕</button>
+                          </div>
                         </div>
-                      </div>
-                    ))}
+                      );
+                    })}
                   </div>
                   {liveSlides[0]?.source !== "admin" && (
                     <p style={{ fontSize: 11, color: C.faint, marginTop: 12, textAlign: "center" }}>
-                      💡 <strong style={{ color: "#ef4444" }}>✕</strong> to remove a slide · <strong style={{ color: C.violet }}>+ </strong> to move it to Custom Images · then press <strong style={{ color: "#10b981" }}>Save</strong>
+                      💡 <strong style={{ color: "#ef4444" }}>✕</strong> to remove a slide · <strong style={{ color: C.violet }}>+ </strong> to move it to Custom Media · then press <strong style={{ color: "#10b981" }}>Save</strong>
                     </p>
                   )}
-
-                  {/* ── Add image: device file picker + URL input ── */}
-                  <div style={{
-                    marginTop: 16, paddingTop: 14, borderTop: `1px solid ${C.border}`
-                  }}>
-                    {/* Primary: device file picker */}
-                    <label style={{
-                      display: "flex", alignItems: "center", justifyContent: "center", gap: 8,
-                      padding: "11px 0", borderRadius: 10, cursor: "pointer",
-                      background: "linear-gradient(135deg,rgba(124,58,237,0.25),rgba(79,70,229,0.18))",
-                      border: `1px dashed rgba(167,139,250,0.45)`,
-                      color: C.violet, fontWeight: 700, fontSize: 13,
-                      transition: "all 0.15s", marginBottom: 8
-                    }}>
-                      <input
-                        type="file"
-                        accept="image/*"
-                        multiple
-                        style={{ display: "none" }}
-                        onChange={async e => {
-                          const files = Array.from(e.target.files || []);
-                          for (const file of files) {
-                            const compressed = await compressImageFile(file);
-                            if (compressed) {
-                              setHeroImages(prev => [...prev, compressed]);
-                            }
-                          }
-                          e.target.value = ""; // reset so same file can be re-picked
-                        }}
-                      />
-                      <ImageIcon size={15} /> Choose from Device
-                    </label>
-
-                    {/* Secondary: paste URL */}
-                    <div style={{ display: "flex", gap: 8 }}>
-                      <input
-                        type="text"
-                        value={heroImgInput}
-                        onChange={e => setHeroImgInput(e.target.value)}
-                        onKeyDown={e => {
-                          if (e.key === "Enter" && heroImgInput.trim()) {
-                            setHeroImages(prev => [...prev, heroImgInput.trim()]);
-                            setHeroImgInput("");
-                          }
-                        }}
-                        placeholder="…or paste an image URL"
-                        style={{
-                          flex: 1, background: C.surface, border: `1px solid ${C.border}`,
-                          borderRadius: 10, padding: "8px 14px", fontSize: 12, color: C.text, outline: "none"
-                        }}
-                      />
-                      <button
-                        type="button"
-                        onClick={() => {
-                          if (heroImgInput.trim()) {
-                            setHeroImages(prev => [...prev, heroImgInput.trim()]);
-                            setHeroImgInput("");
-                          }
-                        }}
-                        style={{
-                          display: "flex", alignItems: "center", gap: 5,
-                          padding: "8px 14px", borderRadius: 10, border: "none",
-                          background: "rgba(167,139,250,0.18)", color: C.violet,
-                          cursor: "pointer", fontSize: 12, fontWeight: 700, whiteSpace: "nowrap"
-                        }}
-                      >
-                        <PlusCircle size={13} /> Add URL
-                      </button>
-                    </div>
-                  </div>
-
                 </div>
               )}
+
+              {/* ── Add video or image: lossless server uploader + URL input (always visible) ── */}
+              <div style={{
+                padding: "14px 16px 16px",
+                borderTop: `1px solid ${C.border}`,
+                background: "rgba(255,255,255,0.015)"
+              }}>
+                {/* Video & Image Quality Specs Guide */}
+                <div style={{
+                  borderRadius: 12,
+                  padding: "12px 14px",
+                  marginBottom: 12,
+                  background: "rgba(16,185,129,0.08)",
+                  border: "1px solid rgba(16,185,129,0.22)",
+                  fontSize: 12,
+                  lineHeight: 1.55,
+                  color: C.text
+                }}>
+                  <div style={{ fontWeight: 700, color: "#10b981", marginBottom: 4, display: "flex", alignItems: "center", gap: 6 }}>
+                    <Video size={14} /> Բարձր որակի վիդեոյի և նկարի խորհուրդ տրվող չափերը (Hero)
+                  </div>
+                  <div style={{ color: C.muted, fontSize: 11.5 }}>
+                    • <strong>Լավագույն չափ (Հորիզոնական).</strong> <code style={{ color: "#fff" }}>1920×1080</code> (Full HD 16:9) կամ լայնէկրան <code style={{ color: "#fff" }}>1920×800</code> / <code style={{ color: "#fff" }}>2560×1080</code> (21:9)։ Մի տեղադրեք ուղղահայաց (9:16) հեռախոսային վիդեոներ։<br />
+                    • <strong>Կադրավորում.</strong> Hero բանների բարձրությունը 580px է ամբողջ էկրանի լայնությամբ (~2.5:1), ուստի գլխավոր տեսարանը պահեք կադրի կենտրոնում։<br />
+                    • <strong>Ֆորմատ և կոդեկ.</strong> <code style={{ color: "#fff" }}>.mp4</code> (H.264 / Fast Start) կամ <code style={{ color: "#fff" }}>.webm</code> (VP9), 24–30 fps, bitrate 6–12 Mbps, 6–15 վայրկյան (մինչև 100 MB, իդեալականը՝ 8–20 MB)։ Վիդեոն պահվում է առանց սեղմման։
+                  </div>
+                </div>
+
+                {/* Primary: device file picker for videos & images */}
+                <label style={{
+                  display: "flex", alignItems: "center", justifyContent: "center", gap: 8,
+                  padding: "12px 0", borderRadius: 10, cursor: heroUploading ? "wait" : "pointer",
+                  background: "linear-gradient(135deg,rgba(124,58,237,0.25),rgba(16,185,129,0.18))",
+                  border: `1px dashed rgba(167,139,250,0.45)`,
+                  color: C.violet, fontWeight: 700, fontSize: 13,
+                  transition: "all 0.15s", marginBottom: 8
+                }}>
+                  <input
+                    type="file"
+                    accept="image/*,video/mp4,video/webm,video/quicktime,.mp4,.webm,.mov,.m4v"
+                    multiple
+                    disabled={heroUploading}
+                    style={{ display: "none" }}
+                    onChange={async e => {
+                      const files = Array.from(e.target.files || []);
+                      e.target.value = "";
+                      if (files.length === 0) return;
+
+                      setHeroUploadError("");
+                      setHeroUploadMsg("");
+
+                      const videoFiles = files.filter(
+                        f => f.type.startsWith("video/") || isHeroVideoUrl(f.name)
+                      );
+                      const imageFiles = files.filter(
+                        f => !f.type.startsWith("video/") && !isHeroVideoUrl(f.name)
+                      );
+
+                      // Upload videos & any oversized high-res images directly via multer (zero compression loss)
+                      if (videoFiles.length > 0) {
+                        setHeroUploading(true);
+                        setHeroUploadProgress(0);
+                        try {
+                          const formData = new FormData();
+                          for (const vf of videoFiles) {
+                            formData.append("media", vf);
+                          }
+                          const uploadRes = await api.post("/admin/hero-media/upload", formData, {
+                            headers: { ...authHeaders() },
+                            onUploadProgress: (progressEvt) => {
+                              if (progressEvt.total) {
+                                setHeroUploadProgress(
+                                  Math.min(100, Math.round((progressEvt.loaded / progressEvt.total) * 100))
+                                );
+                              }
+                            },
+                          });
+                          if (uploadRes.data?.success && Array.isArray(uploadRes.data.data)) {
+                            const newUrls = uploadRes.data.data.map((d: any) => d.url).filter(Boolean);
+                            setHeroImages(prev => [...prev, ...newUrls].slice(0, 12));
+                            setHeroUploadMsg(
+                              `${newUrls.length} վիդեո վերբեռնվեց օրիգինալ որակով։ Սեղմեք ներքևի Save կոճակը՝ գլխավոր էջում պահպանելու համար։`
+                            );
+                          }
+                        } catch (uploadErr: any) {
+                          setHeroUploadError(
+                            uploadErr?.response?.data?.message || uploadErr?.message || "Video upload failed"
+                          );
+                        } finally {
+                          setHeroUploading(false);
+                          setHeroUploadProgress(0);
+                        }
+                      }
+
+                      for (const imgFile of imageFiles) {
+                        const compressed = await compressImageFile(imgFile);
+                        if (compressed) {
+                          setHeroImages(prev => [...prev, compressed].slice(0, 12));
+                        }
+                      }
+                    }}
+                  />
+                  {heroUploading ? (
+                    <>
+                      <RefreshCw size={15} style={{ animation: "spin 1s linear infinite" }} />
+                      Վերբեռնվում է ({heroUploadProgress}%)…
+                    </>
+                  ) : (
+                    <>
+                      <Video size={15} />
+                      <ImageIcon size={15} />
+                      Ընտրել Վիդեո (.mp4/.webm/.mov) կամ Նկար սարքից
+                    </>
+                  )}
+                </label>
+
+                {heroUploadMsg && (
+                  <p style={{ fontSize: 12, color: "#10b981", fontWeight: 600, margin: "6px 0 8px" }}>
+                    ✓ {heroUploadMsg}
+                  </p>
+                )}
+                {heroUploadError && (
+                  <p style={{ fontSize: 12, color: C.red, fontWeight: 600, margin: "6px 0 8px" }}>
+                    ✕ {heroUploadError}
+                  </p>
+                )}
+
+                {/* Secondary: paste image or video URL */}
+                <div style={{ display: "flex", gap: 8 }}>
+                  <input
+                    type="text"
+                    value={heroImgInput}
+                    onChange={e => setHeroImgInput(e.target.value)}
+                    onKeyDown={e => {
+                      if (e.key === "Enter" && heroImgInput.trim()) {
+                        setHeroImages(prev => [...prev, heroImgInput.trim()].slice(0, 12));
+                        setHeroImgInput("");
+                      }
+                    }}
+                    placeholder="…կամ տեղադրեք նկարի / .mp4 / .webm վիդեոյի URL հղում"
+                    style={{
+                      flex: 1, background: C.surface, border: `1px solid ${C.border}`,
+                      borderRadius: 10, padding: "8px 14px", fontSize: 12, color: C.text, outline: "none"
+                    }}
+                  />
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (heroImgInput.trim()) {
+                        setHeroImages(prev => [...prev, heroImgInput.trim()].slice(0, 12));
+                        setHeroImgInput("");
+                      }
+                    }}
+                    style={{
+                      display: "flex", alignItems: "center", gap: 5,
+                      padding: "8px 14px", borderRadius: 10, border: "none",
+                      background: "rgba(167,139,250,0.18)", color: C.violet,
+                      cursor: "pointer", fontSize: 12, fontWeight: 700, whiteSpace: "nowrap"
+                    }}
+                  >
+                    <PlusCircle size={13} /> Add URL
+                  </button>
+                </div>
+              </div>
             </div>
 
-            {/* ── CUSTOM IMAGES EDITOR ── */}
+            {/* ── CUSTOM HERO MEDIA EDITOR ── */}
             <div style={{
               background: C.card, borderRadius: 16, border: `1px solid ${C.border}`,
               marginBottom: 24, overflow: "hidden"
@@ -2640,8 +2766,8 @@ return (
                 padding: "14px 20px", borderBottom: `1px solid ${C.border}`,
                 display: "flex", alignItems: "center", gap: 10
               }}>
-                <ImageIcon size={15} color={C.violet} />
-                <span style={{ fontSize: 13, fontWeight: 700, color: C.text }}>Custom Images</span>
+                <Video size={15} color="#10b981" />
+                <span style={{ fontSize: 13, fontWeight: 700, color: C.text }}>Հերո Սլայդերի Կոնտենտ (Նկար և Վիդեո)</span>
                 {heroImages.length > 0 && (
                   <span style={{
                     fontSize: 11, fontWeight: 700,
@@ -2653,7 +2779,7 @@ return (
                 {heroImages.length > 0 && (
                   <button
                     type="button"
-                    onClick={() => { if (confirm("Clear all custom images?")) setHeroImages([]); }}
+                    onClick={() => { if (confirm("Մաքրել բոլոր հերո նկարներն ու վիդեոները")) setHeroImages([]); }}
                     style={{
                       background: "rgba(239,68,68,0.1)", border: "none",
                       color: C.red, borderRadius: 7, padding: "5px 10px",
@@ -2664,88 +2790,105 @@ return (
               </div>
 
               <div style={{ padding: 16 }}>
-                {/* Image list */}
+                {/* Media list */}
                 {heroImages.length === 0 ? (
                   <div style={{
                     textAlign: "center", padding: "28px 16px",
                     borderRadius: 12, border: `1px dashed rgba(255,255,255,0.12)`
                   }}>
-                    <ImageIcon size={28} style={{ color: "rgba(200,200,255,0.2)", marginBottom: 8 }} />
+                    <Video size={28} style={{ color: "rgba(200,200,255,0.2)", marginBottom: 8 }} />
                     <p style={{ fontSize: 13, color: C.muted, margin: 0 }}>
-                      No custom images yet — paste a URL above or import from live slides
+                      Դեռ նկար կամ վիդեո ավելացված չէ — ընտրեք վերևից կամ տեղադրեք URL
                     </p>
                     <p style={{ fontSize: 11, color: C.faint, marginTop: 4 }}>
-                      Without custom images, the homepage uses Premium Businesses or Default Images
+                      Երբ ցուցակը դատարկ է, գլխավոր էջը ցուցադրում է Պրեմիում բիզնեսների լուսանկարները
                     </p>
                   </div>
                 ) : (
                   <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-                    {heroImages.map((url, idx) => (
-                      <div key={idx} style={{
-                        background: C.surface, borderRadius: 12, padding: "10px 14px",
-                        border: `1px solid ${C.border}`, display: "flex", alignItems: "center", gap: 12
-                      }}>
-                        {/* Index */}
-                        <span style={{
-                          fontSize: 10, fontWeight: 800, color: C.muted,
-                          background: "rgba(255,255,255,0.06)", borderRadius: 5,
-                          padding: "2px 7px", flexShrink: 0
-                        }}>#{idx + 1}</span>
-
-                        {/* Thumbnail */}
-                        <div style={{
-                          width: 64, height: 42, borderRadius: 7, overflow: "hidden",
-                          background: "rgba(255,255,255,0.05)", flexShrink: 0
+                    {heroImages.map((url, idx) => {
+                      const itemIsVideo = isHeroVideoUrl(url);
+                      return (
+                        <div key={idx} style={{
+                          background: C.surface, borderRadius: 12, padding: "10px 14px",
+                          border: `1px solid ${C.border}`, display: "flex", alignItems: "center", gap: 12
                         }}>
-                          <img
-                            src={url}
-                            alt={`Slide ${idx + 1}`}
-                            style={{ width: "100%", height: "100%", objectFit: "cover" }}
-                            onError={e => { (e.currentTarget as HTMLImageElement).style.opacity = "0.3"; }}
-                          />
+                          {/* Index */}
+                          <span style={{
+                            fontSize: 10, fontWeight: 800,
+                            color: itemIsVideo ? "#10b981" : C.muted,
+                            background: itemIsVideo ? "rgba(16,185,129,0.14)" : "rgba(255,255,255,0.06)",
+                            borderRadius: 5,
+                            padding: "2px 7px", flexShrink: 0
+                          }}>{itemIsVideo ? `#${idx + 1} VIDEO` : `#${idx + 1}`}</span>
+
+                          {/* Thumbnail */}
+                          <div style={{
+                            width: 72, height: 42, borderRadius: 7, overflow: "hidden",
+                            background: "rgba(255,255,255,0.05)", flexShrink: 0
+                          }}>
+                            {itemIsVideo ? (
+                              <video
+                                src={url}
+                                muted
+                                loop
+                                autoPlay
+                                playsInline
+                                preload="metadata"
+                                style={{ width: "100%", height: "100%", objectFit: "cover" }}
+                              />
+                            ) : (
+                              <img
+                                src={url}
+                                alt={`Slide ${idx + 1}`}
+                                style={{ width: "100%", height: "100%", objectFit: "cover" }}
+                                onError={e => { (e.currentTarget as HTMLImageElement).style.opacity = "0.3"; }}
+                              />
+                            )}
+                          </div>
+
+                          {/* URL text */}
+                          <span style={{
+                            fontSize: 12, color: C.muted, flex: 1,
+                            overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap"
+                          }} title={url}>{formatHeroMediaSource(url)} · {url}</span>
+
+                          {/* Reorder */}
+                          <div style={{ display: "flex", gap: 3, flexShrink: 0 }}>
+                            <button type="button" disabled={idx === 0}
+                              onClick={() => {
+                                const a = [...heroImages];
+                                [a[idx - 1], a[idx]] = [a[idx], a[idx - 1]];
+                                setHeroImages(a);
+                              }}
+                              style={{
+                                background: "rgba(255,255,255,0.05)", border: "none",
+                                color: idx === 0 ? "rgba(220,220,255,0.15)" : C.muted,
+                                padding: "4px 7px", borderRadius: 6,
+                                cursor: idx === 0 ? "default" : "pointer", fontSize: 11, fontWeight: 800
+                              }}>↑</button>
+                            <button type="button" disabled={idx === heroImages.length - 1}
+                              onClick={() => {
+                                const a = [...heroImages];
+                                [a[idx + 1], a[idx]] = [a[idx], a[idx + 1]];
+                                setHeroImages(a);
+                              }}
+                              style={{
+                                background: "rgba(255,255,255,0.05)", border: "none",
+                                color: idx === heroImages.length - 1 ? "rgba(220,220,255,0.15)" : C.muted,
+                                padding: "4px 7px", borderRadius: 6,
+                                cursor: idx === heroImages.length - 1 ? "default" : "pointer", fontSize: 11, fontWeight: 800
+                              }}>↓</button>
+                          </div>
+
+                          {/* Delete */}
+                          {iconBtn(
+                            () => setHeroImages(prev => prev.filter((_, i) => i !== idx)),
+                            <Trash2 size={13} />, C.red, C.redDim, "Հեռացնել"
+                          )}
                         </div>
-
-                        {/* URL text */}
-                        <span style={{
-                          fontSize: 12, color: C.muted, flex: 1,
-                          overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap"
-                        }} title={url}>{url}</span>
-
-                        {/* Reorder */}
-                        <div style={{ display: "flex", gap: 3, flexShrink: 0 }}>
-                          <button type="button" disabled={idx === 0}
-                            onClick={() => {
-                              const a = [...heroImages];
-                              [a[idx - 1], a[idx]] = [a[idx], a[idx - 1]];
-                              setHeroImages(a);
-                            }}
-                            style={{
-                              background: "rgba(255,255,255,0.05)", border: "none",
-                              color: idx === 0 ? "rgba(220,220,255,0.15)" : C.muted,
-                              padding: "4px 7px", borderRadius: 6,
-                              cursor: idx === 0 ? "default" : "pointer", fontSize: 11, fontWeight: 800
-                            }}>↑</button>
-                          <button type="button" disabled={idx === heroImages.length - 1}
-                            onClick={() => {
-                              const a = [...heroImages];
-                              [a[idx + 1], a[idx]] = [a[idx], a[idx + 1]];
-                              setHeroImages(a);
-                            }}
-                            style={{
-                              background: "rgba(255,255,255,0.05)", border: "none",
-                              color: idx === heroImages.length - 1 ? "rgba(220,220,255,0.15)" : C.muted,
-                              padding: "4px 7px", borderRadius: 6,
-                              cursor: idx === heroImages.length - 1 ? "default" : "pointer", fontSize: 11, fontWeight: 800
-                            }}>↓</button>
-                        </div>
-
-                        {/* Delete */}
-                        {iconBtn(
-                          () => setHeroImages(prev => prev.filter((_, i) => i !== idx)),
-                          <Trash2 size={13} />, C.red, C.redDim, "Հեռացնել"
-                        )}
-                      </div>
-                    ))}
+                      );
+                    })}
                   </div>
                 )}
               </div>
@@ -2764,7 +2907,7 @@ return (
             <div style={{ display: "flex", gap: 10, alignItems: "center" }}>
               <button
                 type="button"
-                disabled={heroSaving}
+                disabled={heroSaving || heroUploading}
                 onClick={async () => {
                   setHeroSaving(true);
                   setHeroSaveMsg("");
@@ -2775,13 +2918,14 @@ return (
                       { headers: authHeaders() }
                     );
                     if (res.data?.success) {
-                      setHeroSaveMsg("Պահպանված է: Թարմացրեք գլխավոր էջը նոր պատկերները տեսնելու համար: / Saved successfully!");
+                      setHeroSaveMsg("Պահպանված է: Թարմացրեք գլխավոր էջը նոր մեդիան տեսնելու համար: / Saved successfully!");
+                      setHeroUploadMsg("");
                       setTimeout(() => setHeroSaveMsg(""), 6000);
                       fetchLiveSlides();
                     }
                   } catch (err: any) {
                     console.error("Hero save error:", err);
-                    alert(err.response?.data?.message || err.message || "Failed to save hero images");
+                    alert(err.response?.data?.message || err.message || "Failed to save hero media");
                   } finally {
                     setHeroSaving(false);
                   }
@@ -2789,17 +2933,17 @@ return (
                 style={{
                   display: "flex", alignItems: "center", gap: 8,
                   padding: "12px 28px", borderRadius: 12, border: "none",
-                  background: heroSaving ? "rgba(167,139,250,0.15)" : "linear-gradient(135deg,#7c3aed,#4f46e5)",
+                  background: heroSaving || heroUploading ? "rgba(167,139,250,0.15)" : "linear-gradient(135deg,#7c3aed,#4f46e5)",
                   color: "#fff", fontSize: 14, fontWeight: 700,
-                  cursor: heroSaving ? "not-allowed" : "pointer",
-                  boxShadow: heroSaving ? "none" : "0 4px 20px rgba(124,58,237,0.4)",
+                  cursor: heroSaving || heroUploading ? "not-allowed" : "pointer",
+                  boxShadow: heroSaving || heroUploading ? "none" : "0 4px 20px rgba(124,58,237,0.4)",
                   transition: "all 0.2s"
                 }}
               >
-                {heroSaving ? <RefreshCw size={15} style={{ animation: "spin 1s linear infinite" }} /> : <ImageIcon size={15} />}
+                {heroSaving ? <RefreshCw size={15} style={{ animation: "spin 1s linear infinite" }} /> : <Video size={15} />}
                 {heroSaving ? "Saving…" : heroImages.length === 0
                   ? "Save (clears custom — use defaults)"
-                  : `Save ${heroImages.length} Image${heroImages.length !== 1 ? "s" : ""} to Homepage`
+                  : `Save ${heroImages.length} Slide${heroImages.length !== 1 ? "s" : ""} to Homepage`
                 }
               </button>
               {heroImages.length > 0 && (

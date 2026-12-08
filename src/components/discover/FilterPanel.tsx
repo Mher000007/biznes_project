@@ -1,18 +1,18 @@
 "use client";
 import { useDispatch, useSelector } from "react-redux";
 import { RootState } from "@/store/store";
-import { setCategory, setCity, resetFilters } from "@/store/slices/filterSlice";
+import { setCategory, setCity, setFeaturedOnly, resetFilters } from "@/store/slices/filterSlice";
 import { CATEGORIES } from "@/lib/constants";
 import { LocationSelect } from "@/components/ui/LocationSelect";
-import { SlidersHorizontal, X } from "lucide-react";
+import { SlidersHorizontal, Sparkles, X } from "lucide-react";
 import { useI18n } from "@/i18n";
 
 export default function FilterPanel() {
   const dispatch = useDispatch();
   const filters = useSelector((s: RootState) => s.filters);
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
 
-  const hasFilters = filters.category || filters.city;
+  const hasFilters = Boolean(filters.category || filters.city || filters.featuredOnly);
 
   return (
     <div className="space-y-6">
@@ -41,6 +41,34 @@ export default function FilterPanel() {
           ))}
         </select>
       </div>
+
+      {/* Featured Only */}
+      <button
+        type="button"
+        onClick={() => dispatch(setFeaturedOnly(!filters.featuredOnly))}
+        aria-pressed={filters.featuredOnly}
+        className={`w-full flex items-center justify-between rounded-lg border px-3 py-2 text-sm font-medium transition-colors cursor-pointer ${
+          filters.featuredOnly
+            ? "border-emerald-500/60 bg-emerald-500/12 text-emerald-700 dark:text-emerald-300"
+            : "border-[hsl(var(--border))] bg-[hsl(var(--card))] text-[hsl(var(--foreground))] hover:border-emerald-500/40"
+        }`}
+      >
+        <span className="inline-flex items-center gap-2">
+          <Sparkles className="h-4 w-4 text-emerald-500" />
+          <span>
+            {locale === "hy"
+              ? "Հատուկ առաջարկվող"
+              : locale === "ru"
+                ? "Рекомендуемые"
+                : "Featured"}
+          </span>
+        </span>
+        <span
+          className={`h-2 w-2 rounded-full ${
+            filters.featuredOnly ? "bg-emerald-500" : "bg-[hsl(var(--muted-foreground))]/30"
+          }`}
+        />
+      </button>
 
       {/* City */}
       <div>

@@ -1,4 +1,7 @@
-import express, { Express, Request, Response } from 'express';
+import express, { Express, Request, Response, NextFunction } from 'express';
+import fs from 'fs';
+import path from 'path';
+import { fileURLToPath } from 'url';
 import cors from 'cors';
 import cookieParser from 'cookie-parser';
 import helmet from 'helmet';
@@ -45,7 +48,12 @@ const PORT = Number(process.env.PORT) || 5001;
 app.set('trust proxy', 1);
 
 // Security headers
-app.use(helmet({ contentSecurityPolicy: false }));
+app.use(
+  helmet({
+    contentSecurityPolicy: false,
+    crossOriginResourcePolicy: { policy: 'cross-origin' },
+  })
+);
 
 // Middleware
 const allowedOrigins = [
@@ -79,6 +87,25 @@ app.use(passport.initialize());
 app.use(express.json({ limit: '50mb' }));
 app.use(express.urlencoded({ limit: '50mb', extended: true }));
 app.use(sanitizeInputs);
+
+const __serverFilename = fileURLToPath(import.meta.url);
+const __serverDirname = path.dirname(__serverFilename);
+const uploadsRootDir = path.resolve(__serverDirname, '../uploads');
+fs.mkdirSync(uploadsRootDir, { recursive: true });
+
+// Serve uploaded media (hero videos & high-res images) with HTTP Range streaming
+app.use(
+  '/api/uploads',
+  (_req: Request, res: Response, next: NextFunction) => {
+    res.setHeader('Cross-Origin-Resource-Policy', 'cross-origin');
+    res.setHeader('Accept-Ranges', 'bytes');
+    next();
+  },
+  express.static(uploadsRootDir, {
+    acceptRanges: true,
+    maxAge: '7d',
+  })
+);
 
 // Health check
 app.get(['/health', '/api/health'], (req: Request, res: Response) => {

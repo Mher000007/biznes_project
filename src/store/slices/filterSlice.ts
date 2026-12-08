@@ -7,6 +7,7 @@ interface FilterState {
   employeeCount: string;
   ratingMin: number;
   verifiedOnly: boolean;
+  featuredOnly: boolean;
   sortBy: "rating" | "newest" | "name" | "popular";
   statusFilter: "all" | "open" | "closed";
   discoverViewMode: "list" | "grid";
@@ -21,6 +22,7 @@ const initialState: FilterState = {
   employeeCount: "",
   ratingMin: 0,
   verifiedOnly: false,
+  featuredOnly: false,
   sortBy: "popular",
   statusFilter: "all",
   discoverViewMode: "list",
@@ -38,6 +40,7 @@ const filterSlice = createSlice({
     setEmployeeCount: (state, action: PayloadAction<string>) => { state.employeeCount = action.payload; state.page = 1; },
     setRatingMin: (state, action: PayloadAction<number>) => { state.ratingMin = action.payload; state.page = 1; },
     setVerifiedOnly: (state, action: PayloadAction<boolean>) => { state.verifiedOnly = action.payload; state.page = 1; },
+    setFeaturedOnly: (state, action: PayloadAction<boolean>) => { state.featuredOnly = action.payload; state.page = 1; },
     setSortBy: (state, action: PayloadAction<FilterState["sortBy"]>) => { state.sortBy = action.payload; },
     setStatusFilter: (state, action: PayloadAction<FilterState["statusFilter"]>) => { state.statusFilter = action.payload; state.page = 1; },
     setDiscoverViewMode: (state, action: PayloadAction<FilterState["discoverViewMode"]>) => { state.discoverViewMode = action.payload; },
@@ -57,6 +60,7 @@ export const {
   setEmployeeCount,
   setRatingMin,
   setVerifiedOnly,
+  setFeaturedOnly,
   setSortBy,
   setStatusFilter,
   setDiscoverViewMode,

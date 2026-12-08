@@ -277,9 +277,8 @@ export default function MenuShowcaseSection() {
             <div className="absolute -bottom-24 -left-24 w-72 h-72 rounded-full bg-emerald-500/15 blur-3xl pointer-events-none" />
 
             <div
-              className={`flex transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none ${
-                hasMultipleAds ? "will-change-transform" : ""
-              }`}
+              className={`flex transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none ${hasMultipleAds ? "will-change-transform" : ""
+                }`}
               style={{ transform: `translate3d(-${safeIndex * 100}%, 0, 0)` }}
             >
               {promotedAds.map((ad, idx) => {
@@ -294,9 +293,8 @@ export default function MenuShowcaseSection() {
                   <div
                     key={ad.id || idx}
                     aria-hidden={!isCurrent}
-                    className={`w-full shrink-0 transition-opacity duration-500 motion-reduce:transition-none ${
-                      isCurrent ? "opacity-100" : "opacity-40"
-                    }`}
+                    className={`w-full shrink-0 transition-opacity duration-500 motion-reduce:transition-none ${isCurrent ? "opacity-100" : "opacity-40"
+                      }`}
                   >
                     <div className="grid grid-cols-1 grid-rows-[1fr_13rem] sm:grid-rows-[1fr_16rem] lg:grid-cols-12 lg:grid-rows-1 h-[520px] sm:h-[480px] lg:h-[296px]">
                       <div className="lg:col-span-7 p-5 sm:p-7 xl:p-8 flex flex-col justify-between gap-3 relative z-10 min-w-0 h-full overflow-hidden">
@@ -375,9 +373,8 @@ export default function MenuShowcaseSection() {
                           <Link
                             href={`/menus/${ad.businessSlug}`}
                             tabIndex={isCurrent ? 0 : -1}
-                            className={`h-[52px] sm:h-[56px] w-full inline-flex items-center justify-center gap-2 px-4 xl:px-5 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-white font-bold text-xs xl:text-sm shadow-xl shadow-emerald-500/25 transition-all hover:-translate-y-0.5 whitespace-nowrap ${
-                              ad.price > 0 ? "" : "sm:col-span-2"
-                            }`}
+                            className={`h-[52px] sm:h-[56px] w-full inline-flex items-center justify-center gap-2 px-4 xl:px-5 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-white font-bold text-xs xl:text-sm shadow-xl shadow-emerald-500/25 transition-all hover:-translate-y-0.5 whitespace-nowrap ${ad.price > 0 ? "" : "sm:col-span-2"
+                              }`}
                           >
                             <span className="text-white">{labels.openMenuPage}</span>
                             <ArrowRight className="w-4 h-4 shrink-0" />
@@ -472,27 +469,24 @@ export default function MenuShowcaseSection() {
                     role="tab"
                     aria-selected={active}
                     onClick={() => setFilter(tab.id)}
-                    className={`relative shrink-0 pb-3 pt-1 inline-flex items-baseline gap-1.5 text-[13px] sm:text-sm whitespace-nowrap transition-colors cursor-pointer ${
-                      active
-                        ? "font-semibold text-[hsl(var(--foreground))]"
-                        : "font-medium text-[hsl(var(--muted-foreground))] hover:text-[hsl(var(--foreground))]"
-                    }`}
+                    className={`relative shrink-0 pb-3 pt-1 inline-flex items-baseline gap-1.5 text-[13px] sm:text-sm whitespace-nowrap transition-colors cursor-pointer ${active
+                      ? "font-semibold text-[hsl(var(--foreground))]"
+                      : "font-medium text-[hsl(var(--muted-foreground))] hover:text-[hsl(var(--foreground))]"
+                      }`}
                   >
                     <span>{tab.label}</span>
                     <span
-                      className={`text-[11px] font-medium tabular-nums transition-colors ${
-                        active
-                          ? "text-[hsl(var(--primary))]"
-                          : "opacity-60"
-                      }`}
+                      className={`text-[11px] font-medium tabular-nums transition-colors ${active
+                        ? "text-[hsl(var(--primary))]"
+                        : "opacity-60"
+                        }`}
                     >
                       {tab.count}
                     </span>
                     <span
                       aria-hidden="true"
-                      className={`absolute inset-x-0 bottom-0 h-[2px] rounded-full bg-[hsl(var(--primary))] transition-all duration-200 origin-left ${
-                        active ? "opacity-100 scale-x-100" : "opacity-0 scale-x-75"
-                      }`}
+                      className={`absolute inset-x-0 bottom-0 h-[2px] rounded-full bg-[hsl(var(--primary))] transition-all duration-200 origin-left ${active ? "opacity-100 scale-x-100" : "opacity-0 scale-x-75"
+                        }`}
                     />
                   </button>
                 );

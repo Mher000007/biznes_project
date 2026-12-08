@@ -3,7 +3,7 @@
 import { useState, useEffect, useMemo, useCallback, Suspense, useRef } from "react";
 import { useSelector, useDispatch } from "react-redux";
 import { RootState } from "@/store/store";
-import { setQuery, setCity, setCategory } from "@/store/slices/filterSlice";
+import { setQuery, setCity, setCategory, setFeaturedOnly } from "@/store/slices/filterSlice";
 import BusinessCard, { getOpenStatus } from "@/components/discover/BusinessCard";
 import { Building2, Loader2, Map as MapIcon, List as ListIcon } from "lucide-react";
 import axios from "axios";
@@ -173,10 +173,12 @@ function DiscoverContent() {
     const q = searchParams.get("q");
     const city = searchParams.get("city") || searchParams.get("location");
     const cat = searchParams.get("category");
+    const feat = searchParams.get("featured");
 
     if (q !== null) dispatch(setQuery(q));
     if (city !== null) dispatch(setCity(city ? resolveCanonicalLocation(city) : ""));
     if (cat !== null) dispatch(setCategory(cat));
+    if (feat !== null) dispatch(setFeaturedOnly(feat === "true" || feat === "1"));
   }, [searchParams, dispatch]);
 
   useEffect(() => {
@@ -231,6 +233,7 @@ function DiscoverContent() {
       if (filters.city && !doesBusinessMatchLocation(b, filters.city)) return false;
       if (filters.employeeCount && b.employeeCount !== filters.employeeCount) return false;
       if (filters.verifiedOnly && !b.isVerified) return false;
+      if (filters.featuredOnly && !b.isPromoted) return false;
       if (filters.ratingMin && (b.ratingAvg || 0) < filters.ratingMin) return false;
       if (statusFilter !== "all") {
         const { isOpen } = getOpenStatus(b.operatingHours, t);
@@ -255,6 +258,7 @@ function DiscoverContent() {
     filters.city,
     filters.employeeCount,
     filters.verifiedOnly,
+    filters.featuredOnly,
     filters.ratingMin,
     filters.sortBy,
     statusFilter,
@@ -275,7 +279,7 @@ function DiscoverContent() {
       feedColumnRef.current.scrollTo({ top: 0, behavior: "smooth" });
     }
     window.scrollTo({ top: 0, behavior: "smooth" });
-  }, [filters.query, filters.category, filters.city, filters.employeeCount, filters.ratingMin, filters.verifiedOnly, filters.sortBy, filters.statusFilter]);
+  }, [filters.query, filters.category, filters.city, filters.employeeCount, filters.ratingMin, filters.verifiedOnly, filters.featuredOnly, filters.sortBy, filters.statusFilter]);
 
   // Adjust page if current page exceeds total pages
   useEffect(() => {
@@ -405,7 +409,8 @@ function DiscoverContent() {
             onMapClick={handleMapClick}
             selectedCity={filters.city}
             selectedCategory={filters.category}
-            hasSearchFilter={Boolean(filters.city || filters.query || (filters.category && filters.category !== "horeca"))}
+            featuredOnly={filters.featuredOnly}
+            hasSearchFilter={Boolean(filters.city || filters.query || filters.featuredOnly || (filters.category && filters.category !== "horeca"))}
           />
         </div>
       </div>
