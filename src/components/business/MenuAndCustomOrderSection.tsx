@@ -18,6 +18,7 @@ import { useToast } from "@/context/ToastContext";
 import { useAlert } from "@/context/AlertContext";
 import { InternationalPhoneInput } from "@/components/ui/InternationalPhoneInput";
 import { isValidInternationalPhone, parseInternationalPhone } from "@/lib/phone";
+import StatusRibbon from "@/components/common/StatusRibbon";
 import {
   Utensils,
   Layers,
@@ -25,7 +26,6 @@ import {
   Minus,
   Scale,
   Users,
-  Sparkles,
   ShoppingBag,
   ArrowRight,
   CheckCircle2,
@@ -568,6 +568,24 @@ export default function MenuAndCustomOrderSection({
     return null;
   }
 
+  const getMenuItemRibbonLabel = (item: any, isSet = false): string | null => {
+    const hasDiscount = Boolean(
+      item?.specialPrice &&
+        Number(item.specialPrice) > 0 &&
+        Number(item.price) > Number(item.specialPrice)
+    );
+    if (hasDiscount || item?.isSpecialOffer) {
+      return locale === "hy" ? "Զեղչված" : locale === "ru" ? "Со скидкой" : "Discounted";
+    }
+    if (item?.isPromoted) {
+      if (isSet) {
+        return locale === "hy" ? "Առաջարկվող Սեթ" : locale === "ru" ? "Рекомендуемый сет" : "Featured Set";
+      }
+      return locale === "hy" ? "Առաջարկվող" : locale === "ru" ? "Рекомендуем" : "Featured";
+    }
+    return null;
+  };
+
   return (
     <>
       {/* ── Section 1: Restaurant Menu Showcase (Sets & Dishes) ── */}
@@ -649,17 +667,18 @@ export default function MenuAndCustomOrderSection({
                 ref={setsScrollRef}
                 className={
                   sets.length > 3
-                    ? "flex gap-5 overflow-x-auto snap-x snap-mandatory pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+                    ? "flex gap-5 overflow-x-auto snap-x snap-mandatory pt-1 pb-2 px-3 -mx-3 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
                     : "grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5"
                 }
               >
                 {sets.map((s: any, idx: number) => {
                   const key = `set:${s._id || s.id || idx}`;
                   const qty = cart[key]?.quantity || 0;
+                  const setRibbonLabel = getMenuItemRibbonLabel(s, true);
                   return (
                     <div
                       key={key}
-                      className={`rounded-2xl border overflow-hidden bg-[hsl(var(--card))] transition-all flex flex-col justify-between ${
+                      className={`relative rounded-2xl border bg-[hsl(var(--card))] transition-all flex flex-col justify-between ${
                         sets.length > 3 ? "shrink-0 w-[280px] sm:w-[310px] snap-start " : ""
                       }${
                         qty > 0
@@ -667,28 +686,15 @@ export default function MenuAndCustomOrderSection({
                           : "border-[hsl(var(--border))] hover:border-amber-500/40 shadow-sm"
                       }`}
                     >
+                      {setRibbonLabel && <StatusRibbon label={setRibbonLabel} />}
                       <div>
-                        <div className="relative h-44 bg-[hsl(var(--muted))]/40 overflow-hidden">
+                        <div className="relative h-44 rounded-t-[15px] bg-[hsl(var(--muted))]/40 overflow-hidden">
                           {s.image ? (
                             <img src={s.image} alt={s.name} className="w-full h-full object-cover" />
                           ) : (
                             <div className="w-full h-full flex items-center justify-center text-amber-500/40">
                               <Layers className="w-10 h-10" />
                             </div>
-                          )}
-                          {(s.isSpecialOffer || s.isPromoted) && (
-                            <span className="absolute top-3 left-3 px-2.5 py-1 rounded-full bg-gradient-to-r from-amber-500 to-orange-500 text-white text-[10px] font-bold flex items-center gap-1 shadow">
-                              <Sparkles className="w-3 h-3" />
-                              {s.isSpecialOffer
-                                ? locale === "hy"
-                                  ? "Հատուկ առաջարկ"
-                                  : locale === "ru"
-                                  ? "Спецпредложение"
-                                  : "Special Offer"
-                                : locale === "hy"
-                                ? "Առաջարկվող Սեթ"
-                                : "Promoted Set"}
-                            </span>
                           )}
                         </div>
 
@@ -782,17 +788,18 @@ export default function MenuAndCustomOrderSection({
                 ref={dishesScrollRef}
                 className={
                   dishes.length > 3
-                    ? "flex gap-5 overflow-x-auto snap-x snap-mandatory pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+                    ? "flex gap-5 overflow-x-auto snap-x snap-mandatory pt-1 pb-2 px-3 -mx-3 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
                     : "grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5"
                 }
               >
                 {dishes.map((d: any, idx: number) => {
                   const key = `dish:${d._id || d.id || idx}`;
                   const qty = cart[key]?.quantity || 0;
+                  const dishRibbonLabel = getMenuItemRibbonLabel(d, false);
                   return (
                     <div
                       key={key}
-                      className={`rounded-2xl border overflow-hidden bg-[hsl(var(--card))] transition-all flex flex-col justify-between ${
+                      className={`relative rounded-2xl border bg-[hsl(var(--card))] transition-all flex flex-col justify-between ${
                         dishes.length > 3 ? "shrink-0 w-[265px] sm:w-[300px] snap-start " : ""
                       }${
                         qty > 0
@@ -800,8 +807,9 @@ export default function MenuAndCustomOrderSection({
                           : "border-[hsl(var(--border))] hover:border-emerald-500/40 shadow-sm"
                       }`}
                     >
+                      {dishRibbonLabel && <StatusRibbon label={dishRibbonLabel} />}
                       <div>
-                        <div className="relative h-40 bg-[hsl(var(--muted))]/40 overflow-hidden">
+                        <div className="relative h-40 rounded-t-[15px] bg-[hsl(var(--muted))]/40 overflow-hidden">
                           {d.image ? (
                             <img src={d.image} alt={d.name} className="w-full h-full object-cover" />
                           ) : (
@@ -812,20 +820,6 @@ export default function MenuAndCustomOrderSection({
                           {d.category && (
                             <span className="absolute bottom-2.5 left-2.5 px-2 py-0.5 rounded-lg bg-black/65 backdrop-blur-md text-white text-[10px] font-semibold">
                               {d.category}
-                            </span>
-                          )}
-                          {(d.isSpecialOffer || d.isPromoted) && (
-                            <span className="absolute top-2.5 left-2.5 px-2.5 py-0.5 rounded-full bg-gradient-to-r from-amber-500 to-orange-500 text-white text-[10px] font-bold flex items-center gap-1 shadow">
-                              <Sparkles className="w-3 h-3" />
-                              {d.isSpecialOffer
-                                ? locale === "hy"
-                                  ? "Հատուկ առաջարկ"
-                                  : locale === "ru"
-                                  ? "Спецпредложение"
-                                  : "Special Offer"
-                                : locale === "hy"
-                                ? "Գովազդվող"
-                                : "Featured"}
                             </span>
                           )}
                         </div>

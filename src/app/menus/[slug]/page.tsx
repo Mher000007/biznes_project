@@ -9,12 +9,12 @@ import { useAuth } from "@/context/AuthContext";
 import { getApiUrl } from "@/lib/utils";
 import { getOpenStatus } from "@/components/discover/BusinessCard";
 import MenuAndCustomOrderSection from "@/components/business/MenuAndCustomOrderSection";
+import StatusRibbon, { resolveFeaturedStatusDisplay } from "@/components/common/StatusRibbon";
 import {
   ArrowLeft,
   Building2,
   MapPin,
   Star,
-  Sparkles,
   Gift,
   Users,
   CheckCircle2,
@@ -93,7 +93,7 @@ export default function RestaurantMenuDetailsPage() {
     hy: {
       backToMenus: "Բոլոր ռեստորանների մենյուները",
       openFullProfile: "Ռեստորանի ամբողջական էջը",
-      recommended: "Առաջարկվում է",
+      recommended: "Առաջարկվող",
       dishesCount: "ուտեստ",
       setsCount: "սեթ",
       offersCount: "առաջարկ",
@@ -129,7 +129,7 @@ export default function RestaurantMenuDetailsPage() {
     en: {
       backToMenus: "All Restaurant Menus",
       openFullProfile: "Full Venue Profile",
-      recommended: "Recommended",
+      recommended: "Featured",
       dishesCount: "dishes",
       setsCount: "sets",
       offersCount: "offers",
@@ -178,6 +178,17 @@ export default function RestaurantMenuDetailsPage() {
   const dishesCount = Array.isArray(business.menu) ? business.menu.length : 0;
   const setsCount = Array.isArray(business.sets) ? business.sets.length : 0;
   const servicesList: any[] = Array.isArray(business.services) ? business.services : [];
+  const heroRibbon = business.isPromoted
+    ? resolveFeaturedStatusDisplay(
+        business.menuShowcase?.active ? business.menuShowcase : business.featuredSlider,
+        locale,
+        true
+      ) || {
+        label: labels.recommended,
+        bgColor: "#00c85373",
+        foldColor: "#00963f66",
+      }
+    : null;
 
   return (
     <div className="min-h-screen bg-[hsl(var(--background))] text-[hsl(var(--foreground))] pt-28 pb-20">
@@ -202,8 +213,16 @@ export default function RestaurantMenuDetailsPage() {
         </div>
 
         {/* Architectural Restaurant Identity Hero Card */}
-        <div className="relative overflow-hidden rounded-2xl border border-[hsl(var(--border))] bg-[hsl(var(--card))] shadow-lg">
-          <div className="h-32 sm:h-40 w-full relative overflow-hidden bg-slate-900">
+        <div className="relative rounded-2xl border border-[hsl(var(--border))] bg-[hsl(var(--card))] shadow-lg">
+          {heroRibbon && (
+            <StatusRibbon
+              label={heroRibbon.label}
+              bgColor={heroRibbon.bgColor}
+              foldColor={heroRibbon.foldColor}
+            />
+          )}
+
+          <div className="h-32 sm:h-40 w-full relative overflow-hidden rounded-t-[15px] bg-slate-900">
             {business.images?.[0] ? (
               <img
                 src={business.images[0]}
@@ -232,12 +251,6 @@ export default function RestaurantMenuDetailsPage() {
             <div className="flex-1 space-y-2.5 pt-2">
               <div className="flex flex-wrap items-center gap-2">
                 <h1 className="text-2xl sm:text-3xl font-black tracking-tight">{business.name}</h1>
-                {business.isPromoted && (
-                  <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-gradient-to-r from-amber-500 to-orange-500 text-white text-[10px] font-black">
-                    <Sparkles className="w-3 h-3" />
-                    {labels.recommended}
-                  </span>
-                )}
                 <span
                   className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold ${
                     openStatus.isOpen

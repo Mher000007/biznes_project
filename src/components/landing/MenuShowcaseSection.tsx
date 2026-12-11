@@ -71,7 +71,7 @@ export default function MenuShowcaseSection() {
   const [loading, setLoading] = useState(true);
   const [promotedAds, setPromotedAds] = useState<PromotedAdItem[]>([]);
   const [restaurants, setRestaurants] = useState<ShowcaseRestaurant[]>([]);
-  const [filter, setFilter] = useState<"all" | "with_dishes" | "with_sets" | "promoted">("all");
+  const [filter, setFilter] = useState<"all" | "promoted">("all");
   const [spotlightIndex, setSpotlightIndex] = useState(0);
   const [isSpotlightPaused, setIsSpotlightPaused] = useState(false);
   const [interactionTick, setInteractionTick] = useState(0);
@@ -126,19 +126,15 @@ export default function MenuShowcaseSection() {
   }, [promotedAds.length, isSpotlightPaused, interactionTick]);
 
   const filteredRestaurants = useMemo(() => {
-    return restaurants.filter((r) => {
-      if (filter === "with_dishes" && r.dishesCount === 0) return false;
-      if (filter === "with_sets" && r.setsCount === 0) return false;
-      if (filter === "promoted" && !r.isPromoted) return false;
-      return true;
-    });
+    if (filter === "promoted") {
+      return restaurants.filter((r) => Boolean(r.isPromoted));
+    }
+    return restaurants;
   }, [restaurants, filter]);
 
   const tabCounts = useMemo(
     () => ({
       all: restaurants.length,
-      with_dishes: restaurants.filter((r) => r.dishesCount > 0).length,
-      with_sets: restaurants.filter((r) => r.setsCount > 0).length,
       promoted: restaurants.filter((r) => Boolean(r.isPromoted)).length,
     }),
     [restaurants]
@@ -155,9 +151,7 @@ export default function MenuShowcaseSection() {
       viewAllMenus: "Բոլորը",
       openMenuPage: "Տեսնել Մենյուն և Առաջարկները",
       all: "Բոլորը",
-      withDishes: "Ուտեստներով",
-      withSets: "Սեթերով",
-      promoted: "Գովազդվող",
+      promoted: "Առաջարկվող",
       dishesLabel: "ուտեստ",
       setsLabel: "սեթ",
       offersLabel: "առաջարկ",
@@ -177,9 +171,7 @@ export default function MenuShowcaseSection() {
       viewAllMenus: "Все",
       openMenuPage: "Открыть меню и предложения",
       all: "Все",
-      withDishes: "С блюдами",
-      withSets: "С сетами",
-      promoted: "Продвигаемые",
+      promoted: "Рекомендуемые",
       dishesLabel: "блюд",
       setsLabel: "сетов",
       offersLabel: "предлож.",
@@ -199,9 +191,7 @@ export default function MenuShowcaseSection() {
       viewAllMenus: "All",
       openMenuPage: "View Menu & Offers",
       all: "All",
-      withDishes: "With Dishes",
-      withSets: "With Sets",
-      promoted: "Promoted",
+      promoted: "Recommended",
       dishesLabel: "dishes",
       setsLabel: "sets",
       offersLabel: "offers",
@@ -456,8 +446,6 @@ export default function MenuShowcaseSection() {
               {(
                 [
                   { id: "all", label: labels.all, count: tabCounts.all },
-                  { id: "with_dishes", label: labels.withDishes, count: tabCounts.with_dishes },
-                  { id: "with_sets", label: labels.withSets, count: tabCounts.with_sets },
                   { id: "promoted", label: labels.promoted, count: tabCounts.promoted },
                 ] as const
               ).map((tab) => {

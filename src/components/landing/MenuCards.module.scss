@@ -99,11 +99,9 @@
   pointer-events: none;
   opacity: 0;
   z-index: 1;
-  background: radial-gradient(
-    circle closest-side,
-    hsl(var(--ticket-accent) / 0.15),
-    transparent 100%
-  );
+  background: radial-gradient(circle closest-side,
+      hsl(var(--ticket-accent) / 0.15),
+      transparent 100%);
   transform: translate3d(var(--mx), var(--my), 0);
   transition: opacity 0.22s ease;
   will-change: transform, opacity;
@@ -183,24 +181,30 @@
   .card:hover .lift {
     transform: translate3d(0, -5px, 0);
   }
+
   .card:hover .shellHover {
     opacity: 1;
   }
+
   .card:hover .spotlight {
     opacity: 1;
   }
+
   .card:hover .tooltip {
     opacity: 1;
     transform: translate3d(0, -50%, 0);
   }
+
   .card:hover .badge {
     color: #ffffff;
     border-color: hsl(var(--ticket-accent-fill));
     transform: scale(1.08);
   }
+
   .card:hover .badgeFill {
     opacity: 1;
   }
+
   .card:hover .badgeIcon {
     transform: rotate(-8deg);
   }
@@ -209,21 +213,26 @@
 .card:focus-visible .lift {
   transform: translate3d(0, -5px, 0);
 }
+
 .card:focus-visible .shellHover {
   opacity: 1;
 }
+
 .card:focus-visible .tooltip {
   opacity: 1;
   transform: translate3d(0, -50%, 0);
 }
+
 .card:focus-visible .badge {
   color: #ffffff;
   border-color: hsl(var(--ticket-accent-fill));
   transform: scale(1.08);
 }
+
 .card:focus-visible .badgeFill {
   opacity: 1;
 }
+
 .card:focus-visible .badgeIcon {
   transform: rotate(-8deg);
 }
@@ -311,11 +320,13 @@
 
 /* Accessibility: disable lift and icon/tooltip motion when reduced */
 @media (prefers-reduced-motion: reduce) {
+
   .lift,
   .card:hover .lift,
   .card:focus-visible .lift {
     transform: none !important;
   }
+
   .badge,
   .card:hover .badge,
   .card:focus-visible .badge,
@@ -324,6 +335,7 @@
   .card:focus-visible .badgeIcon {
     transform: none !important;
   }
+
   .tooltip,
   .card:hover .tooltip,
   .card:focus-visible .tooltip {
@@ -439,20 +451,25 @@
   .cardScroll .top {
     padding: 36px 14px 20px;
   }
+
   .cardScroll .plateWrap,
   .cardScroll .plate {
     width: 88px;
     height: 88px;
   }
+
   .cardScroll .plateWrap {
     margin-bottom: 14px;
   }
+
   .cardScroll .initial {
     font-size: 36px;
   }
+
   .cardScroll .nameWrap {
     min-height: 44px;
   }
+
   .cardScroll .name {
     font-size: 17px;
   }
@@ -462,6 +479,7 @@
   .scrollTrack {
     gap: 1.25rem;
   }
+
   .cardScroll {
     flex: 0 0 calc((100% - 1.25rem) / 2);
     width: calc((100% - 1.25rem) / 2);
