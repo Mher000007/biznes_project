@@ -26,6 +26,7 @@ import {
   clearUnusedMenuItemFlags,
   getActivePromotions,
 } from '../utils/promotionSort.js';
+import { runPromotionExpiryMaintenance } from '../utils/accountLifecycleJob.js';
 
 // ─── GET admin aggregate stats ───────────────────────────────────────────────
 export const getAdminStats = asyncHandler(
@@ -106,6 +107,7 @@ export const getAdminStats = asyncHandler(
 export const getBusinesses = asyncHandler(
   async (req: AuthRequest, res: Response): Promise<void> => {
     try {
+      await runPromotionExpiryMaintenance();
       const [businesses, externalPlaces, allLocations] = await Promise.all([
         Business.find()
           .sort({ createdAt: -1 })
@@ -1529,6 +1531,8 @@ export const grantAdminAd = asyncHandler(
           pricePaid: 0,
           durationDays: resolvedDays,
           active: true,
+          status: 'active',
+          dismissedNotice: false,
           startsAt: now,
           expiresAt,
           priorityOrder: effectiveOrder,
@@ -1576,6 +1580,8 @@ export const grantAdminAd = asyncHandler(
         pricePaid: 0,
         durationDays: resolvedDays,
         active: true,
+        status: 'active',
+        dismissedNotice: false,
         startsAt: now,
         expiresAt,
         priorityOrder: effectiveOrder,
@@ -1757,6 +1763,8 @@ export const revokeAdminAd = asyncHandler(
         const matchSection = !promoId && section && p.type === section;
         if (matchPromoId || matchSection) {
           p.active = false;
+          p.status = 'cancelled';
+          p.cancelledAt = now;
           deactivatedItems.push(p);
         }
       });

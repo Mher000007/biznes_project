@@ -21,7 +21,9 @@ import {
   syncBusinessPromotionFlags,
   clearUnusedMenuItemFlags,
   sanitizeMenuItemsForResponse,
+  expireStalePromotionsOnDoc,
 } from '../utils/promotionSort.js';
+import { runPromotionExpiryMaintenance } from '../utils/accountLifecycleJob.js';
 
 const ALLOWED_BUSINESS_UPDATE_FIELDS = [
   'name',
@@ -67,6 +69,7 @@ async function canViewUnpublishedBusiness(req: Request, business: any): Promise<
 
 // Get all businesses
 export const getBusinesses = asyncHandler(async (req: Request, res: Response): Promise<void> => {
+  await runPromotionExpiryMaintenance();
   const { category, city, search, featured, featuredSliderOnly, maxPrice, premiumOnly, sort, page = 1, limit = 10 } = req.query;
 
   const filter: any = { active: true, verified: true };
@@ -310,6 +313,11 @@ export const getBusinessById = asyncHandler(async (req: Request, res: Response):
   const plan = sub ? sub.plan : 'starter';
   const now = new Date();
 
+  if (expireStalePromotionsOnDoc(business, now)) {
+    business.markModified('promotions');
+    await business.save();
+  }
+
   const bizObj = business.toObject() as any;
   const activePromos = getActivePromotions(bizObj.promotions, now);
   const hasPromotedFlag = Boolean(bizObj.isPromoted && (!bizObj.promotedUntil || new Date(bizObj.promotedUntil) > now));
@@ -372,12 +380,17 @@ export const getBusinessBySlug = asyncHandler(
     const offers = await Offer.find({ business: business._id }).sort({ createdAt: -1 });
     const plan = sub ? sub.plan : 'starter';
 
+    const now = new Date();
+    if (expireStalePromotionsOnDoc(business, now)) {
+      business.markModified('promotions');
+      await business.save();
+    }
+
     const bizObj = business.toObject() as any;
     bizObj.plan = plan;
     bizObj.locations = locations;
     bizObj.offers = offers;
 
-    const now = new Date();
     const activePromos = getActivePromotions(bizObj.promotions, now);
     const hasPromotedFlag = Boolean(bizObj.isPromoted && (!bizObj.promotedUntil || new Date(bizObj.promotedUntil) > now));
     const hasFeaturedSlider = isSectionActive(bizObj.featuredSlider, now);
@@ -761,7 +774,12 @@ export const getMyBusinesses = asyncHandler(
       .populate('category', 'name slug')
       .sort({ createdAt: -1 });
 
+    const now = new Date();
     const businessesWithRank = await Promise.all(businesses.map(async (biz) => {
+      if (expireStalePromotionsOnDoc(biz, now)) {
+        biz.markModified('promotions');
+        await biz.save();
+      }
       const bizObj = biz.toObject() as any;
       const currentViews = biz.views || 0;
 
@@ -1003,6 +1021,7 @@ export const toggleSaveBusiness = asyncHandler(async (req: Request, res: Respons
 // @route   GET /api/businesses/slider-businesses
 // @access  Public
 export const getPremiumSliderBusinesses = asyncHandler(async (req: Request, res: Response) => {
+  await runPromotionExpiryMaintenance();
   const businesses = await Business.find({
     'premiumSlider.active': true,
     $or: [
@@ -1020,6 +1039,7 @@ export const getPremiumSliderBusinesses = asyncHandler(async (req: Request, res:
 // @route   GET /api/businesses/showcase-menus
 // @access  Public
 export const getShowcaseMenus = asyncHandler(async (req: Request, res: Response) => {
+  await runPromotionExpiryMaintenance();
   const now = new Date();
   const offerBizIds = await Offer.distinct('business');
   const businesses = await Business.find({
@@ -1192,6 +1212,7 @@ export const getShowcaseMenus = asyncHandler(async (req: Request, res: Response)
         specialPrice: dish.specialPrice,
         isSpecialOffer: Boolean(dish.isSpecialOffer),
         promoTagline: dish.promoTagline,
+        promoBadgeLabel: dish.promoBadgeLabel,
         weight: dish.weight || '',
         category: dish.category || 'Dish',
         image: dish.image || '',
@@ -1218,6 +1239,7 @@ export const getShowcaseMenus = asyncHandler(async (req: Request, res: Response)
         specialPrice: setItem.specialPrice,
         isSpecialOffer: Boolean(setItem.isSpecialOffer),
         promoTagline: setItem.promoTagline,
+        promoBadgeLabel: setItem.promoBadgeLabel,
         weight: setItem.weight || '',
         pax: setItem.pax || 2,
         category: 'Set',
@@ -1381,6 +1403,7 @@ export const activatePromotion = asyncHandler(async (req: Request & { user?: any
   }
 
   const now = new Date();
+  expireStalePromotionsOnDoc(business, now);
   const maxAllowedMenuOffers = business.adLimits?.maxMenuSpecialOffers;
   if (typeof maxAllowedMenuOffers === 'number' && maxAllowedMenuOffers > 0) {
     const incomingMenuDishCount = requestedItems.filter(
@@ -1396,6 +1419,94 @@ export const activatePromotion = asyncHandler(async (req: Request & { user?: any
   }
 
   const startsAt = now;
+
+  const applyRibbonProps = (sec: any, promoObj: any, fallbackStatus?: string) => {
+    if (promoObj.ribbonStatus !== undefined) {
+      sec.status = promoObj.ribbonStatus || 'recommended';
+    } else if (!sec.status || sec.status === 'none') {
+      sec.status = fallbackStatus || 'recommended';
+    }
+    if (promoObj.badgeLabel !== undefined) {
+      sec.statusLabel = promoObj.badgeLabel;
+    }
+    if (promoObj.badgeColor !== undefined) {
+      sec.badgeColor = promoObj.badgeColor;
+    }
+    if (promoObj.foldColor !== undefined) {
+      sec.foldColor = promoObj.foldColor;
+    }
+  };
+
+  const applyActivePromoEffects = (promoObj: any) => {
+    const expDate = promoObj.expiresAt;
+    if (promoObj.type === 'vip_package' || promoObj.type === 'hero_banner') {
+      business.featured = true;
+      business.featuredSlider = {
+        ...(business.featuredSlider || {}),
+        active: true,
+        expiresAt: expDate,
+        order: business.featuredSlider?.order ?? 9999,
+      };
+      applyRibbonProps(business.featuredSlider, promoObj, 'recommended');
+      business.premiumSlider = {
+        ...(business.premiumSlider || {}),
+        active: true,
+        expiresAt: expDate,
+        order: business.premiumSlider?.order ?? 9999,
+      };
+    } else if (promoObj.type === 'premium_logo_slider') {
+      business.premiumSlider = {
+        ...(business.premiumSlider || {}),
+        active: true,
+        expiresAt: expDate,
+        order: business.premiumSlider?.order ?? 9999,
+      };
+    } else if (promoObj.type === 'recommended_restaurant') {
+      business.featured = true;
+      business.featuredSlider = {
+        ...(business.featuredSlider || {}),
+        active: true,
+        expiresAt: expDate,
+        order: business.featuredSlider?.order ?? 9999,
+      };
+      applyRibbonProps(business.featuredSlider, promoObj, 'recommended');
+    } else if (promoObj.type === 'menu_showcase_logo') {
+      business.menuShowcase = {
+        ...(business.menuShowcase || {}),
+        active: true,
+        expiresAt: expDate,
+        order: business.menuShowcase?.order ?? 9999,
+      };
+      applyRibbonProps(business.menuShowcase, promoObj, 'recommended');
+    } else if (promoObj.type === 'discover_badge_map') {
+      business.featured = true;
+      business.discoverBoost = {
+        ...(business.discoverBoost || {}),
+        active: true,
+        expiresAt: expDate,
+        order: business.discoverBoost?.order ?? 9999,
+        ...(promoObj.ribbonStatus !== undefined ? { status: promoObj.ribbonStatus || 'recommended' } : {}),
+        ...(promoObj.badgeLabel !== undefined ? { badgeLabel: promoObj.badgeLabel } : {}),
+        ...(promoObj.badgeColor !== undefined ? { badgeColor: promoObj.badgeColor } : {}),
+        ...(promoObj.foldColor !== undefined ? { foldColor: promoObj.foldColor } : {}),
+      };
+    } else if (promoObj.type === 'menu_dish_ad') {
+      if (promoObj.targetItemId || promoObj.targetItemName) {
+        for (const collection of [business.menu, business.sets]) {
+          if (!Array.isArray(collection)) continue;
+          collection.forEach((entry: any) => {
+            if (String(entry._id) === String(promoObj.targetItemId) || entry.name === promoObj.targetItemName) {
+              entry.isPromoted = true;
+              entry.isSpecialOffer = true;
+              entry.promotedUntil = expDate;
+              entry.specialPrice = promoObj.specialPrice !== undefined ? promoObj.specialPrice : undefined;
+              entry.promoTagline = promoObj.tagline || undefined;
+            }
+          });
+        }
+      }
+    }
+  };
 
   for (const item of requestedItems) {
     const days = Math.max(1, Math.min(365, Number(item.durationDays ?? durationDays) || 14));
@@ -1414,7 +1525,7 @@ export const activatePromotion = asyncHandler(async (req: Request & { user?: any
           : undefined;
     const resolvedPrice = parsedSpecialPrice ?? parsedOriginalPrice;
 
-    const newPromo = {
+    const newPromo: any = {
       type: item.type,
       title: item.title || item.type,
       targetItemId: item.targetItemId || undefined,
@@ -1424,6 +1535,9 @@ export const activatePromotion = asyncHandler(async (req: Request & { user?: any
       originalPrice: parsedOriginalPrice,
       specialPrice: parsedSpecialPrice,
       badgeLabel: item.badgeLabel || (item.type === 'menu_dish_ad' ? 'Հատուկ առաջարկ' : undefined),
+      ribbonStatus: (item as any).ribbonStatus || undefined,
+      badgeColor: (item as any).badgeColor || undefined,
+      foldColor: (item as any).foldColor || undefined,
       targetItemType: item.targetItemType || undefined,
       tagline: item.tagline || undefined,
       pricePaid: Number(item.pricePaid) || 0,
@@ -1436,83 +1550,22 @@ export const activatePromotion = asyncHandler(async (req: Request & { user?: any
       grantedByAdmin: false,
       impressions: 0,
       clicks: 0,
+      status: 'active',
+      dismissedNotice: false,
     };
 
-    business.promotions.push(newPromo as any);
-
-    if (item.type === 'vip_package' || item.type === 'hero_banner') {
-      business.featured = true;
-      business.featuredSlider = {
-        ...(business.featuredSlider || {}),
-        active: true,
-        expiresAt,
-        order: business.featuredSlider?.order ?? 9999,
-        status: business.featuredSlider?.status && business.featuredSlider.status !== 'none'
-          ? business.featuredSlider.status
-          : 'recommended',
-      };
-      business.premiumSlider = {
-        ...(business.premiumSlider || {}),
-        active: true,
-        expiresAt,
-        order: business.premiumSlider?.order ?? 9999,
-      };
-    } else if (item.type === 'premium_logo_slider') {
-      business.premiumSlider = {
-        ...(business.premiumSlider || {}),
-        active: true,
-        expiresAt,
-        order: business.premiumSlider?.order ?? 9999,
-      };
-    } else if (item.type === 'recommended_restaurant') {
-      business.featured = true;
-      business.featuredSlider = {
-        ...(business.featuredSlider || {}),
-        active: true,
-        expiresAt,
-        order: business.featuredSlider?.order ?? 9999,
-        status: business.featuredSlider?.status && business.featuredSlider.status !== 'none'
-          ? business.featuredSlider.status
-          : 'recommended',
-      };
-    } else if (item.type === 'menu_showcase_logo') {
-      business.menuShowcase = {
-        ...(business.menuShowcase || {}),
-        active: true,
-        expiresAt,
-        order: business.menuShowcase?.order ?? 9999,
-        status: business.menuShowcase?.status && business.menuShowcase.status !== 'none'
-          ? business.menuShowcase.status
-          : 'recommended',
-      };
-    } else if (item.type === 'discover_badge_map') {
-      business.featured = true;
-      business.discoverBoost = {
-        ...(business.discoverBoost || {}),
-        active: true,
-        expiresAt,
-        order: business.discoverBoost?.order ?? 9999,
-      };
-    } else if (item.type === 'menu_dish_ad') {
-      if (item.targetItemId || item.targetItemName) {
-        for (const collection of [business.menu, business.sets]) {
-          if (!Array.isArray(collection)) continue;
-          collection.forEach((entry: any) => {
-            if (String(entry._id) === String(item.targetItemId) || entry.name === item.targetItemName) {
-              entry.isPromoted = true;
-              entry.isSpecialOffer = true;
-              entry.promotedUntil = expiresAt;
-              if (parsedSpecialPrice !== undefined) {
-                entry.specialPrice = parsedSpecialPrice;
-              }
-              if (item.tagline) {
-                entry.promoTagline = item.tagline;
-              }
-            }
-          });
-        }
+    // Dismiss older expired notices for the same placement & target when renewed
+    for (const prev of business.promotions) {
+      if (!prev || prev.active) continue;
+      if (prev.type !== item.type) continue;
+      if (item.type === 'menu_dish_ad' && item.targetItemId) {
+        if (String(prev.targetItemId || '') !== String(item.targetItemId)) continue;
       }
+      prev.dismissedNotice = true;
     }
+
+    business.promotions.push(newPromo);
+    applyActivePromoEffects(newPromo);
   }
 
   syncBusinessPromotionFlags(business, startsAt);
@@ -1521,6 +1574,426 @@ export const activatePromotion = asyncHandler(async (req: Request & { user?: any
   res.status(201).json({
     success: true,
     message: 'Promotion activated successfully',
+    data: business,
+  });
+});
+
+function clearUnusedSectionEffects(business: any, promoObj: any, now: Date): void {
+  const stillActive = getActivePromotions(business.promotions, now);
+
+  const stillHasLogoSlider = stillActive.some(
+    (p: any) => p.type === 'premium_logo_slider' || p.type === 'vip_package' || p.type === 'hero_banner'
+  );
+  if (
+    !stillHasLogoSlider &&
+    (promoObj.type === 'premium_logo_slider' ||
+      promoObj.type === 'vip_package' ||
+      promoObj.type === 'hero_banner') &&
+    business.premiumSlider
+  ) {
+    business.premiumSlider.active = false;
+  }
+
+  const stillHasFeaturedSlider = stillActive.some(
+    (p: any) => p.type === 'recommended_restaurant' || p.type === 'vip_package' || p.type === 'hero_banner'
+  );
+  if (
+    !stillHasFeaturedSlider &&
+    (promoObj.type === 'recommended_restaurant' ||
+      promoObj.type === 'vip_package' ||
+      promoObj.type === 'hero_banner') &&
+    business.featuredSlider
+  ) {
+    business.featuredSlider.active = false;
+  }
+
+  const stillHasMenuShowcase = stillActive.some((p: any) => p.type === 'menu_showcase_logo');
+  if (!stillHasMenuShowcase && promoObj.type === 'menu_showcase_logo' && business.menuShowcase) {
+    business.menuShowcase.active = false;
+  }
+
+  const stillHasDiscoverBoost = stillActive.some((p: any) => p.type === 'discover_badge_map');
+  if (!stillHasDiscoverBoost && promoObj.type === 'discover_badge_map' && business.discoverBoost) {
+    business.discoverBoost.active = false;
+  }
+
+  if (promoObj.type === 'menu_dish_ad' && (promoObj.targetItemId || promoObj.targetItemName)) {
+    clearUnusedMenuItemFlags(business, stillActive, promoObj.targetItemId, promoObj.targetItemName);
+  }
+}
+
+// @desc    Update individual promotion settings, extend duration, or reactivate
+// @route   PATCH /api/businesses/:id/promotions/:promoId
+// @access  Private (Owner)
+export const updatePromotion = asyncHandler(async (req: Request & { user?: any }, res: Response): Promise<void> => {
+  const { id, promoId } = req.params;
+  const {
+    action = 'save',
+    title,
+    tagline,
+    badgeLabel,
+    ribbonStatus,
+    badgeColor,
+    foldColor,
+    targetItemId,
+    specialPrice,
+    durationDays,
+    addDays,
+    addedPricePaid,
+  } = req.body as {
+    action?: 'save' | 'reactivate' | 'extend' | 'pause';
+    title?: string;
+    tagline?: string;
+    badgeLabel?: string;
+    ribbonStatus?: string;
+    badgeColor?: string;
+    foldColor?: string;
+    targetItemId?: string;
+    specialPrice?: number | string | null;
+    durationDays?: number;
+    addDays?: number;
+    addedPricePaid?: number;
+  };
+
+  const business: any = id === 'me'
+    ? await Business.findOne({ owner: req.user?.id })
+    : await Business.findById(id);
+
+  if (!business) {
+    res.status(404).json({ success: false, message: 'Business not found' });
+    return;
+  }
+
+  if (business.owner.toString() !== req.user?.id) {
+    res.status(403).json({ success: false, message: 'Not authorized' });
+    return;
+  }
+
+  const now = new Date();
+  expireStalePromotionsOnDoc(business, now);
+
+  if (!Array.isArray(business.promotions)) {
+    business.promotions = [];
+  }
+
+  // Handle legacy admin section-only placements that don't have a promotions[] row yet
+  let promo: any = business.promotions.find((p: any) => String(p._id) === String(promoId));
+  if (!promo && typeof promoId === 'string' && promoId.startsWith('section-')) {
+    const sectionMap: Record<string, { key: 'premiumSlider' | 'featuredSlider' | 'menuShowcase' | 'discoverBoost'; type: string; defaultTitle: string }> = {
+      'section-premiumSlider': { key: 'premiumSlider', type: 'premium_logo_slider', defaultTitle: 'Գլխավոր էջի լոգոների սլայդեր' },
+      'section-featuredSlider': { key: 'featuredSlider', type: 'recommended_restaurant', defaultTitle: '«Առաջարկվող բիզնեսներ» բաժին և պիտակ' },
+      'section-menuShowcase': { key: 'menuShowcase', type: 'menu_showcase_logo', defaultTitle: '«Մենյու և առաջարկներ» բաժնում լոգո և տարբերանշան' },
+      'section-discoverBoost': { key: 'discoverBoost', type: 'discover_badge_map', defaultTitle: 'Discover վերևի դիրք և քարտեզի ոսկե պին' },
+    };
+    const secInfo = sectionMap[promoId];
+    const secObj = secInfo ? business[secInfo.key] : null;
+    if (secInfo && secObj) {
+      const synthesized: any = {
+        type: secInfo.type,
+        title: (typeof title === 'string' && title.trim()) || secInfo.defaultTitle,
+        targetItemName: business.name,
+        targetItemImage: business.logo || '',
+        targetItemType: 'business',
+        badgeLabel: secObj.statusLabel ?? secObj.badgeLabel ?? undefined,
+        ribbonStatus: secObj.status && secObj.status !== 'none' ? secObj.status : undefined,
+        badgeColor: secObj.badgeColor || undefined,
+        foldColor: secObj.foldColor || undefined,
+        pricePaid: 0,
+        durationDays: 14,
+        active: Boolean(secObj.active),
+        startsAt: business.updatedAt || now,
+        expiresAt: secObj.expiresAt || new Date(now.getTime() + 14 * 86_400_000),
+        grantedByAdmin: true,
+        impressions: 0,
+        clicks: 0,
+        status: secObj.active ? 'active' : 'expired',
+        dismissedNotice: false,
+      };
+      business.promotions.push(synthesized);
+      promo = business.promotions[business.promotions.length - 1];
+    }
+  }
+
+  if (!promo) {
+    res.status(404).json({ success: false, message: 'Promotion not found' });
+    return;
+  }
+
+  const prevTargetItemId = promo.targetItemId;
+  const prevTargetItemName = promo.targetItemName;
+
+  if (typeof title === 'string') {
+    const trimmedTitle = title.trim().slice(0, 120);
+    if (trimmedTitle) promo.title = trimmedTitle;
+  }
+
+  if (tagline !== undefined) {
+    const trimmedTagline = typeof tagline === 'string' ? tagline.trim().slice(0, 160) : '';
+    promo.tagline = trimmedTagline || undefined;
+  }
+
+  if (badgeLabel !== undefined) {
+    const trimmedBadge = typeof badgeLabel === 'string' ? badgeLabel.trim().slice(0, 50) : '';
+    promo.badgeLabel = trimmedBadge || undefined;
+  }
+
+  if (ribbonStatus !== undefined) {
+    promo.ribbonStatus = ribbonStatus ? String(ribbonStatus).trim() : undefined;
+  }
+  if (badgeColor !== undefined) {
+    promo.badgeColor = badgeColor ? String(badgeColor).trim() : undefined;
+  }
+  if (foldColor !== undefined) {
+    promo.foldColor = foldColor ? String(foldColor).trim() : undefined;
+  }
+
+  if (promo.type === 'menu_dish_ad') {
+    if (specialPrice !== undefined) {
+      if (specialPrice === null || specialPrice === '' || Number(specialPrice) <= 0) {
+        promo.specialPrice = undefined;
+      } else {
+        promo.specialPrice = Number(specialPrice);
+      }
+    }
+
+    if (targetItemId !== undefined) {
+      if (!targetItemId) {
+        promo.targetItemId = undefined;
+        promo.targetItemType = 'business';
+        promo.targetItemName = business.name;
+        promo.targetItemImage = business.logo || '';
+        promo.originalPrice = undefined;
+        promo.specialPrice = undefined;
+        promo.targetItemPrice = undefined;
+      } else {
+        const dishes: any[] = Array.isArray(business.menu) ? business.menu : [];
+        const sets: any[] = Array.isArray(business.sets) ? business.sets : [];
+        const matchedDish = dishes.find((d: any) => String(d._id) === String(targetItemId));
+        const matchedSet = !matchedDish
+          ? sets.find((s: any) => String(s._id) === String(targetItemId))
+          : null;
+        const matched = matchedDish || matchedSet;
+
+        if (matched) {
+          promo.targetItemId = String(matched._id);
+          promo.targetItemName = matched.name;
+          promo.targetItemImage = matched.image || business.logo || '';
+          promo.originalPrice = Number(matched.price) || 0;
+          promo.targetItemType = matchedSet ? 'set' : 'dish';
+        }
+      }
+    }
+
+    promo.targetItemPrice = promo.specialPrice ?? promo.originalPrice ?? promo.targetItemPrice;
+  }
+
+  const parsedAddedPrice = Number(addedPricePaid);
+  const safeAddedPrice = Number.isFinite(parsedAddedPrice) && parsedAddedPrice > 0 ? parsedAddedPrice : 0;
+
+  if (action === 'pause') {
+    promo.active = false;
+    promo.status = 'cancelled';
+    promo.cancelledAt = now;
+    clearUnusedSectionEffects(business, promo, now);
+  } else if (action === 'reactivate') {
+    const days = Math.max(1, Math.min(365, Math.round(Number(durationDays) || Number(promo.durationDays) || 14)));
+    const newExpires = new Date(now);
+    newExpires.setDate(newExpires.getDate() + days);
+
+    promo.active = true;
+    promo.status = 'active';
+    promo.dismissedNotice = false;
+    promo.expiredAt = undefined;
+    promo.cancelledAt = undefined;
+    promo.startsAt = now;
+    promo.expiresAt = newExpires;
+    promo.durationDays = days;
+    if (safeAddedPrice > 0) {
+      promo.pricePaid = (Number(promo.pricePaid) || 0) + safeAddedPrice;
+    }
+
+    // Dismiss other older inactive notices for the same placement & target
+    for (const prev of business.promotions) {
+      if (!prev || String(prev._id) === String(promo._id) || prev.active) continue;
+      if (prev.type !== promo.type) continue;
+      if (promo.type === 'menu_dish_ad' && promo.targetItemId && String(prev.targetItemId || '') !== String(promo.targetItemId)) {
+        continue;
+      }
+      prev.dismissedNotice = true;
+    }
+  } else if (action === 'extend' && Number(addDays) > 0) {
+    const daysToAdd = Math.max(1, Math.min(365, Math.round(Number(addDays))));
+    const baseMs =
+      promo.expiresAt && new Date(promo.expiresAt).getTime() > now.getTime()
+        ? new Date(promo.expiresAt).getTime()
+        : now.getTime();
+    const newExpires = new Date(baseMs);
+    newExpires.setDate(newExpires.getDate() + daysToAdd);
+
+    promo.expiresAt = newExpires;
+    promo.durationDays = (Number(promo.durationDays) || 0) + daysToAdd;
+    promo.active = true;
+    promo.status = 'active';
+    promo.dismissedNotice = false;
+    promo.expiredAt = undefined;
+    promo.cancelledAt = undefined;
+    if (safeAddedPrice > 0) {
+      promo.pricePaid = (Number(promo.pricePaid) || 0) + safeAddedPrice;
+    }
+  }
+
+  // Re-sync live placement targets if this promo is currently active
+  const isPromoCurrentlyActive = Boolean(
+    promo.active && (!promo.expiresAt || new Date(promo.expiresAt).getTime() > now.getTime())
+  );
+
+  if (isPromoCurrentlyActive) {
+    const expDate = promo.expiresAt;
+    const stillActive = getActivePromotions(business.promotions, now);
+
+    const maxSectionExpiry = (types: string[]) => {
+      const timestamps = stillActive
+        .filter((p: any) => types.includes(p.type) && p.expiresAt)
+        .map((p: any) => new Date(p.expiresAt).getTime());
+      if (expDate) timestamps.push(new Date(expDate).getTime());
+      return timestamps.length > 0 ? new Date(Math.max(...timestamps)) : expDate;
+    };
+
+    const syncRibbonToSection = (sec: any, fallbackStatus: string) => {
+      if (ribbonStatus !== undefined) {
+        sec.status = promo.ribbonStatus || fallbackStatus;
+      } else if (promo.ribbonStatus) {
+        sec.status = promo.ribbonStatus;
+      } else if (!sec.status || sec.status === 'none') {
+        sec.status = fallbackStatus;
+      }
+      if (badgeLabel !== undefined) {
+        sec.statusLabel = promo.badgeLabel || '';
+      } else if (promo.badgeLabel !== undefined) {
+        sec.statusLabel = promo.badgeLabel;
+      }
+      if (badgeColor !== undefined) {
+        sec.badgeColor = promo.badgeColor || '';
+      } else if (promo.badgeColor) {
+        sec.badgeColor = promo.badgeColor;
+      }
+      if (foldColor !== undefined) {
+        sec.foldColor = promo.foldColor || '';
+      } else if (promo.foldColor) {
+        sec.foldColor = promo.foldColor;
+      }
+    };
+
+    if (promo.type === 'vip_package' || promo.type === 'hero_banner') {
+      const sharedExp = maxSectionExpiry(['recommended_restaurant', 'vip_package', 'hero_banner']);
+      business.featured = true;
+      business.featuredSlider = {
+        ...(business.featuredSlider || {}),
+        active: true,
+        expiresAt: sharedExp,
+        order: business.featuredSlider?.order ?? 9999,
+      };
+      syncRibbonToSection(business.featuredSlider, 'recommended');
+
+      business.premiumSlider = {
+        ...(business.premiumSlider || {}),
+        active: true,
+        expiresAt: maxSectionExpiry(['premium_logo_slider', 'vip_package', 'hero_banner']),
+        order: business.premiumSlider?.order ?? 9999,
+      };
+    } else if (promo.type === 'premium_logo_slider') {
+      business.premiumSlider = {
+        ...(business.premiumSlider || {}),
+        active: true,
+        expiresAt: maxSectionExpiry(['premium_logo_slider', 'vip_package', 'hero_banner']),
+        order: business.premiumSlider?.order ?? 9999,
+      };
+    } else if (promo.type === 'recommended_restaurant') {
+      business.featured = true;
+      business.featuredSlider = {
+        ...(business.featuredSlider || {}),
+        active: true,
+        expiresAt: maxSectionExpiry(['recommended_restaurant', 'vip_package', 'hero_banner']),
+        order: business.featuredSlider?.order ?? 9999,
+      };
+      syncRibbonToSection(business.featuredSlider, 'recommended');
+    } else if (promo.type === 'menu_showcase_logo') {
+      business.menuShowcase = {
+        ...(business.menuShowcase || {}),
+        active: true,
+        expiresAt: maxSectionExpiry(['menu_showcase_logo', 'vip_package', 'hero_banner']),
+        order: business.menuShowcase?.order ?? 9999,
+      };
+      syncRibbonToSection(business.menuShowcase, 'recommended');
+    } else if (promo.type === 'discover_badge_map') {
+      business.featured = true;
+      business.discoverBoost = {
+        ...(business.discoverBoost || {}),
+        active: true,
+        expiresAt: maxSectionExpiry(['discover_badge_map', 'vip_package', 'hero_banner']),
+        order: business.discoverBoost?.order ?? 9999,
+      };
+      if (ribbonStatus !== undefined) {
+        business.discoverBoost.status = promo.ribbonStatus || 'recommended';
+      } else if (promo.ribbonStatus) {
+        business.discoverBoost.status = promo.ribbonStatus;
+      }
+      if (badgeLabel !== undefined) {
+        business.discoverBoost.badgeLabel = promo.badgeLabel || '';
+      } else if (promo.badgeLabel !== undefined) {
+        business.discoverBoost.badgeLabel = promo.badgeLabel;
+      }
+      if (badgeColor !== undefined) {
+        business.discoverBoost.badgeColor = promo.badgeColor || '';
+      } else if (promo.badgeColor) {
+        business.discoverBoost.badgeColor = promo.badgeColor;
+      }
+      if (foldColor !== undefined) {
+        business.discoverBoost.foldColor = promo.foldColor || '';
+      } else if (promo.foldColor) {
+        business.discoverBoost.foldColor = promo.foldColor;
+      }
+    } else if (promo.type === 'menu_dish_ad') {
+      if (
+        (prevTargetItemId && String(prevTargetItemId) !== String(promo.targetItemId || '')) ||
+        (prevTargetItemName && prevTargetItemName !== promo.targetItemName)
+      ) {
+        clearUnusedMenuItemFlags(business, stillActive, prevTargetItemId, prevTargetItemName);
+      }
+
+      if (promo.targetItemId || promo.targetItemName) {
+        for (const collection of [business.menu, business.sets]) {
+          if (!Array.isArray(collection)) continue;
+          collection.forEach((entry: any) => {
+            if (
+              (promo.targetItemId && String(entry._id) === String(promo.targetItemId)) ||
+              (!promo.targetItemId && promo.targetItemName && entry.name === promo.targetItemName)
+            ) {
+              entry.isPromoted = true;
+              entry.isSpecialOffer = true;
+              entry.promotedUntil = expDate;
+              entry.specialPrice = promo.specialPrice !== undefined ? promo.specialPrice : undefined;
+              entry.promoTagline = promo.tagline || undefined;
+            }
+          });
+        }
+      }
+    }
+  } else if (promo.type === 'menu_dish_ad') {
+    const stillActive = getActivePromotions(business.promotions, now);
+    if (prevTargetItemId || prevTargetItemName) {
+      clearUnusedMenuItemFlags(business, stillActive, prevTargetItemId, prevTargetItemName);
+    }
+  }
+
+  expireStalePromotionsOnDoc(business, now);
+  business.markModified('promotions');
+  business.markModified('menu');
+  business.markModified('sets');
+  await business.save();
+
+  res.status(200).json({
+    success: true,
     data: business,
   });
 });
@@ -1545,65 +2018,162 @@ export const deactivatePromotion = asyncHandler(async (req: Request & { user?: a
     return;
   }
 
+  const now = new Date();
   let deactivatedPromo: any = null;
   business.promotions = (business.promotions || []).map((p: any) => {
     if (String(p._id) === String(promoId)) {
+      const alreadyExpired =
+        !p.active ||
+        (p.expiresAt && new Date(p.expiresAt).getTime() <= now.getTime());
       p.active = false;
+      if (alreadyExpired) {
+        p.status = 'expired';
+        p.expiredAt = p.expiredAt || new Date(p.expiresAt || now);
+        p.dismissedNotice = true;
+      } else {
+        p.status = 'cancelled';
+        p.cancelledAt = now;
+      }
       deactivatedPromo = p;
     }
     return p;
   });
 
-  const now = new Date();
-  const stillActive = getActivePromotions(business.promotions, now);
-
   if (deactivatedPromo) {
-    const stillHasLogoSlider = stillActive.some(
-      (p: any) => p.type === 'premium_logo_slider' || p.type === 'vip_package' || p.type === 'hero_banner'
-    );
-    if (
-      !stillHasLogoSlider &&
-      (deactivatedPromo.type === 'premium_logo_slider' ||
-        deactivatedPromo.type === 'vip_package' ||
-        deactivatedPromo.type === 'hero_banner') &&
-      business.premiumSlider
-    ) {
-      business.premiumSlider.active = false;
-    }
-
-    const stillHasFeaturedSlider = stillActive.some(
-      (p: any) => p.type === 'recommended_restaurant' || p.type === 'vip_package' || p.type === 'hero_banner'
-    );
-    if (
-      !stillHasFeaturedSlider &&
-      (deactivatedPromo.type === 'recommended_restaurant' ||
-        deactivatedPromo.type === 'vip_package' ||
-        deactivatedPromo.type === 'hero_banner') &&
-      business.featuredSlider
-    ) {
-      business.featuredSlider.active = false;
-    }
-
-    const stillHasMenuShowcase = stillActive.some((p: any) => p.type === 'menu_showcase_logo');
-    if (!stillHasMenuShowcase && deactivatedPromo.type === 'menu_showcase_logo' && business.menuShowcase) {
-      business.menuShowcase.active = false;
-    }
-
-    const stillHasDiscoverBoost = stillActive.some((p: any) => p.type === 'discover_badge_map');
-    if (!stillHasDiscoverBoost && deactivatedPromo.type === 'discover_badge_map' && business.discoverBoost) {
-      business.discoverBoost.active = false;
-    }
-
-    if (deactivatedPromo.type === 'menu_dish_ad' && (deactivatedPromo.targetItemId || deactivatedPromo.targetItemName)) {
-      clearUnusedMenuItemFlags(business, stillActive, deactivatedPromo.targetItemId, deactivatedPromo.targetItemName);
-    }
+    clearUnusedSectionEffects(business, deactivatedPromo, now);
   }
 
-  syncBusinessPromotionFlags(business, now);
+  expireStalePromotionsOnDoc(business, now);
+  business.markModified('promotions');
   await business.save();
 
   res.status(200).json({
     success: true,
     data: business,
   });
+});
+
+// @desc    Dismiss an expired promotion notification from dashboard ads view
+// @route   PATCH /api/businesses/:id/promotions/:promoId/dismiss
+// @access  Private (Owner)
+export const dismissPromotionNotice = asyncHandler(async (req: Request & { user?: any }, res: Response): Promise<void> => {
+  const { id, promoId } = req.params;
+
+  const business: any = id === 'me'
+    ? await Business.findOne({ owner: req.user?.id })
+    : await Business.findById(id);
+
+  if (!business) {
+    res.status(404).json({ success: false, message: 'Business not found' });
+    return;
+  }
+
+  if (business.owner.toString() !== req.user?.id) {
+    res.status(403).json({ success: false, message: 'Not authorized' });
+    return;
+  }
+
+  const now = new Date();
+  expireStalePromotionsOnDoc(business, now);
+
+  if (Array.isArray(business.promotions)) {
+    for (const p of business.promotions) {
+      if (!p) continue;
+      if (promoId === 'all-expired') {
+        if (!p.active) p.dismissedNotice = true;
+      } else if (String(p._id) === String(promoId)) {
+        p.dismissedNotice = true;
+      }
+    }
+  }
+
+  business.markModified('promotions');
+  await business.save();
+
+  res.status(200).json({
+    success: true,
+    data: business,
+  });
+});
+
+// @desc    Track ad impressions and clicks for active promotions
+// @route   POST /api/businesses/promotions/track
+// @access  Public
+export const trackPromotionEvents = asyncHandler(async (req: Request, res: Response): Promise<void> => {
+  const { event, items } = req.body as {
+    event?: 'impression' | 'click';
+    items?: Array<{
+      businessId?: string;
+      type?: string;
+      targetItemId?: string;
+      targetItemName?: string;
+    }>;
+  };
+
+  if (event !== 'impression' && event !== 'click') {
+    res.status(400).json({ success: false, message: 'Invalid tracking event' });
+    return;
+  }
+
+  const rawItems = Array.isArray(items) ? items.slice(0, 25) : [];
+  if (rawItems.length === 0) {
+    res.status(200).json({ success: true, tracked: 0 });
+    return;
+  }
+
+  const compatibleTypesMap: Record<string, string[]> = {
+    premium_logo_slider: ['premium_logo_slider', 'vip_package', 'hero_banner'],
+    recommended_restaurant: ['recommended_restaurant', 'vip_package', 'hero_banner'],
+    menu_showcase_logo: ['menu_showcase_logo', 'vip_package', 'hero_banner'],
+    discover_badge_map: ['discover_badge_map', 'vip_package', 'hero_banner'],
+    menu_dish_ad: ['menu_dish_ad', 'vip_package'],
+  };
+
+  const now = new Date();
+  const incField = event === 'click' ? 'promotions.$[p].clicks' : 'promotions.$[p].impressions';
+  const bulkOps: any[] = [];
+
+  for (const item of rawItems) {
+    if (!item?.businessId || !mongoose.Types.ObjectId.isValid(item.businessId)) continue;
+
+    const promoFilter: Record<string, any> = {
+      'p.active': true,
+      $or: [
+        { 'p.expiresAt': { $gt: now } },
+        { 'p.expiresAt': { $exists: false } },
+        { 'p.expiresAt': null },
+      ],
+    };
+
+    if (item.type && compatibleTypesMap[item.type]) {
+      promoFilter['p.type'] = { $in: compatibleTypesMap[item.type] };
+    }
+
+    if (item.targetItemId || item.targetItemName) {
+      const targetOr: any[] = [];
+      if (item.targetItemId) {
+        targetOr.push({ 'p.targetItemId': String(item.targetItemId) });
+      }
+      if (item.targetItemName) {
+        targetOr.push({ 'p.targetItemName': String(item.targetItemName) });
+      }
+      promoFilter.$and = [{ $or: targetOr }];
+    }
+
+    bulkOps.push({
+      updateOne: {
+        filter: { _id: new mongoose.Types.ObjectId(item.businessId) },
+        update: { $inc: { [incField]: 1 } },
+        arrayFilters: [promoFilter],
+      },
+    });
+  }
+
+  if (bulkOps.length > 0) {
+    await Business.bulkWrite(bulkOps, { ordered: false }).catch((err) => {
+      console.warn('[trackPromotionEvents] non-fatal write notice:', err?.message || err);
+    });
+  }
+
+  res.status(200).json({ success: true, tracked: bulkOps.length });
 });

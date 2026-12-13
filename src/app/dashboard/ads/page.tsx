@@ -22,7 +22,13 @@ import {
   CheckCircle2,
   Award,
   Tag,
+  RotateCcw,
+  Eye,
+  MousePointerClick,
+  SlidersHorizontal,
 } from "lucide-react";
+import PromotionSettingsModal from "@/components/dashboard/PromotionSettingsModal";
+import { formatRemainingDuration } from "@/lib/promotionUtils";
 
 type PlacementId =
   | "premium_logo_slider"
@@ -520,6 +526,12 @@ export default function DashboardAdsPage() {
   const [paying, setPaying] = useState(false);
   const [paySuccess, setPaySuccess] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [nowTs, setNowTs] = useState<number>(() => Date.now());
+  const [editingPromoTarget, setEditingPromoTarget] = useState<{
+    promo: any;
+    reactivate?: boolean;
+  } | null>(null);
+  const configuratorRef = useRef<HTMLElement>(null);
 
   const loadBusiness = async () => {
     setLoading(true);
@@ -549,6 +561,39 @@ export default function DashboardAdsPage() {
   useEffect(() => {
     loadBusiness();
   }, [currentUser]);
+
+  // Automatically sync & deactivate promotions in real time as soon as expiresAt passes
+  useEffect(() => {
+    const promos = Array.isArray(business?.promotions) ? business.promotions : [];
+    const nowMs = Date.now();
+    setNowTs(nowMs);
+
+    const upcomingExpiries = promos
+      .filter((p: any) => p?.active && p?.expiresAt)
+      .map((p: any) => new Date(p.expiresAt).getTime())
+      .filter((ms: number) => ms > nowMs);
+
+    const refreshInterval = setInterval(() => {
+      setNowTs(Date.now());
+    }, 60_000);
+
+    let expiryTimeout: ReturnType<typeof setTimeout> | null = null;
+    if (upcomingExpiries.length > 0) {
+      const nextExpiryMs = Math.min(...upcomingExpiries);
+      const delayMs = nextExpiryMs - nowMs + 400;
+      if (delayMs > 0 && delayMs <= 86_400_000) {
+        expiryTimeout = setTimeout(() => {
+          setNowTs(Date.now());
+          void loadBusiness();
+        }, delayMs);
+      }
+    }
+
+    return () => {
+      clearInterval(refreshInterval);
+      if (expiryTimeout) clearTimeout(expiryTimeout);
+    };
+  }, [business?.promotions]);
 
   const catalogOptions: CatalogItemOption[] = useMemo(
     () => [
@@ -785,6 +830,61 @@ export default function DashboardAdsPage() {
     }
   };
 
+  const handleDismissExpired = async (promoId: string) => {
+    if (!business?._id) return;
+    try {
+      const res = await api.patch(`/businesses/${business._id}/promotions/${promoId}/dismiss`);
+      if (res.data?.success && res.data?.data) {
+        setBusiness(res.data.data);
+      } else {
+        await loadBusiness();
+      }
+    } catch (err: any) {
+      console.warn("Failed to dismiss expired promotion:", err?.message || err);
+    }
+  };
+
+  const handleReactivateExpired = (promo: any) => {
+    const placementId = promo?.type as PlacementId;
+    if (AD_PLACEMENTS.some((cfg) => cfg.id === placementId)) {
+      setSelectedIds((prev) => (prev.includes(placementId) ? prev : [...prev, placementId]));
+    }
+    if (placementId === "menu_dish_ad" && (promo?.targetItemId || promo?.targetItemName)) {
+      const matchedOpt = catalogOptions.find(
+        (opt) =>
+          (promo.targetItemId && opt.id === String(promo.targetItemId)) ||
+          (promo.targetItemName && opt.name === promo.targetItemName)
+      );
+      if (matchedOpt) {
+        setSelectedOffers((prev) => {
+          if (prev.some((o) => o.key === matchedOpt.key)) return prev;
+          return [
+            ...prev,
+            {
+              key: matchedOpt.key,
+              id: matchedOpt.id,
+              type: matchedOpt.type,
+              name: matchedOpt.name,
+              originalPrice: matchedOpt.price,
+              specialPrice:
+                promo.specialPrice && Number(promo.specialPrice) > 0
+                  ? String(promo.specialPrice)
+                  : matchedOpt.price > 0
+                  ? String(computeSuggestedOfferPrice(matchedOpt.price))
+                  : "",
+              tagline: promo.tagline || defaultOfferTagline,
+              weight: matchedOpt.weight,
+              category: matchedOpt.category,
+              ingredients: matchedOpt.ingredients || matchedOpt.description,
+              image: matchedOpt.image,
+            },
+          ];
+        });
+      }
+    }
+    configuratorRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+  };
+
   if (loading) {
     return (
       <div className="flex h-64 items-center justify-center">
@@ -813,10 +913,31 @@ export default function DashboardAdsPage() {
     );
   }
 
-  const now = new Date();
-  const activePromos = (business.promotions || []).filter(
-    (p: any) => p.active && (!p.expiresAt || new Date(p.expiresAt) > now)
+  const now = new Date(nowTs);
+  const allPromotions = Array.isArray(business.promotions) ? business.promotions : [];
+  const activePromos = allPromotions.filter(
+    (p: any) => p.active && (!p.expiresAt || new Date(p.expiresAt).getTime() > nowTs)
   );
+  const expiredPromos = allPromotions
+    .filter(
+      (p: any) =>
+        !p.dismissedNotice &&
+        (p.status === "expired" ||
+          (!p.active && p.expiredAt) ||
+          (p.active && p.expiresAt && new Date(p.expiresAt).getTime() <= nowTs))
+    )
+    .sort(
+      (a: any, b: any) =>
+        new Date(b.expiredAt || b.expiresAt || 0).getTime() -
+        new Date(a.expiredAt || a.expiresAt || 0).getTime()
+    );
+
+  const formatRemainingLabel = (expiresAt?: string) =>
+    formatRemainingDuration(
+      expiresAt,
+      locale === "hy" || locale === "ru" ? locale : "en",
+      nowTs
+    );
   const activeTypeSet = new Set<string>(activePromos.map((p: any) => p.type));
   if (
     business.premiumSlider?.active &&
@@ -864,96 +985,254 @@ export default function DashboardAdsPage() {
           </p>
         </div>
 
-        <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg border border-[hsl(var(--border))] bg-[hsl(var(--card))] text-xs font-medium shrink-0 w-fit">
-          <span
-            className={`w-2 h-2 rounded-full ${
-              activePromos.length > 0 ? "bg-emerald-500" : "bg-[hsl(var(--muted-foreground))]/40"
-            }`}
-          />
-          <span className="text-[hsl(var(--muted-foreground))]">
-            {locale === "hy" ? "Ակտիվ՝" : locale === "ru" ? "Активно:" : "Active:"}
-          </span>
-          <span className="font-bold tabular-nums">{activePromos.length}</span>
+        <div className="flex flex-wrap items-center gap-2 shrink-0">
+          <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg border border-[hsl(var(--border))] bg-[hsl(var(--card))] text-xs font-medium w-fit">
+            <span
+              className={`w-2 h-2 rounded-full ${
+                activePromos.length > 0 ? "bg-emerald-500" : "bg-[hsl(var(--muted-foreground))]/40"
+              }`}
+            />
+            <span className="text-[hsl(var(--muted-foreground))]">
+              {locale === "hy" ? "Ակտիվ՝" : locale === "ru" ? "Активно:" : "Active:"}
+            </span>
+            <span className="font-bold tabular-nums">{activePromos.length}</span>
+          </div>
+          {expiredPromos.length > 0 && (
+            <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg border border-red-500/25 bg-red-500/10 text-xs font-medium text-red-600 dark:text-red-400 w-fit">
+              <span className="w-2 h-2 rounded-full bg-red-500" />
+              <span>
+                {locale === "hy" ? "Ավարտված՝" : locale === "ru" ? "Истекло:" : "Expired:"}
+              </span>
+              <span className="font-bold tabular-nums">{expiredPromos.length}</span>
+            </div>
+          )}
         </div>
       </div>
 
-      {/* Active Campaigns */}
-      {activePromos.length > 0 && (
+      {/* Active & Expired Campaigns */}
+      {(activePromos.length > 0 || expiredPromos.length > 0) && (
         <section className="space-y-2.5">
-          <h2 className="text-sm font-semibold text-[hsl(var(--foreground))]">
-            {locale === "hy"
-              ? "Ներկայումս ակտիվ տեղադրումներ"
-              : locale === "ru"
-              ? "Активные размещения"
-              : "Active placements"}
-          </h2>
-          <div className="rounded-2xl border border-[hsl(var(--border))] bg-[hsl(var(--card))] divide-y divide-[hsl(var(--border))]">
-            {activePromos.map((promo: any) => (
+          <div className="flex items-center justify-between gap-2">
+            <h2 className="text-sm font-semibold text-[hsl(var(--foreground))]">
+              {activePromos.length > 0 && expiredPromos.length > 0
+                ? locale === "hy"
+                  ? "Գովազդային տեղադրումներ (Ակտիվ և ավարտված)"
+                  : locale === "ru"
+                  ? "Рекламные размещения (Активные и завершённые)"
+                  : "Ad placements (Active & expired)"
+                : activePromos.length > 0
+                ? locale === "hy"
+                  ? "Ներկայումս ակտիվ տեղադրումներ"
+                  : locale === "ru"
+                  ? "Активные размещения"
+                  : "Active placements"
+                : locale === "hy"
+                ? "Ավարտված գովազդներ (Անջատված)"
+                : locale === "ru"
+                ? "Завершённые объявления (Отключены)"
+                : "Expired placements (Deactivated)"}
+            </h2>
+            {expiredPromos.length > 1 && (
+              <button
+                type="button"
+                onClick={() => handleDismissExpired("all-expired")}
+                className="text-xs font-medium text-[hsl(var(--muted-foreground))] hover:text-[hsl(var(--foreground))] transition-colors cursor-pointer"
+              >
+                {locale === "hy"
+                  ? "Մաքրել ավարտվածները"
+                  : locale === "ru"
+                  ? "Скрыть завершённые"
+                  : "Dismiss expired"}
+              </button>
+            )}
+          </div>
+
+          <div className="rounded-2xl border border-[hsl(var(--border))] bg-[hsl(var(--card))] divide-y divide-[hsl(var(--border))] overflow-hidden">
+            {activePromos.map((promo: any) => {
+              const remainingLabel = formatRemainingLabel(promo.expiresAt);
+              return (
+                <div
+                  key={promo._id}
+                  className="px-4 py-3.5 flex items-center justify-between gap-4"
+                >
+                  <div className="flex items-center gap-3 min-w-0">
+                    <span className="w-2 h-2 rounded-full bg-emerald-500 shrink-0" />
+                    <div className="min-w-0">
+                      <div className="text-sm font-semibold truncate flex items-center gap-2 flex-wrap">
+                        <span className="truncate">{promo.title}</span>
+                        {promo.badgeLabel && (
+                          <span className="px-2 py-0.5 rounded-full bg-cyan-500/12 text-cyan-700 dark:text-cyan-300 text-[10px] font-bold shrink-0">
+                            {promo.badgeLabel}
+                          </span>
+                        )}
+                        {remainingLabel && (
+                          <span className="px-2 py-0.5 rounded-full bg-emerald-500/12 text-emerald-600 dark:text-emerald-400 text-[10px] font-bold shrink-0 tabular-nums">
+                            {remainingLabel}
+                          </span>
+                        )}
+                        {promo.specialPrice ? (
+                          <span className="px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-600 dark:text-amber-400 text-[10px] font-bold shrink-0">
+                            {locale === "hy" ? "Հատուկ առաջարկ" : "Special Offer"}
+                          </span>
+                        ) : null}
+                        {promo.grantedByAdmin ? (
+                          <span className="px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 text-[10px] font-bold shrink-0">
+                            {locale === "hy" ? "Անվճար (Ադմին)" : "Admin Free"}
+                          </span>
+                        ) : null}
+                      </div>
+                      <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs text-[hsl(var(--muted-foreground))] mt-0.5">
+                        {promo.targetItemName && promo.targetItemName !== business.name && (
+                          <span className="truncate max-w-[260px]">
+                            {promo.targetItemName}
+                            {promo.specialPrice ? (
+                              <>
+                                {" · "}
+                                <strong className="text-emerald-600 dark:text-emerald-400 tabular-nums">
+                                  {Number(promo.specialPrice).toLocaleString()} ֏
+                                </strong>
+                                {promo.originalPrice && promo.originalPrice > promo.specialPrice && (
+                                  <span className="ml-1 line-through opacity-60 tabular-nums">
+                                    {Number(promo.originalPrice).toLocaleString()} ֏
+                                  </span>
+                                )}
+                              </>
+                            ) : null}
+                            {promo.tagline ? ` — "${promo.tagline}"` : ""}
+                          </span>
+                        )}
+                        <span className="inline-flex items-center gap-1">
+                          <Clock className="w-3 h-3" />
+                          {locale === "hy" ? "Մինչև" : locale === "ru" ? "До" : "Until"}{" "}
+                          {new Date(promo.expiresAt).toLocaleDateString()}
+                        </span>
+                        <span className="tabular-nums font-medium text-[hsl(var(--foreground))]">
+                          {promo.grantedByAdmin && Number(promo.pricePaid || 0) === 0
+                            ? locale === "hy"
+                              ? "Անվճար"
+                              : "Free"
+                            : `${Number(promo.pricePaid || 0).toLocaleString()} ֏`}
+                        </span>
+                        <span className="inline-flex items-center gap-1 tabular-nums text-[11px]">
+                          <Eye className="w-3 h-3 text-cyan-500" />
+                          {Number(promo.impressions || 0).toLocaleString()}
+                        </span>
+                        <span className="inline-flex items-center gap-1 tabular-nums text-[11px]">
+                          <MousePointerClick className="w-3 h-3 text-emerald-500" />
+                          {Number(promo.clicks || 0).toLocaleString()}
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-1.5 shrink-0">
+                    <button
+                      type="button"
+                      onClick={() => setEditingPromoTarget({ promo, reactivate: false })}
+                      className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-[hsl(var(--border))] bg-[hsl(var(--background))]/70 hover:border-emerald-500/50 text-xs font-semibold text-[hsl(var(--foreground))] hover:text-emerald-600 dark:hover:text-emerald-400 transition-colors cursor-pointer"
+                    >
+                      <SlidersHorizontal className="w-3.5 h-3.5" />
+                      <span className="hidden sm:inline">
+                        {locale === "hy" ? "Կարգավորել" : locale === "ru" ? "Настроить" : "Settings"}
+                      </span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleCancelPromotion(promo._id)}
+                      className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium text-[hsl(var(--muted-foreground))] hover:text-red-600 hover:bg-red-500/10 transition-colors cursor-pointer"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                      <span className="hidden sm:inline">
+                        {locale === "hy" ? "Կանգնեցնել" : locale === "ru" ? "Остановить" : "Stop"}
+                      </span>
+                    </button>
+                  </div>
+                </div>
+              );
+            })}
+
+            {expiredPromos.map((promo: any) => (
               <div
-                key={promo._id}
-                className="px-4 py-3.5 flex items-center justify-between gap-4"
+                key={`exp-${promo._id}`}
+                className="px-4 py-3.5 flex items-center justify-between gap-4 bg-red-500/[0.035] dark:bg-red-500/[0.06]"
               >
                 <div className="flex items-center gap-3 min-w-0">
-                  <span className="w-2 h-2 rounded-full bg-emerald-500 shrink-0" />
+                  <span className="w-2 h-2 rounded-full bg-red-500 shrink-0" />
                   <div className="min-w-0">
-                    <div className="text-sm font-semibold truncate flex items-center gap-2">
-                      <span className="truncate">{promo.title}</span>
-                      {promo.specialPrice ? (
-                        <span className="px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-600 dark:text-amber-400 text-[10px] font-bold shrink-0">
-                          {locale === "hy" ? "Հատուկ առաջարկ" : "Special Offer"}
-                        </span>
-                      ) : null}
-                      {promo.grantedByAdmin ? (
-                        <span className="px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 text-[10px] font-bold shrink-0">
-                          {locale === "hy" ? "Անվճար (Ադմին)" : "Admin Free"}
-                        </span>
-                      ) : null}
+                    <div className="text-sm font-semibold truncate flex items-center gap-2 flex-wrap">
+                      <span className="truncate text-[hsl(var(--foreground))]/85">{promo.title}</span>
+                      <span className="px-2 py-0.5 rounded-full bg-red-500/12 text-red-600 dark:text-red-400 border border-red-500/20 text-[10px] font-bold shrink-0">
+                        {locale === "hy"
+                          ? "Ժամանակը սպառվել է · Անջատված է"
+                          : locale === "ru"
+                          ? "Срок истёк · Отключена"
+                          : "Expired · Turned off"}
+                      </span>
                     </div>
                     <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs text-[hsl(var(--muted-foreground))] mt-0.5">
                       {promo.targetItemName && promo.targetItemName !== business.name && (
-                        <span className="truncate max-w-[260px]">
-                          {promo.targetItemName}
-                          {promo.specialPrice ? (
-                            <>
-                              {" · "}
-                              <strong className="text-emerald-600 dark:text-emerald-400 tabular-nums">
-                                {Number(promo.specialPrice).toLocaleString()} ֏
-                              </strong>
-                              {promo.originalPrice && promo.originalPrice > promo.specialPrice && (
-                                <span className="ml-1 line-through opacity-60 tabular-nums">
-                                  {Number(promo.originalPrice).toLocaleString()} ֏
-                                </span>
-                              )}
-                            </>
-                          ) : null}
-                          {promo.tagline ? ` — "${promo.tagline}"` : ""}
-                        </span>
+                        <span className="truncate max-w-[260px]">{promo.targetItemName}</span>
                       )}
-                      <span className="inline-flex items-center gap-1">
+                      <span className="inline-flex items-center gap-1 text-red-600/90 dark:text-red-400/90 font-medium">
                         <Clock className="w-3 h-3" />
-                        {locale === "hy" ? "Մինչև" : locale === "ru" ? "До" : "Until"}{" "}
-                        {new Date(promo.expiresAt).toLocaleDateString()}
+                        {locale === "hy"
+                          ? `Ավարտվել է ${new Date(promo.expiresAt).toLocaleDateString()} · Ցուցադրումը դադարեցված է`
+                          : locale === "ru"
+                          ? `Завершена ${new Date(promo.expiresAt).toLocaleDateString()} · Показ остановлен`
+                          : `Ended ${new Date(promo.expiresAt).toLocaleDateString()} · Ad stopped`}
                       </span>
-                      <span className="tabular-nums font-medium text-[hsl(var(--foreground))]">
+                      <span className="tabular-nums font-medium text-[hsl(var(--foreground))]/80">
                         {promo.grantedByAdmin && Number(promo.pricePaid || 0) === 0
                           ? locale === "hy"
                             ? "Անվճար"
                             : "Free"
                           : `${Number(promo.pricePaid || 0).toLocaleString()} ֏`}
                       </span>
+                      {(Number(promo.impressions || 0) > 0 || Number(promo.clicks || 0) > 0) && (
+                        <span className="inline-flex items-center gap-2 tabular-nums text-[11px]">
+                          <span className="inline-flex items-center gap-1">
+                            <Eye className="w-3 h-3 text-cyan-500" />
+                            {Number(promo.impressions || 0).toLocaleString()}
+                          </span>
+                          <span className="inline-flex items-center gap-1">
+                            <MousePointerClick className="w-3 h-3 text-emerald-500" />
+                            {Number(promo.clicks || 0).toLocaleString()}
+                          </span>
+                        </span>
+                      )}
                     </div>
                   </div>
                 </div>
-                <button
-                  type="button"
-                  onClick={() => handleCancelPromotion(promo._id)}
-                  className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium text-[hsl(var(--muted-foreground))] hover:text-red-600 hover:bg-red-500/10 transition-colors cursor-pointer shrink-0"
-                >
-                  <Trash2 className="w-3.5 h-3.5" />
-                  <span className="hidden sm:inline">
-                    {locale === "hy" ? "Կանգնեցնել" : locale === "ru" ? "Остановить" : "Stop"}
-                  </span>
-                </button>
+                <div className="flex items-center gap-1.5 shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => setEditingPromoTarget({ promo, reactivate: false })}
+                    className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-[hsl(var(--border))] bg-[hsl(var(--background))]/70 hover:border-emerald-500/50 text-xs font-semibold text-[hsl(var(--foreground))] hover:text-emerald-600 dark:hover:text-emerald-400 transition-colors cursor-pointer"
+                  >
+                    <SlidersHorizontal className="w-3.5 h-3.5" />
+                    <span className="hidden sm:inline">
+                      {locale === "hy" ? "Կարգավորել" : locale === "ru" ? "Настроить" : "Settings"}
+                    </span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleReactivateExpired(promo)}
+                    className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-emerald-500/12 text-emerald-700 dark:text-emerald-400 hover:bg-emerald-500/20 border border-emerald-500/25 transition-colors cursor-pointer"
+                  >
+                    <RotateCcw className="w-3.5 h-3.5" />
+                    <span className="hidden sm:inline">
+                      {locale === "hy" ? "Նորից միացնել" : locale === "ru" ? "Продлить" : "Renew"}
+                    </span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleDismissExpired(promo._id)}
+                    aria-label={locale === "hy" ? "Փակել ծանուցումը" : "Dismiss"}
+                    title={locale === "hy" ? "Փակել ծանուցումը" : "Dismiss"}
+                    className="p-1.5 rounded-lg text-[hsl(var(--muted-foreground))] hover:text-[hsl(var(--foreground))] hover:bg-[hsl(var(--muted))] transition-colors cursor-pointer"
+                  >
+                    <X className="w-3.5 h-3.5" />
+                  </button>
+                </div>
               </div>
             ))}
           </div>
@@ -961,7 +1240,7 @@ export default function DashboardAdsPage() {
       )}
 
       {/* Step 1: Duration & Schedule Bar */}
-      <section className="space-y-2.5">
+      <section ref={configuratorRef} className="space-y-2.5">
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-2">
             <span className="text-[11px] font-mono text-[hsl(var(--muted-foreground))]">01</span>
@@ -1892,6 +2171,15 @@ export default function DashboardAdsPage() {
           </div>
         </div>
       )}
+
+      <PromotionSettingsModal
+        open={Boolean(editingPromoTarget)}
+        business={business}
+        promotion={editingPromoTarget?.promo || null}
+        startInReactivateMode={Boolean(editingPromoTarget?.reactivate)}
+        onClose={() => setEditingPromoTarget(null)}
+        onUpdated={(updatedBiz) => setBusiness(updatedBiz)}
+      />
     </div>
   );
 }

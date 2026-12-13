@@ -4,6 +4,8 @@ import axios from "axios";
 import { getApiUrl } from "@/lib/utils";
 import { useI18n } from "@/i18n";
 import { compressImageFile } from "@/lib/imageUtils";
+import { DISH_CATEGORIES, getDishCategoryLabel } from "@/lib/dishCategories";
+import CustomSelect from "@/components/ui/CustomSelect";
 import {
   Plus,
   Edit2,
@@ -51,16 +53,61 @@ interface MenuSetsManagerProps {
   businessId: string | null;
 }
 
-const DISH_CATEGORIES = [
-  { id: "Տաք ուտեստներ", hy: "Տաք ուտեստներ", en: "Main Dishes", ru: "Горячие блюда" },
-  { id: "Խորոված և Մսեղեն", hy: "Խորոված և Մսեղեն", en: "BBQ & Meats", ru: "Шашлык и мясо" },
-  { id: "Աղցաններ", hy: "Աղցաններ", en: "Salads", ru: "Салаты" },
-  { id: "Ապուրներ", hy: "Ապուրներ", en: "Soups", ru: "Супы" },
-  { id: "Նախուտեստներ", hy: "Նախուտեստներ", en: "Appetizers", ru: "Закуски" },
-  { id: "Խմորեղեն և Պիցցա", hy: "Խմորեղեն և Պիցցա", en: "Bakery & Pizza", ru: "Выпечка и пицца" },
-  { id: "Աղանդեր", hy: "Աղանդեր", en: "Desserts", ru: "Десерты" },
-  { id: "Ըմպելիքներ", hy: "Ըմպելիքներ", en: "Drinks", ru: "Напитки" },
-];
+type WeightUnit = "g" | "kg";
+
+function sanitizeNumericInput(raw: string, allowDecimal: boolean): string {
+  if (!allowDecimal) {
+    return raw.replace(/\D/g, "");
+  }
+  const normalized = raw.replace(/,/g, ".").replace(/[^0-9.]/g, "");
+  const dotIdx = normalized.indexOf(".");
+  if (dotIdx === -1) return normalized;
+  return (
+    normalized.slice(0, dotIdx + 1) +
+    normalized.slice(dotIdx + 1).replace(/\./g, "")
+  );
+}
+
+function parseWeightField(
+  rawWeight?: string,
+  defaultUnit: WeightUnit = "g"
+): { value: string; unit: WeightUnit } {
+  const raw = (rawWeight || "").trim();
+  if (!raw) return { value: "", unit: defaultUnit };
+
+  let unit: WeightUnit = defaultUnit;
+  if (/(կգ|кг|kg)\b/i.test(raw)) {
+    unit = "kg";
+  } else if (/(գ|г|g)\b/i.test(raw)) {
+    unit = "g";
+  }
+
+  const match = raw.replace(/,/g, ".").match(/\d+(?:\.\d+)?/);
+  const numeric = match ? sanitizeNumericInput(match[0], unit === "kg") : "";
+  return { value: numeric, unit };
+}
+
+function formatWeightForSave(
+  rawValue: string,
+  unit: WeightUnit,
+  locale: string
+): string {
+  const cleaned = sanitizeNumericInput(rawValue, unit === "kg").replace(/\.$/, "");
+  if (!cleaned) return "";
+  const unitLabel =
+    unit === "kg"
+      ? locale === "ru"
+        ? "кг"
+        : locale === "en"
+          ? "kg"
+          : "կգ"
+      : locale === "ru"
+        ? "г"
+        : locale === "en"
+          ? "g"
+          : "գ";
+  return `${cleaned} ${unitLabel}`;
+}
 
 export default function MenuSetsManager({ mode, businessId }: MenuSetsManagerProps) {
   const { locale } = useI18n();
@@ -76,11 +123,22 @@ export default function MenuSetsManager({ mode, businessId }: MenuSetsManagerPro
   const [uploadingImg, setUploadingImg] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  const [formState, setFormState] = useState({
+  const [formState, setFormState] = useState<{
+    name: string;
+    category: string;
+    price: string;
+    weight: string;
+    weightUnit: WeightUnit;
+    pax: string;
+    ingredients: string;
+    description: string;
+    image: string;
+  }>({
     name: "",
     category: DISH_CATEGORIES[0].id,
     price: "",
     weight: "",
+    weightUnit: mode === "sets" ? "kg" : "g",
     pax: "2",
     ingredients: "",
     description: "",
@@ -123,6 +181,58 @@ export default function MenuSetsManager({ mode, businessId }: MenuSetsManagerPro
     loadMenuAndSets();
   }, [businessId]);
 
+  useEffect(() => {
+    if (!isModalOpen) return;
+
+    const html = document.documentElement;
+    const body = document.body;
+    const prevHtmlOverflow = html.style.overflow;
+    const prevBodyOverflow = body.style.overflow;
+    const prevBodyPaddingRight = body.style.paddingRight;
+    const prevHtmlOverscroll = html.style.overscrollBehavior;
+    const prevBodyOverscroll = body.style.overscrollBehavior;
+
+    const scrollbarWidth = window.innerWidth - html.clientWidth;
+    if (scrollbarWidth > 0) {
+      const currentPadding = parseFloat(window.getComputedStyle(body).paddingRight) || 0;
+      body.style.paddingRight = `${currentPadding + scrollbarWidth}px`;
+    }
+
+    html.style.overflow = "hidden";
+    body.style.overflow = "hidden";
+    html.style.overscrollBehavior = "none";
+    body.style.overscrollBehavior = "none";
+
+    const handleTouchMove = (e: TouchEvent) => {
+      let el = e.target as HTMLElement | null;
+      while (el) {
+        if (
+          (el.id === "menuSetForm" ||
+            el.dataset.selectScroll === "true" ||
+            el.tagName === "TEXTAREA") &&
+          el.scrollHeight > el.clientHeight
+        ) {
+          return;
+        }
+        el = el.parentElement;
+      }
+      if (e.cancelable) {
+        e.preventDefault();
+      }
+    };
+
+    document.addEventListener("touchmove", handleTouchMove, { passive: false });
+
+    return () => {
+      document.removeEventListener("touchmove", handleTouchMove);
+      html.style.overflow = prevHtmlOverflow;
+      body.style.overflow = prevBodyOverflow;
+      body.style.paddingRight = prevBodyPaddingRight;
+      html.style.overscrollBehavior = prevHtmlOverscroll;
+      body.style.overscrollBehavior = prevBodyOverscroll;
+    };
+  }, [isModalOpen]);
+
   const persistCatalog = async (nextDishes: DishItem[], nextSets: SetItem[]) => {
     if (!resolvedBizId) return;
     setSaving(true);
@@ -160,6 +270,7 @@ export default function MenuSetsManager({ mode, businessId }: MenuSetsManagerPro
       category: DISH_CATEGORIES[0].id,
       price: "",
       weight: "",
+      weightUnit: mode === "sets" ? "kg" : "g",
       pax: "2",
       ingredients: "",
       description: "",
@@ -172,11 +283,13 @@ export default function MenuSetsManager({ mode, businessId }: MenuSetsManagerPro
     setEditingIndex(index);
     if (mode === "dishes") {
       const item = dishes[index];
+      const parsedWeight = parseWeightField(item.weight, "g");
       setFormState({
         name: item.name || "",
         category: item.category || DISH_CATEGORIES[0].id,
-        price: String(item.price ?? ""),
-        weight: item.weight || "",
+        price: sanitizeNumericInput(String(item.price ?? ""), false),
+        weight: parsedWeight.value,
+        weightUnit: parsedWeight.unit,
         pax: "2",
         ingredients: item.ingredients || item.description || "",
         description: item.description || "",
@@ -184,12 +297,14 @@ export default function MenuSetsManager({ mode, businessId }: MenuSetsManagerPro
       });
     } else {
       const item = sets[index];
+      const parsedWeight = parseWeightField(item.weight, "kg");
       setFormState({
         name: item.name || "",
         category: "Set",
-        price: String(item.price ?? ""),
-        weight: item.weight || "",
-        pax: String(item.pax ?? "2"),
+        price: sanitizeNumericInput(String(item.price ?? ""), false),
+        weight: parsedWeight.value,
+        weightUnit: parsedWeight.unit,
+        pax: sanitizeNumericInput(String(item.pax ?? "2"), false) || "2",
         ingredients: item.ingredients || item.description || "",
         description: item.description || "",
         image: item.image || "",
@@ -219,7 +334,15 @@ export default function MenuSetsManager({ mode, businessId }: MenuSetsManagerPro
 
   const handleSaveItem = async (e: React.FormEvent) => {
     e.preventDefault();
-    const numericPrice = Math.max(0, Number(formState.price) || 0);
+    const numericPrice = Math.max(
+      0,
+      Number(sanitizeNumericInput(formState.price, false)) || 0
+    );
+    const formattedWeight = formatWeightForSave(
+      formState.weight,
+      formState.weightUnit,
+      locale
+    );
     if (!formState.name.trim()) return;
 
     if (mode === "dishes") {
@@ -228,7 +351,7 @@ export default function MenuSetsManager({ mode, businessId }: MenuSetsManagerPro
         name: formState.name.trim(),
         category: formState.category,
         price: numericPrice,
-        weight: formState.weight.trim(),
+        weight: formattedWeight,
         ingredients: formState.ingredients.trim(),
         description: formState.ingredients.trim(),
         image: formState.image.trim(),
@@ -246,8 +369,8 @@ export default function MenuSetsManager({ mode, businessId }: MenuSetsManagerPro
         ...(editingIndex !== null && sets[editingIndex]?._id ? { _id: sets[editingIndex]._id } : {}),
         name: formState.name.trim(),
         price: numericPrice,
-        weight: formState.weight.trim(),
-        pax: Math.max(1, Number(formState.pax) || 2),
+        weight: formattedWeight,
+        pax: Math.max(1, Number(sanitizeNumericInput(formState.pax, false)) || 2),
         ingredients: formState.ingredients.trim(),
         description: formState.ingredients.trim(),
         image: formState.image.trim(),
@@ -444,7 +567,7 @@ export default function MenuSetsManager({ mode, businessId }: MenuSetsManagerPro
 
                 {mode === "dishes" && item.category && (
                   <div className="absolute bottom-2.5 left-3 px-2.5 py-0.5 rounded-lg bg-black/65 backdrop-blur-md text-white text-[10px] font-semibold">
-                    {item.category}
+                    {getDishCategoryLabel(item.category, locale)}
                   </div>
                 )}
               </div>
@@ -491,7 +614,7 @@ export default function MenuSetsManager({ mode, businessId }: MenuSetsManagerPro
 
       {/* Add / Edit Modal */}
       {isModalOpen && (
-        <div className="fixed inset-0 z-[9999] flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
+        <div className="fixed inset-0 z-[9999] flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm overscroll-contain">
           <div className="bg-[hsl(var(--card))] border border-[hsl(var(--border))] rounded-2xl shadow-2xl w-full max-w-xl max-h-[92vh] overflow-hidden flex flex-col">
             <div className="px-6 py-4 border-b border-[hsl(var(--border))] flex items-center justify-between bg-[hsl(var(--muted))]/30">
               <h3 className="text-lg font-bold">
@@ -520,7 +643,7 @@ export default function MenuSetsManager({ mode, businessId }: MenuSetsManagerPro
               </button>
             </div>
 
-            <form id="menuSetForm" onSubmit={handleSaveItem} className="p-6 overflow-y-auto space-y-4">
+            <form id="menuSetForm" onSubmit={handleSaveItem} className="p-6 overflow-y-auto overscroll-contain space-y-4">
               {/* Image Picker */}
               <div>
                 <label className="block text-xs font-bold uppercase tracking-wider text-[hsl(var(--muted-foreground))] mb-2">
@@ -603,20 +726,29 @@ export default function MenuSetsManager({ mode, businessId }: MenuSetsManagerPro
 
                 {mode === "dishes" ? (
                   <div>
-                    <label className="block text-xs font-bold mb-1">
+                    <label
+                      htmlFor="dish-category-select"
+                      className="block text-xs font-bold mb-1"
+                    >
                       {locale === "hy" ? "Բաժին / Կատեգորիա" : "Category"}
                     </label>
-                    <select
+                    <CustomSelect
+                      id="dish-category-select"
                       value={formState.category}
-                      onChange={(e) => setFormState({ ...formState, category: e.target.value })}
-                      className="w-full rounded-xl border border-[hsl(var(--border))] bg-[hsl(var(--background))] px-3.5 py-2.5 text-sm outline-none focus:border-emerald-500"
-                    >
-                      {DISH_CATEGORIES.map((c) => (
-                        <option key={c.id} value={c.id}>
-                          {locale === "ru" ? c.ru : locale === "en" ? c.en : c.hy}
-                        </option>
-                      ))}
-                    </select>
+                      onChange={(nextCategory) =>
+                        setFormState({ ...formState, category: nextCategory })
+                      }
+                      options={[
+                        ...DISH_CATEGORIES.map((c) => ({
+                          value: c.id,
+                          label: locale === "ru" ? c.ru : locale === "en" ? c.en : c.hy,
+                        })),
+                        ...(formState.category &&
+                        !DISH_CATEGORIES.some((c) => c.id === formState.category)
+                          ? [{ value: formState.category, label: formState.category }]
+                          : []),
+                      ]}
+                    />
                   </div>
                 ) : (
                   <div>
@@ -624,10 +756,17 @@ export default function MenuSetsManager({ mode, businessId }: MenuSetsManagerPro
                       {locale === "hy" ? "Անձանց քանակը (Pax)" : "Servings (Pax)"}
                     </label>
                     <input
-                      type="number"
-                      min="1"
+                      type="text"
+                      inputMode="numeric"
+                      pattern="[0-9]*"
                       value={formState.pax}
-                      onChange={(e) => setFormState({ ...formState, pax: e.target.value })}
+                      onChange={(e) =>
+                        setFormState({
+                          ...formState,
+                          pax: sanitizeNumericInput(e.target.value, false),
+                        })
+                      }
+                      placeholder="2"
                       className="w-full rounded-xl border border-[hsl(var(--border))] bg-[hsl(var(--background))] px-3.5 py-2.5 text-sm outline-none focus:border-emerald-500"
                     />
                   </div>
@@ -641,10 +780,16 @@ export default function MenuSetsManager({ mode, businessId }: MenuSetsManagerPro
                   </label>
                   <input
                     required
-                    type="number"
-                    min="0"
+                    type="text"
+                    inputMode="numeric"
+                    pattern="[0-9]*"
                     value={formState.price}
-                    onChange={(e) => setFormState({ ...formState, price: e.target.value })}
+                    onChange={(e) =>
+                      setFormState({
+                        ...formState,
+                        price: sanitizeNumericInput(e.target.value, false),
+                      })
+                    }
                     placeholder="4500"
                     className="w-full rounded-xl border border-[hsl(var(--border))] bg-[hsl(var(--background))] px-3.5 py-2.5 text-sm outline-none focus:border-emerald-500"
                   />
@@ -654,13 +799,61 @@ export default function MenuSetsManager({ mode, businessId }: MenuSetsManagerPro
                   <label className="block text-xs font-bold mb-1">
                     {locale === "hy" ? "Քաշը / Չափաբաժինը" : "Weight / Portion"}
                   </label>
-                  <input
-                    type="text"
-                    value={formState.weight}
-                    onChange={(e) => setFormState({ ...formState, weight: e.target.value })}
-                    placeholder={mode === "dishes" ? "350 գ" : "1.8 կգ"}
-                    className="w-full rounded-xl border border-[hsl(var(--border))] bg-[hsl(var(--background))] px-3.5 py-2.5 text-sm outline-none focus:border-emerald-500"
-                  />
+                  <div className="flex items-stretch rounded-xl border border-[hsl(var(--border))] bg-[hsl(var(--background))] overflow-hidden focus-within:border-emerald-500 transition-colors">
+                    <input
+                      type="text"
+                      inputMode={formState.weightUnit === "kg" ? "decimal" : "numeric"}
+                      value={formState.weight}
+                      onChange={(e) =>
+                        setFormState({
+                          ...formState,
+                          weight: sanitizeNumericInput(
+                            e.target.value,
+                            formState.weightUnit === "kg"
+                          ),
+                        })
+                      }
+                      placeholder={formState.weightUnit === "kg" ? "1.8" : "350"}
+                      className="flex-1 min-w-0 bg-transparent px-3.5 py-2.5 text-sm outline-none tabular-nums"
+                    />
+                    <div className="flex items-center p-1 gap-0.5 bg-[hsl(var(--muted))]/45 border-l border-[hsl(var(--border))] shrink-0">
+                      {(["g", "kg"] as const).map((unit) => {
+                        const active = formState.weightUnit === unit;
+                        const unitText =
+                          unit === "g"
+                            ? locale === "hy"
+                              ? "գ"
+                              : locale === "ru"
+                                ? "г"
+                                : "g"
+                            : locale === "hy"
+                              ? "կգ"
+                              : locale === "ru"
+                                ? "кг"
+                                : "kg";
+                        return (
+                          <button
+                            key={unit}
+                            type="button"
+                            onClick={() =>
+                              setFormState((prev) => ({
+                                ...prev,
+                                weightUnit: unit,
+                                weight: sanitizeNumericInput(prev.weight, unit === "kg"),
+                              }))
+                            }
+                            className={`px-2.5 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+                              active
+                                ? "bg-emerald-500 text-white shadow-sm"
+                                : "text-[hsl(var(--muted-foreground))] hover:text-[hsl(var(--foreground))]"
+                            }`}
+                          >
+                            {unitText}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
                 </div>
               </div>
 

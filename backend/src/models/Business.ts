@@ -82,6 +82,9 @@ export interface IBusiness extends Document {
     originalPrice?: number;
     specialPrice?: number;
     badgeLabel?: string;
+    ribbonStatus?: string;
+    badgeColor?: string;
+    foldColor?: string;
     targetItemType?: string;
     tagline?: string;
     pricePaid: number;
@@ -95,6 +98,10 @@ export interface IBusiness extends Document {
     grantedByAdmin?: boolean;
     impressions?: number;
     clicks?: number;
+    status?: 'active' | 'expired' | 'cancelled';
+    expiredAt?: Date;
+    cancelledAt?: Date;
+    dismissedNotice?: boolean;
   }>;
   isPromoted?: boolean;
   promotedUntil?: Date;
@@ -149,7 +156,10 @@ export interface IBusiness extends Document {
     order?: number;
     isPinned?: boolean;
     pinnedPosition?: number;
+    status?: string;
     badgeLabel?: string;
+    badgeColor?: string;
+    foldColor?: string;
   };
   adLimits?: {
     maxMenuSpecialOffers?: number;
@@ -297,6 +307,9 @@ const businessSchema = new Schema<IBusiness>({
     originalPrice: Number,
     specialPrice: Number,
     badgeLabel: String,
+    ribbonStatus: String,
+    badgeColor: String,
+    foldColor: String,
     targetItemType: String,
     tagline: String,
     pricePaid: { type: Number, default: 0 },
@@ -310,6 +323,14 @@ const businessSchema = new Schema<IBusiness>({
     grantedByAdmin: { type: Boolean, default: false },
     impressions: { type: Number, default: 0 },
     clicks: { type: Number, default: 0 },
+    status: {
+      type: String,
+      enum: ['active', 'expired', 'cancelled'],
+      default: 'active',
+    },
+    expiredAt: Date,
+    cancelledAt: Date,
+    dismissedNotice: { type: Boolean, default: false },
   }],
   isPromoted: {
     type: Boolean,
@@ -377,7 +398,10 @@ const businessSchema = new Schema<IBusiness>({
     order: { type: Number, default: 9999 },
     isPinned: { type: Boolean, default: false },
     pinnedPosition: { type: Number },
+    status: { type: String, default: 'none' },
     badgeLabel: { type: String, default: '' },
+    badgeColor: { type: String, default: '' },
+    foldColor: { type: String, default: '' },
   },
   adLimits: {
     maxMenuSpecialOffers: { type: Number },

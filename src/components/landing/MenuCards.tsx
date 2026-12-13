@@ -8,9 +8,11 @@ import StatusRibbon, {
   resolveFeaturedStatusDisplay,
   type FeaturedBadgeInfo,
 } from "@/components/common/StatusRibbon";
+import { trackAdClick } from "@/lib/adTracker";
 import styles from "./MenuCards.module.scss";
 
 export interface MenuCardItem {
+  id?: string;
   slug: string;
   name: string;
   offers?: number;
@@ -139,6 +141,14 @@ function MenuTicketCard({
       ref={cardRef}
       href={`/menus/${item.slug}`}
       aria-label={`${item.name}. ${viewMenuText}`}
+      onClick={() => {
+        if (item.id && (item.hasMenuShowcasePromo || item.hasMenuCardBadge || item.hasPaidPromo)) {
+          trackAdClick({
+            businessId: item.id,
+            type: item.hasMenuShowcasePromo ? "menu_showcase_logo" : "menu_dish_ad",
+          });
+        }
+      }}
       onMouseEnter={handleMouseEnter}
       onMouseMove={handleMouseMove}
       onMouseLeave={handleMouseLeave}

@@ -13,6 +13,7 @@ import TotalViewsChart from "@/components/dashboard/TotalViewsChart";
 import dynamic from "next/dynamic";
 import RatingChart from "@/components/dashboard/RatingChart";
 import TopBusinesses from "@/components/dashboard/TopBusinesses";
+import ActiveAdsStats from "@/components/dashboard/ActiveAdsStats";
 
 const LeafletMap = dynamic(() => import("@/components/map/LeafletMap"), { ssr: false });
 
@@ -394,6 +395,29 @@ export default function DashboardPage() {
               Ակտիվացնել Pro / Premium
             </button>
           </div>
+        )}
+
+        {!loading && (
+          <ActiveAdsStats
+            business={userBusinesses[0] || null}
+            onBusinessUpdated={(updatedBiz) => {
+              if (!updatedBiz?._id) return;
+              setUserBusinesses((prev) => {
+                if (prev.length === 0) return [updatedBiz];
+                return prev.map((b, idx) =>
+                  b._id === updatedBiz._id || idx === 0 ? updatedBiz : b
+                );
+              });
+            }}
+            onExpiryDetected={async () => {
+              try {
+                const res = await api.get("/businesses/me/all");
+                if (res.data?.success && Array.isArray(res.data.data)) {
+                  setUserBusinesses(res.data.data);
+                }
+              } catch { /* ignore */ }
+            }}
+          />
         )}
 
         {!loading && branchMetrics.length > 0 && (

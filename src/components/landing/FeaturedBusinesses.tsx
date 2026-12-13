@@ -9,6 +9,7 @@ import { useI18n } from "@/i18n";
 import BusinessCard from "@/components/discover/BusinessCard";
 import type { Business } from "@/types/business";
 import { sortWithPinnedSlots } from "@/lib/promotionSort";
+import { trackAdImpressions } from "@/lib/adTracker";
 
 interface RankedBusiness {
   id: string;
@@ -138,12 +139,19 @@ export default function FeaturedBusinesses() {
             mergedMap.set(norm.id, norm);
           }
         }
-        setPremiumBusinesses(
-          sortWithPinnedSlots(
-            Array.from(mergedMap.values()),
-            (b: any) => b.featuredSlider
-          )
+        const orderedFeatured = sortWithPinnedSlots(
+          Array.from(mergedMap.values()),
+          (b: any) => b.featuredSlider
         );
+        setPremiumBusinesses(orderedFeatured);
+        if (orderedFeatured.length > 0) {
+          trackAdImpressions(
+            orderedFeatured.map((b) => ({
+              businessId: b.id,
+              type: "recommended_restaurant" as const,
+            }))
+          );
+        }
       } catch (err) {
         setPremiumBusinesses([]);
       }
@@ -233,7 +241,7 @@ export default function FeaturedBusinesses() {
                 <div className={`flex overflow-x-auto gap-6 pt-2 pb-4 px-3 -mx-3 snap-x snap-mandatory custom-scrollbar ${styles.greenScrollbar}`}>
                   {premiumBusinesses.map((biz) => (
                     <div key={biz.id} className="w-[85vw] sm:w-[calc(50%-12px)] lg:w-[calc(33.333%-16px)] shrink-0 snap-start">
-                      <BusinessCard business={biz} viewMode="grid" />
+                      <BusinessCard business={biz} viewMode="grid" promoTrackType="recommended_restaurant" />
                     </div>
                   ))}
                 </div>

@@ -8,6 +8,8 @@ import { getApiUrl } from "@/lib/utils";
 import type { ShowcaseRestaurant } from "@/components/landing/MenuShowcaseSection";
 import { LocationSelect } from "@/components/ui/LocationSelect";
 import { doesBusinessMatchLocation } from "@/lib/locationMatcher";
+import { DISH_CATEGORIES, getDishCategoryLabel } from "@/lib/dishCategories";
+import { trackAdClick, trackAdImpressions } from "@/lib/adTracker";
 import {
   Search,
   ChefHat,
@@ -34,6 +36,7 @@ interface MenuDish {
   specialPrice?: number;
   isSpecialOffer?: boolean;
   promoTagline?: string;
+  promoBadgeLabel?: string;
   weight?: string;
   category?: string;
   image?: string;
@@ -94,6 +97,16 @@ export default function MenusDirectoryPage() {
             };
           });
           setRestaurants(list);
+
+          const promotedMenuRest = list
+            .filter((r) => Boolean(r.hasMenuShowcasePromo || r.isPromoted) && Boolean(r.id))
+            .map((r) => ({
+              businessId: r.id,
+              type: (r.hasMenuShowcasePromo ? "menu_showcase_logo" : "menu_dish_ad") as "menu_showcase_logo" | "menu_dish_ad",
+            }));
+          if (promotedMenuRest.length > 0) {
+            trackAdImpressions(promotedMenuRest);
+          }
 
           const urlParam =
             typeof window !== "undefined"
@@ -201,7 +214,7 @@ export default function MenusDirectoryPage() {
   }, [selectedBusiness]);
 
   const dishCategories = useMemo(() => {
-    const set = new Set<string>();
+    const set = new Set<string>(DISH_CATEGORIES.map((c) => c.id));
     for (const d of dishes) {
       if (d.category && d.category.trim()) set.add(d.category.trim());
     }
@@ -232,6 +245,7 @@ export default function MenusDirectoryPage() {
       openVenue: "Բիզնեսի էջը",
       orderDish: "Պատվիրել",
       emptyDishes: "Այս ռեստորանը դեռ առաջարկվող ուտեստներ չի ավելացրել։",
+      emptyCategoryDishes: "Այս բաժնում դեռ ուտեստներ չկան։",
       emptySidebar: "Համապատասխան ռեստորան չի գտնվել։",
       selectPrompt: "Ընտրեք ռեստորան ցանկից՝ առաջարկվող ուտեստները տեսնելու համար։",
     },
@@ -253,6 +267,7 @@ export default function MenusDirectoryPage() {
       openVenue: "Страница заведения",
       orderDish: "Заказать",
       emptyDishes: "Этот ресторан ещё не добавил блюда.",
+      emptyCategoryDishes: "В этой категории пока нет блюд.",
       emptySidebar: "Подходящие рестораны не найдены.",
       selectPrompt: "Выберите ресторан из списка, чтобы увидеть его блюда.",
     },
@@ -274,6 +289,7 @@ export default function MenusDirectoryPage() {
       openVenue: "Venue Page",
       orderDish: "Order",
       emptyDishes: "This restaurant has not added any dishes yet.",
+      emptyCategoryDishes: "No dishes in this category yet.",
       emptySidebar: "No matching restaurants found.",
       selectPrompt: "Select a restaurant from the list to view its offered dishes.",
     },
@@ -356,7 +372,15 @@ export default function MenusDirectoryPage() {
 
                 <button
                   type="button"
-                  onClick={() => handleSelectRestaurant(rest.slug)}
+                  onClick={() => {
+                    if (rest.id && (rest.hasMenuShowcasePromo || rest.isPromoted)) {
+                      trackAdClick({
+                        businessId: rest.id,
+                        type: rest.hasMenuShowcasePromo ? "menu_showcase_logo" : "menu_dish_ad",
+                      });
+                    }
+                    handleSelectRestaurant(rest.slug);
+                  }}
                   className={`w-full text-left p-3 rounded-xl border transition-all flex items-center gap-3 cursor-pointer group ${
                     isSelected
                       ? "bg-emerald-500/12 border-emerald-500 shadow-md shadow-emerald-500/10"
@@ -396,9 +420,6 @@ export default function MenusDirectoryPage() {
                       >
                         {rest.name}
                       </p>
-                      {rest.isPromoted && (
-                        <Sparkles className="w-3.5 h-3.5 text-amber-500 shrink-0" />
-                      )}
                     </div>
 
                     <div className="flex items-center gap-2 text-[11px] text-[hsl(var(--muted-foreground))] mt-0.5">
@@ -562,8 +583,8 @@ export default function MenusDirectoryPage() {
                   </Link>
                 </div>
 
-                {/* Category Chips (if multiple dish categories exist) */}
-                {dishCategories.length > 1 && (
+                {/* Category Chips */}
+                {dishes.length > 0 && (
                   <div className="flex flex-wrap items-center gap-2">
                     <button
                       type="button"
@@ -587,7 +608,7 @@ export default function MenusDirectoryPage() {
                             : "bg-[hsl(var(--card))] text-[hsl(var(--muted-foreground))] border-[hsl(var(--border))] hover:text-[hsl(var(--foreground))]"
                         }`}
                       >
-                        {cat}
+                        {getDishCategoryLabel(cat, locale)}
                       </button>
                     ))}
                   </div>
@@ -624,19 +645,20 @@ export default function MenusDirectoryPage() {
                             <div className="absolute top-3 left-3 right-3 flex items-center justify-between gap-2">
                               {dish.category && (
                                 <span className="px-2.5 py-1 rounded-lg bg-black/60 backdrop-blur-md text-white text-[10px] font-bold">
-                                  {dish.category}
+                                  {getDishCategoryLabel(dish.category, locale)}
                                 </span>
                               )}
                               {(dish.isSpecialOffer || dish.isPromoted) && (
                                 <span className="ml-auto inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-gradient-to-r from-amber-500 to-orange-500 text-white text-[10px] font-black shadow">
                                   <Sparkles className="w-3 h-3" />
-                                  {dish.isSpecialOffer
-                                    ? locale === "hy"
-                                      ? "Հատուկ առաջարկ"
-                                      : locale === "ru"
-                                      ? "Спецпредложение"
-                                      : "Special Offer"
-                                    : labels.featuredDish}
+                                  {dish.promoBadgeLabel ||
+                                    (dish.isSpecialOffer
+                                      ? locale === "hy"
+                                        ? "Հատուկ առաջարկ"
+                                        : locale === "ru"
+                                        ? "Спецпредложение"
+                                        : "Special Offer"
+                                      : labels.featuredDish)}
                                 </span>
                               )}
                             </div>
@@ -691,6 +713,16 @@ export default function MenusDirectoryPage() {
                         <div className="px-4 pb-4 pt-2 border-t border-[hsl(var(--border))]/50">
                           <Link
                             href={`/business/${selectedBusiness.slug}#menu-section`}
+                            onClick={() => {
+                              if (selectedBusiness?._id && (dish.isSpecialOffer || dish.isPromoted)) {
+                                trackAdClick({
+                                  businessId: selectedBusiness._id,
+                                  type: "menu_dish_ad",
+                                  targetItemId: dish._id || dish.id,
+                                  targetItemName: dish.name,
+                                });
+                              }
+                            }}
                             className="w-full py-2.5 px-3 rounded-xl bg-emerald-500/10 hover:bg-emerald-500 text-emerald-600 dark:text-emerald-400 hover:text-white border border-emerald-500/20 text-xs font-extrabold inline-flex items-center justify-center gap-1.5 transition-all"
                           >
                             <span>{labels.orderDish}</span>
@@ -704,8 +736,19 @@ export default function MenusDirectoryPage() {
                   <div className="rounded-2xl border border-dashed border-[hsl(var(--border))] bg-[hsl(var(--card))]/60 p-12 text-center space-y-3">
                     <UtensilsCrossed className="w-9 h-9 text-emerald-500/50 mx-auto" />
                     <p className="text-sm text-[hsl(var(--muted-foreground))]">
-                      {labels.emptyDishes}
+                      {dishes.length > 0 && dishCategory !== "all"
+                        ? labels.emptyCategoryDishes
+                        : labels.emptyDishes}
                     </p>
+                    {dishes.length > 0 && dishCategory !== "all" && (
+                      <button
+                        type="button"
+                        onClick={() => setDishCategory("all")}
+                        className="px-4 py-1.5 rounded-xl bg-emerald-500/10 hover:bg-emerald-500 text-emerald-600 dark:text-emerald-400 hover:text-white border border-emerald-500/20 text-xs font-bold transition-colors cursor-pointer"
+                      >
+                        {labels.allCategories} ({dishes.length})
+                      </button>
+                    )}
                   </div>
                 )}
               </>

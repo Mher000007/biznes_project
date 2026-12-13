@@ -14,6 +14,7 @@ import styles from "./Discover.module.scss";
 import { useI18n } from "@/i18n";
 import { doesBusinessMatchLocation, resolveCanonicalLocation } from "@/lib/locationMatcher";
 import { sortWithPinnedSlots } from "@/lib/promotionSort";
+import { trackAdImpressions } from "@/lib/adTracker";
 
 const API = getApiUrl();
 
@@ -79,8 +80,10 @@ function normalizeBackendBusiness(b: any) {
             order: b.discoverBoost.order,
             isPinned: b.discoverBoost.isPinned,
             pinnedPosition: b.discoverBoost.pinnedPosition,
-            status: "recommended",
+            status: b.discoverBoost.status && b.discoverBoost.status !== "none" ? b.discoverBoost.status : "recommended",
             statusLabel: b.discoverBoost.badgeLabel || "",
+            badgeColor: b.discoverBoost.badgeColor || "",
+            foldColor: b.discoverBoost.foldColor || "",
           }
         : b.featuredSlider
       : undefined,
@@ -271,6 +274,18 @@ function DiscoverContent() {
     (currentPage - 1) * itemsPerPage,
     currentPage * itemsPerPage
   );
+
+  useEffect(() => {
+    const promotedVisible = paginatedFiltered
+      .filter((b) => Boolean(b.isPromoted || b.hasDiscoverPromo) && Boolean(b.id))
+      .map((b) => ({
+        businessId: b.id,
+        type: "discover_badge_map" as const,
+      }));
+    if (promotedVisible.length > 0) {
+      trackAdImpressions(promotedVisible);
+    }
+  }, [paginatedFiltered]);
 
   // Reset page when filters change
   useEffect(() => {

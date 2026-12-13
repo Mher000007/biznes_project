@@ -3,6 +3,7 @@ import React, { useEffect, useState, useRef } from "react";
 import Link from "next/link";
 import { getApiUrl } from "@/lib/utils";
 import axios from "axios";
+import { trackAdClick, trackAdImpressions } from "@/lib/adTracker";
 import styles from "./PremiumLogoSlider.module.scss";
 
 interface PremiumBrand {
@@ -41,6 +42,14 @@ export default function PremiumLogoSlider() {
 
       setBrands(premiumBrands);
       setLoading(false);
+      if (premiumBrands.length > 0) {
+        trackAdImpressions(
+          premiumBrands.map((b) => ({
+            businessId: b.id,
+            type: "premium_logo_slider" as const,
+          }))
+        );
+      }
     }
 
     fetchPremiumBrands();
@@ -82,6 +91,7 @@ export default function PremiumLogoSlider() {
     <Link
       key={key}
       href={`/business/${brand.slug}`}
+      onClick={() => trackAdClick({ businessId: brand.id, type: "premium_logo_slider" })}
       className="flex-shrink-0 flex items-center justify-center transform transition-all duration-500 hover:scale-105 opacity-75 hover:opacity-100 group px-6"
       title={brand.name}
     >

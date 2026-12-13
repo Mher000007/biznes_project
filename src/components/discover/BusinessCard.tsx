@@ -10,6 +10,7 @@ import styles from "./BusinessCard.module.scss";
 import { useI18n } from "@/i18n";
 import { useAuth } from "@/context/AuthContext";
 import { useToast } from "@/context/ToastContext";
+import { trackAdClick, type AdPlacementTrackType } from "@/lib/adTracker";
 
 // Force Next.js compilation reload: 4
 // Helper to parse time string into minutes from midnight
@@ -95,9 +96,27 @@ export function getOpenStatus(operatingHours: any[] | undefined, t: any) {
   return { isOpen: false, text: t.business.closed || "Closed" };
 }
 
-export default function BusinessCard({ business, viewMode = "list", onShowMap }: { business: Business, viewMode?: "list" | "grid", onShowMap?: () => void }) {
+export default function BusinessCard({
+  business,
+  viewMode = "list",
+  onShowMap,
+  promoTrackType,
+}: {
+  business: Business;
+  viewMode?: "list" | "grid";
+  onShowMap?: () => void;
+  promoTrackType?: AdPlacementTrackType;
+}) {
   const { t, locale } = useI18n();
   const { currentUser } = useAuth();
+  const handlePromoClick = () => {
+    const resolvedType =
+      promoTrackType ||
+      (business.hasPaidPromo || business.isPromoted ? "discover_badge_map" : undefined);
+    if (resolvedType && business.id) {
+      trackAdClick({ businessId: business.id, type: resolvedType });
+    }
+  };
   const { showToast } = useToast();
   const status = getOpenStatus(business.operatingHours, t);
 
@@ -235,7 +254,7 @@ export default function BusinessCard({ business, viewMode = "list", onShowMap }:
 
       {/* Image container */}
       <div className="relative shrink-0 group">
-        <Link href={`/business/${business.slug}`} className={styles.imageContainer}>
+        <Link href={`/business/${business.slug}`} onClick={handlePromoClick} className={styles.imageContainer}>
           {business.logo || business.logoUrl || business.coverImageUrl ? (
             <img
               src={business.logo || business.logoUrl || business.coverImageUrl}
@@ -255,7 +274,7 @@ export default function BusinessCard({ business, viewMode = "list", onShowMap }:
         <div>
           <div className={styles.headerRow}>
             <div className="flex items-center gap-2 min-w-0 flex-wrap">
-              <Link href={`/business/${business.slug}`} className={styles.title}>
+              <Link href={`/business/${business.slug}`} onClick={handlePromoClick} className={styles.title}>
                 {business.name}
               </Link>
             </div>
@@ -344,7 +363,7 @@ export default function BusinessCard({ business, viewMode = "list", onShowMap }:
             )}
           </div>
 
-          <Link href={`/business/${business.slug}`} className={styles.actionButton}>
+          <Link href={`/business/${business.slug}`} onClick={handlePromoClick} className={styles.actionButton}>
             {t.discover?.bookNow || "Visit"}
           </Link>
         </div>

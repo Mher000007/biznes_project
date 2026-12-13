@@ -16,7 +16,10 @@ import {
   getPremiumSliderBusinesses,
   getShowcaseMenus,
   activatePromotion,
+  updatePromotion,
   deactivatePromotion,
+  dismissPromotionNotice,
+  trackPromotionEvents,
 } from '../controllers/businessController.js';
 import {
   getLocations,
@@ -36,6 +39,7 @@ router.post('/onboard', authenticate, createBusiness);
 // ── Public routes ────────────────────────────────────────────────────────────
 router.get('/slider-businesses', getPremiumSliderBusinesses);
 router.get('/showcase-menus', getShowcaseMenus);
+router.post('/promotions/track', trackPromotionEvents);
 router.get('/', getBusinesses);
 router.get('/slug/:slug', getBusinessBySlug);
 router.get('/:id/calendar/check-date', checkBusinessDateStatus);
@@ -48,6 +52,8 @@ router.delete('/:id', authenticate, requireVerified, deleteBusiness);
 router.post('/:id/rate', rateBusiness);
 router.post('/:id/toggle-save', toggleSaveBusiness);
 router.post('/:id/promotions', authenticate, requireVerified, activatePromotion);
+router.patch('/:id/promotions/:promoId/dismiss', authenticate, requireVerified, dismissPromotionNotice);
+router.patch('/:id/promotions/:promoId', authenticate, requireVerified, updatePromotion);
 router.delete('/:id/promotions/:promoId', authenticate, requireVerified, deactivatePromotion);
 router.get('/:id/analytics', authenticate, requireVerified, getBusinessAnalytics);
 router.get('/:id/calendar', authenticate, requireVerified, getCalendarSummaries);

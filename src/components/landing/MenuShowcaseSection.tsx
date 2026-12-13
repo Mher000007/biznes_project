@@ -8,6 +8,7 @@ import { getApiUrl } from "@/lib/utils";
 import MenuCards from "@/components/landing/MenuCards";
 import menuCardsStyles from "@/components/landing/MenuCards.module.scss";
 import type { FeaturedBadgeInfo } from "@/components/common/StatusRibbon";
+import { trackAdClick, trackAdImpressions } from "@/lib/adTracker";
 import {
   UtensilsCrossed,
   ArrowRight,
@@ -83,8 +84,20 @@ export default function MenuShowcaseSection() {
       try {
         const res = await axios.get(`${getApiUrl()}/businesses/showcase-menus`);
         if (mounted && res.data?.success && res.data?.data) {
-          setPromotedAds(res.data.data.promotedAds || []);
-          setRestaurants(res.data.data.restaurants || []);
+          const adsList: PromotedAdItem[] = res.data.data.promotedAds || [];
+          const restList: ShowcaseRestaurant[] = res.data.data.restaurants || [];
+          setPromotedAds(adsList);
+          setRestaurants(restList);
+
+          const showcaseImp = restList
+            .filter((r) => Boolean(r.hasMenuShowcasePromo) && Boolean(r.id))
+            .map((r) => ({
+              businessId: r.id,
+              type: "menu_showcase_logo" as const,
+            }));
+          if (showcaseImp.length > 0) {
+            trackAdImpressions(showcaseImp);
+          }
         }
       } catch (err) {
         console.warn("Showcase menus fetch warning:", err);
@@ -204,6 +217,19 @@ export default function MenuShowcaseSection() {
   }[locale === "hy" || locale === "ru" ? locale : "en"];
 
   const safeIndex = promotedAds.length > 0 ? spotlightIndex % promotedAds.length : 0;
+
+  useEffect(() => {
+    const activeAd = promotedAds[safeIndex];
+    if (!activeAd?.businessId) return;
+    trackAdImpressions([
+      {
+        businessId: activeAd.businessId,
+        type: "menu_dish_ad",
+        targetItemId: activeAd.id,
+        targetItemName: activeAd.name,
+      },
+    ]);
+  }, [promotedAds, safeIndex]);
   const hasMultipleAds = promotedAds.length > 1;
   const navLabels =
     locale === "hy"
@@ -293,6 +319,15 @@ export default function MenuShowcaseSection() {
                             <Link
                               href={`/menus/${ad.businessSlug}`}
                               tabIndex={isCurrent ? 0 : -1}
+                              onClick={() =>
+                                ad.businessId &&
+                                trackAdClick({
+                                  businessId: ad.businessId,
+                                  type: "menu_dish_ad",
+                                  targetItemId: ad.id,
+                                  targetItemName: ad.name,
+                                })
+                              }
                               className="inline-flex items-center gap-2.5 max-w-full group/biz min-w-0"
                             >
                               {ad.businessLogo ? (
@@ -322,6 +357,11 @@ export default function MenuShowcaseSection() {
                             <h3 className="text-xl sm:text-2xl xl:text-[28px] font-black tracking-tight text-white leading-tight line-clamp-2">
                               {ad.name}
                             </h3>
+                            {ad.badgeLabel && (
+                              <span className="inline-flex items-center px-2.5 py-1 rounded-full bg-amber-500/90 text-white text-[10px] font-black shadow shrink-0">
+                                {ad.badgeLabel}
+                              </span>
+                            )}
                             {discountPct !== null && discountPct > 0 && (
                               <span className="inline-flex items-center px-2.5 py-1 rounded-full bg-emerald-500 text-white text-[10px] font-black tabular-nums shadow shrink-0">
                                 -{discountPct}%
@@ -363,6 +403,15 @@ export default function MenuShowcaseSection() {
                           <Link
                             href={`/menus/${ad.businessSlug}`}
                             tabIndex={isCurrent ? 0 : -1}
+                            onClick={() =>
+                              ad.businessId &&
+                              trackAdClick({
+                                businessId: ad.businessId,
+                                type: "menu_dish_ad",
+                                targetItemId: ad.id,
+                                targetItemName: ad.name,
+                              })
+                            }
                             className={`h-[52px] sm:h-[56px] w-full inline-flex items-center justify-center gap-2 px-4 xl:px-5 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-white font-bold text-xs xl:text-sm shadow-xl shadow-emerald-500/25 transition-all hover:-translate-y-0.5 whitespace-nowrap ${ad.price > 0 ? "" : "sm:col-span-2"
                               }`}
                           >
@@ -484,6 +533,7 @@ export default function MenuShowcaseSection() {
 
           <MenuCards
             data={filteredRestaurants.map((rest) => ({
+              id: rest.id,
               slug: rest.slug,
               name: rest.name,
               offers: rest.offersCount,
