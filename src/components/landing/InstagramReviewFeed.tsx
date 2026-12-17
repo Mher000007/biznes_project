@@ -2,7 +2,7 @@
 import React, { useEffect, useState, useRef } from "react";
 import Link from "next/link";
 import axios from "axios";
-import { Heart, Loader2, ChevronLeft, ChevronRight, Volume2, VolumeX, Quote, ArrowLeft } from "lucide-react";
+import { Heart, Loader2, ChevronLeft, ChevronRight, Volume2, VolumeX, ArrowLeft, MapPin, Star } from "lucide-react";
 import { getApiUrl } from "@/lib/utils";
 import { useI18n } from "@/i18n";
 import { useAuth } from "@/context/AuthContext";
@@ -271,9 +271,9 @@ export default function InstagramReviewFeed() {
   const filteredReviews = filterRating === null ? reviews : reviews.filter(r => r.rating === filterRating);
 
   return (
-    <section className="py-16 sm:py-24 border-t border-[hsl(var(--border))]">
+    <section className="py-20 sm:py-28 border-t border-[hsl(var(--border))]">
       <div className="mx-auto max-w-6xl px-5 sm:px-8">
-        <div className="mb-12">
+        <div className="mb-14">
           <h2 className="text-2xl sm:text-3xl font-semibold mb-2 text-[hsl(var(--foreground))]">{t.reviewsFeed?.title || "Reviews"}</h2>
           <p className="text-base text-[hsl(var(--muted-foreground))]">{t.reviewsFeed?.subtitle || "Explore feedback and photos shared by customers in Armenia"}</p>
 
@@ -286,9 +286,9 @@ export default function InstagramReviewFeed() {
                   setFilterRating(filterRating === star ? null : star);
                   setShowAll(false);
                 }}
-                className={`flex items-center gap-1 px-3 py-1.5 rounded-full text-sm font-medium transition-all duration-300 border ${filterRating === star
-                    ? "bg-[hsl(var(--foreground))] text-[hsl(var(--background))] border-[hsl(var(--foreground))] shadow-md scale-105"
-                    : "bg-[hsl(var(--card))] text-[hsl(var(--foreground))] border-[hsl(var(--border))] hover:bg-[hsl(var(--muted))]"
+                className={`flex items-center gap-1 px-3.5 py-1.5 rounded-full text-sm font-medium transition-all duration-400 border ${filterRating === star
+                    ? "bg-[hsl(var(--foreground))] text-[hsl(var(--background))] border-[hsl(var(--foreground))]"
+                    : "bg-[hsl(var(--card))] text-[hsl(var(--foreground))] border-[hsl(var(--border))] hover:bg-[hsl(var(--muted))]/60"
                   }`}
               >
                 {star} <span style={{ color: "#F4B942" }}>★</span>
@@ -310,7 +310,7 @@ export default function InstagramReviewFeed() {
 
         {filteredReviews.length === 0 ? (
           <div className="flex flex-col items-center justify-center py-16 px-4 text-center max-w-2xl mx-auto">
-            <span className="text-4xl mb-4 opacity-50 grayscale">⭐</span>
+            <Star className="w-9 h-9 text-[hsl(var(--muted-foreground))]/50 mb-4" strokeWidth={1.5} />
             <h3 className="text-lg font-semibold text-[hsl(var(--foreground))]">
               Ոչ մի արդյունք
             </h3>
@@ -322,9 +322,9 @@ export default function InstagramReviewFeed() {
                 setFilterRating(null);
                 setShowAll(false);
               }}
-              className="mt-6 px-5 py-2.5 bg-[hsl(var(--foreground))] text-[hsl(var(--background))] rounded-full text-sm font-medium hover:opacity-90 transition-opacity shadow-sm flex items-center justify-center gap-2"
+              className="mt-6 px-5 py-2.5 bg-[hsl(var(--foreground))] text-[hsl(var(--background))] rounded-full text-sm font-medium hover:opacity-90 transition-opacity flex items-center justify-center gap-2"
             >
-              <ArrowLeft className="w-4 h-4" /> Հետ
+              <ArrowLeft className="w-4 h-4" strokeWidth={1.5} /> Հետ
             </button>
           </div>
         ) : (
@@ -340,7 +340,7 @@ export default function InstagramReviewFeed() {
               return (
                 <div
                   key={review.id}
-                  className="w-full max-w-[360px] bg-[hsl(var(--card))] border border-[hsl(var(--border))] rounded-[12px] flex flex-col overflow-hidden transition-all duration-300"
+                  className="w-full max-w-[360px] bg-[hsl(var(--card))] border border-[hsl(var(--border))] rounded-2xl flex flex-col overflow-hidden transition-all duration-500 hover:-translate-y-0.5 hover:shadow-lg hover:shadow-black/5"
                 >
                   {/* Header */}
                   <div className="flex items-center gap-3 p-3.5">
@@ -445,11 +445,11 @@ export default function InstagramReviewFeed() {
                               </button>
                             )}
                             {/* Dots */}
-                            <div className="absolute bottom-3 left-1/2 -translate-x-1/2 flex gap-1.5 z-20 px-2 py-1 rounded-full bg-black/20 backdrop-blur-sm">
+                            <div className="absolute bottom-3 left-1/2 -translate-x-1/2 flex gap-1.5 z-20 px-2.5 py-1 rounded-full bg-black/25 backdrop-blur-sm">
                               {review.media.map((_, idx) => (
                                 <div
                                   key={idx}
-                                  className={`w-1.5 h-1.5 rounded-full transition-all shadow-sm ${idx === currentMediaIndex ? "bg-[#0095f6] scale-110" : "bg-white/80 hover:bg-white"
+                                  className={`w-1.5 h-1.5 rounded-full transition-all duration-400 ${idx === currentMediaIndex ? "bg-emerald-400 scale-110" : "bg-white/75 hover:bg-white"
                                     }`}
                                 />
                               ))}
@@ -493,8 +493,9 @@ export default function InstagramReviewFeed() {
                           aria-label={reviewLiked ? "Unlike" : "Like"}
                         >
                           <Heart
-                            className={`h-5 w-5 transition-colors ${reviewLiked
-                              ? "fill-pink-500 text-pink-500"
+                            strokeWidth={1.5}
+                            className={`h-5 w-5 transition-colors duration-400 ${reviewLiked
+                              ? "fill-rose-500 text-rose-500"
                               : "text-[hsl(var(--foreground))]"
                               }`}
                           />
@@ -527,9 +528,9 @@ export default function InstagramReviewFeed() {
                       </p>
                     </div>
 
-                    {/* Optional address field for wow-effect */}
-                    <div className="text-left text-[11px] text-[hsl(var(--muted-foreground))] border-t border-[hsl(var(--border))] pt-2 mt-1 truncate">
-                      📍 {review.biz.address}
+                    <div className="text-left text-[11px] text-[hsl(var(--muted-foreground))] border-t border-[hsl(var(--border))] pt-2.5 mt-1 flex items-center gap-1.5 truncate">
+                      <MapPin className="w-3 h-3 shrink-0 opacity-70" strokeWidth={1.5} />
+                      <span className="truncate">{review.biz.address}</span>
                     </div>
                   </div>
                 </div>
@@ -538,10 +539,10 @@ export default function InstagramReviewFeed() {
           </div>
         )}
         {filteredReviews.length > 6 && !showAll && (
-          <div className="flex justify-center mt-12 animate-fade-in">
+          <div className="flex justify-center mt-14 animate-fade-in">
             <button
               onClick={() => setShowAll(true)}
-              className="px-6 py-3 border border-[hsl(var(--border))] rounded-full text-sm font-semibold text-[hsl(var(--foreground))] hover:bg-[hsl(var(--accent))] transition-all duration-200 active:scale-95 shadow-sm"
+              className="px-6 py-3 border border-[hsl(var(--border))] bg-[hsl(var(--card))] rounded-full text-sm font-medium text-[hsl(var(--foreground))] hover:bg-[hsl(var(--muted))]/60 transition-all duration-400"
             >
               {t.reviewsFeed?.showMore || "Show More"}
             </button>

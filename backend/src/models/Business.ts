@@ -175,6 +175,8 @@ export interface IBusiness extends Document {
   adLimits?: {
     maxMenuSpecialOffers?: number;
   };
+  venueSubtype?: 'restaurant' | 'restaurant_and_banquet' | 'banquet_hall';
+  menuCoinsPercent?: number;
   requestedExternalPlaceId?: mongoose.Types.ObjectId;
   phoneVerified?: boolean;
   onboardingStatus?: 'awaiting_email' | 'pending_review' | 'approved' | 'rejected';
@@ -431,6 +433,16 @@ const businessSchema = new Schema<IBusiness>({
   },
   adLimits: {
     maxMenuSpecialOffers: { type: Number },
+  },
+  venueSubtype: {
+    type: String,
+    enum: ['restaurant', 'restaurant_and_banquet', 'banquet_hall'],
+    default: 'restaurant',
+  },
+  menuCoinsPercent: {
+    type: Number,
+    min: [0, 'Menu coins percent cannot be negative'],
+    max: [5, 'Menu coins percent cannot exceed 5%'],
   },
   requestedExternalPlaceId: {
     type: Schema.Types.ObjectId,

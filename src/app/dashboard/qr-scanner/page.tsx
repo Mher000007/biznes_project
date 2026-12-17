@@ -195,6 +195,7 @@ export default function QrScannerPage() {
                cost: res.data.data.totalPrice,
                customerName: res.data.data.customerName,
                customerEmail: res.data.data.customerPhone,
+               creditedCoins: res.data.data.creditedCoins ?? res.data.data.earnedCoins ?? 0,
                redeemedAt: new Date().toISOString()
             } as any
           });
@@ -513,6 +514,9 @@ export default function QrScannerPage() {
                 <p><span className="font-semibold opacity-70">Կուպոնի Կոդ:</span> <code className="bg-emerald-500/20 px-2 py-0.5 rounded font-mono font-bold text-emerald-600 dark:text-emerald-400">{scanResult.details.couponCode}</code></p>
                 <p><span className="font-semibold opacity-70">Առաջարկ:</span> {scanResult.details.offerTitle}</p>
                 <p><span className="font-semibold opacity-70">Հաճախորդ:</span> <strong className="text-emerald-600 dark:text-emerald-400">{scanResult.details.customerName}</strong> {scanResult.details.customerEmail ? `(${scanResult.details.customerEmail})` : ''}</p>
+                {Number((scanResult.details as any).creditedCoins) > 0 && (
+                  <p><span className="font-semibold opacity-70">Հաշվեգրված միավորներ:</span> <strong className="text-amber-600 dark:text-amber-400 tabular-nums">+{Number((scanResult.details as any).creditedCoins).toLocaleString()} միավոր</strong></p>
+                )}
                 <p><span className="font-semibold opacity-70">Ամսաթիվ:</span> {new Date(scanResult.details.redeemedAt).toLocaleString()}</p>
               </div>
             </div>

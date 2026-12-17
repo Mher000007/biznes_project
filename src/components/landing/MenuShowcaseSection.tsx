@@ -258,12 +258,12 @@ export default function MenuShowcaseSection() {
   return (
     <section
       id="homepage-menu-showcase"
-      className="relative w-full min-w-0 max-w-7xl mx-auto px-0 sm:px-2 lg:px-4 py-8 sm:py-12 overflow-x-clip"
+      className="relative w-full min-w-0 max-w-7xl mx-auto px-0 sm:px-2 lg:px-4 py-12 sm:py-16 overflow-x-clip"
     >
       {/* Editorial Section Header */}
-      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6 mb-8">
+      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6 mb-10">
         <div className="max-w-2xl">
-          <h2 className="text-3xl sm:text-4xl font-black tracking-tight text-[hsl(var(--foreground))]">
+          <h2 className="text-2xl sm:text-3xl font-semibold tracking-tight text-[hsl(var(--foreground))]">
             {labels.title}
           </h2>
         </div>
@@ -271,29 +271,29 @@ export default function MenuShowcaseSection() {
         <div className="flex flex-wrap items-center gap-2.5">
           <Link
             href="/menus"
-            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white text-xs font-bold shadow-lg shadow-emerald-500/20 transition-all"
+            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full border border-[hsl(var(--border))] bg-[hsl(var(--card))] hover:border-emerald-700/40 dark:hover:border-emerald-500/40 text-[hsl(var(--foreground))] text-xs font-semibold transition-all duration-500 hover:-translate-y-0.5"
           >
-            <span className="text-white">{labels.viewAllMenus}</span>
-            <ArrowRight className="w-3.5 h-3.5" />
+            <span>{labels.viewAllMenus}</span>
+            <ArrowRight className="w-3.5 h-3.5" strokeWidth={1.5} />
           </Link>
         </div>
       </div>
 
-      {/* Sponsored Food Ad Spotlight Banner (lightweight GPU slide + uniform card size) */}
+      {/* Sponsored Food Ad Spotlight Banner (calm editorial dark-olive surface) */}
       {promotedAds.length > 0 && (
         <div
-          className={`mb-10 space-y-3 ${menuCardsStyles.root}`}
+          className={`mb-12 space-y-3 ${menuCardsStyles.root}`}
           onPointerEnter={(e) => {
             if (e.pointerType !== "touch") setIsSpotlightPaused(true);
           }}
           onPointerLeave={() => setIsSpotlightPaused(false)}
         >
-          <div className="relative overflow-hidden rounded-3xl border border-amber-500/35 bg-gradient-to-br from-slate-950 via-slate-900 to-emerald-950 text-white shadow-2xl">
-            <div className="absolute -top-24 -right-24 w-72 h-72 rounded-full bg-amber-500/15 blur-3xl pointer-events-none" />
-            <div className="absolute -bottom-24 -left-24 w-72 h-72 rounded-full bg-emerald-500/15 blur-3xl pointer-events-none" />
+          <div className="relative overflow-hidden rounded-3xl border border-white/10 bg-[#131816] text-white shadow-xl shadow-black/20">
+            <div className="absolute -top-24 -right-24 w-72 h-72 rounded-full bg-amber-500/[0.06] blur-3xl pointer-events-none" />
+            <div className="absolute -bottom-24 -left-24 w-72 h-72 rounded-full bg-emerald-500/[0.07] blur-3xl pointer-events-none" />
 
             <div
-              className={`flex transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none ${hasMultipleAds ? "will-change-transform" : ""
+              className={`flex transition-transform duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none ${hasMultipleAds ? "will-change-transform" : ""
                 }`}
               style={{ transform: `translate3d(-${safeIndex * 100}%, 0, 0)` }}
             >
@@ -412,11 +412,11 @@ export default function MenuShowcaseSection() {
                                 targetItemName: ad.name,
                               })
                             }
-                            className={`h-[52px] sm:h-[56px] w-full inline-flex items-center justify-center gap-2 px-4 xl:px-5 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-white font-bold text-xs xl:text-sm shadow-xl shadow-emerald-500/25 transition-all hover:-translate-y-0.5 whitespace-nowrap ${ad.price > 0 ? "" : "sm:col-span-2"
+                            className={`h-[52px] sm:h-[56px] w-full inline-flex items-center justify-center gap-2 px-4 xl:px-5 rounded-2xl bg-emerald-700 hover:bg-emerald-600 text-white font-semibold text-xs xl:text-sm border border-emerald-400/20 transition-all duration-500 hover:-translate-y-0.5 whitespace-nowrap ${ad.price > 0 ? "" : "sm:col-span-2"
                               }`}
                           >
                             <span className="text-white">{labels.openMenuPage}</span>
-                            <ArrowRight className="w-4 h-4 shrink-0" />
+                            <ArrowRight className="w-4 h-4 shrink-0" strokeWidth={1.5} />
                           </Link>
                         </div>
                       </div>
@@ -427,14 +427,14 @@ export default function MenuShowcaseSection() {
                             src={ad.image}
                             alt={ad.name}
                             decoding="async"
-                            className="absolute inset-0 w-full h-full object-cover transition-transform duration-500 hover:scale-105"
+                            className="absolute inset-0 w-full h-full object-cover transition-transform duration-700 ease-out hover:scale-[1.03]"
                           />
                         ) : (
-                          <div className="absolute inset-0 w-full h-full bg-gradient-to-br from-emerald-900/60 to-amber-900/40 flex items-center justify-center">
-                            <UtensilsCrossed className="w-16 h-16 text-white/30" />
+                          <div className="absolute inset-0 w-full h-full bg-[#1a221f] flex items-center justify-center">
+                            <UtensilsCrossed className="w-14 h-14 text-white/25" strokeWidth={1.25} />
                           </div>
                         )}
-                        <div className="absolute inset-0 bg-gradient-to-t lg:bg-gradient-to-r from-slate-950/90 via-slate-950/20 to-transparent" />
+                        <div className="absolute inset-0 bg-gradient-to-t lg:bg-gradient-to-r from-[#131816]/90 via-[#131816]/25 to-transparent" />
                       </div>
                     </div>
                   </div>
@@ -467,7 +467,7 @@ export default function MenuShowcaseSection() {
                   aria-label={navLabels.prev}
                   className={menuCardsStyles.navBtn}
                 >
-                  <ChevronLeft className="w-4 h-4" />
+                  <ChevronLeft className="w-4 h-4" strokeWidth={1.5} />
                 </button>
                 <button
                   type="button"
@@ -475,7 +475,7 @@ export default function MenuShowcaseSection() {
                   aria-label={navLabels.next}
                   className={menuCardsStyles.navBtn}
                 >
-                  <ChevronRight className="w-4 h-4" />
+                  <ChevronRight className="w-4 h-4" strokeWidth={1.5} />
                 </button>
               </div>
             </div>
@@ -548,11 +548,11 @@ export default function MenuShowcaseSection() {
           />
         </>
       ) : (
-        <div className="rounded-3xl border border-dashed border-[hsl(var(--border))] bg-[hsl(var(--card))]/50 p-8 sm:p-10 text-center space-y-3">
-          <div className="w-14 h-14 rounded-2xl bg-emerald-500/10 text-emerald-500 flex items-center justify-center mx-auto">
-            <UtensilsCrossed className="w-7 h-7" />
+        <div className="rounded-3xl border border-dashed border-[hsl(var(--border))] bg-[hsl(var(--card))]/50 p-10 sm:p-12 text-center space-y-3">
+          <div className="w-14 h-14 rounded-2xl bg-[hsl(var(--muted))] border border-[hsl(var(--border))] text-[hsl(var(--muted-foreground))] flex items-center justify-center mx-auto">
+            <UtensilsCrossed className="w-6 h-6" strokeWidth={1.5} />
           </div>
-          <h3 className="text-lg font-extrabold text-[hsl(var(--foreground))]">
+          <h3 className="text-lg font-semibold text-[hsl(var(--foreground))]">
             {labels.emptyTitle}
           </h3>
           <p className="text-xs sm:text-sm text-[hsl(var(--muted-foreground))] max-w-lg mx-auto">
@@ -561,9 +561,9 @@ export default function MenuShowcaseSection() {
           <div className="pt-2">
             <Link
               href="/dashboard/offers"
-              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white text-xs font-bold shadow-md transition-all"
+              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-emerald-700 hover:bg-emerald-600 text-white text-xs font-semibold transition-all duration-500"
             >
-              <ChefHat className="w-4 h-4" />
+              <ChefHat className="w-4 h-4" strokeWidth={1.5} />
               <span>{labels.openDashboard}</span>
             </Link>
           </div>

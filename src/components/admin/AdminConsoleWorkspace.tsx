@@ -597,23 +597,23 @@ function AdminDashboard({ portalMode, onLogout }: { portalMode: PortalMode; onLo
       const h = authHeaders();
       const requests = isStaffPortal
         ? [
-            axios.get(`${API}/admin/stats`, { headers: h }),
-            axios.get(`${API}/admin/businesses`, { headers: h }),
-            axios.get(`${API}/admin/bookings`, { headers: h }),
-            axios.get(`${API}/admin/reports`, { headers: h }),
-            axios.get(`${API}/admin/staff/recipients`, { headers: h }),
-            axios.get(`${API}/admin/promos`, { headers: h }),
-          ]
+          axios.get(`${API}/admin/stats`, { headers: h }),
+          axios.get(`${API}/admin/businesses`, { headers: h }),
+          axios.get(`${API}/admin/bookings`, { headers: h }),
+          axios.get(`${API}/admin/reports`, { headers: h }),
+          axios.get(`${API}/admin/staff/recipients`, { headers: h }),
+          axios.get(`${API}/admin/promos`, { headers: h }),
+        ]
         : [
-            axios.get(`${API}/admin/stats`, { headers: h }),
-            axios.get(`${API}/admin/businesses`, { headers: h }),
-            axios.get(`${API}/admin/bookings`, { headers: h }),
-            axios.get(`${API}/admin/subscriptions`, { headers: h }),
-            axios.get(`${API}/admin/reports`, { headers: h }),
-            axios.get(`${API}/admin/users`, { headers: h }),
-            axios.get(`${API}/admin/promos`, { headers: h }),
-            axios.get(`${API}/admin/gifts`, { headers: h }),
-          ];
+          axios.get(`${API}/admin/stats`, { headers: h }),
+          axios.get(`${API}/admin/businesses`, { headers: h }),
+          axios.get(`${API}/admin/bookings`, { headers: h }),
+          axios.get(`${API}/admin/subscriptions`, { headers: h }),
+          axios.get(`${API}/admin/reports`, { headers: h }),
+          axios.get(`${API}/admin/users`, { headers: h }),
+          axios.get(`${API}/admin/promos`, { headers: h }),
+          axios.get(`${API}/admin/gifts`, { headers: h }),
+        ];
 
       const results = await Promise.allSettled(requests);
 
@@ -1611,188 +1611,188 @@ function AdminDashboard({ portalMode, onLogout }: { portalMode: PortalMode; onLo
             minHeight: "calc(100vh - 52px)", minWidth: 0
           }}>
 
-      {/* OVERVIEW (Owner Admin Only) */}
-      {tab === "overview" && !isStaffPortal && (
-        <AdminOverviewPanel
-          businesses={businesses}
-          authHeaders={authHeaders}
-          onJumpToTab={(nextTab, opts) => {
-            if (opts?.bizSubTab) setBizSubTab(opts.bizSubTab);
-            setTab(nextTab);
-          }}
-          onApproveBusiness={(id) => approveBiz(id)}
-          onDeleteBooking={(id) => deleteBook(id)}
-          onReloadAll={load}
-          onNotify={(message, type) => showAlert({ message, type: type || "success" })}
-          autoRefreshEnabled={autoRefreshEnabled}
-          refreshSignal={refreshSignal}
-        />
-      )}
+            {/* OVERVIEW (Owner Admin Only) */}
+            {tab === "overview" && !isStaffPortal && (
+              <AdminOverviewPanel
+                businesses={businesses}
+                authHeaders={authHeaders}
+                onJumpToTab={(nextTab, opts) => {
+                  if (opts?.bizSubTab) setBizSubTab(opts.bizSubTab);
+                  setTab(nextTab);
+                }}
+                onApproveBusiness={(id) => approveBiz(id)}
+                onDeleteBooking={(id) => deleteBook(id)}
+                onReloadAll={load}
+                onNotify={(message, type) => showAlert({ message, type: type || "success" })}
+                autoRefreshEnabled={autoRefreshEnabled}
+                refreshSignal={refreshSignal}
+              />
+            )}
 
-      {/* STAFF & AUDIT LOG (Owner Admin Only) */}
-      {tab === "staff" && !isStaffPortal && (
-        <AdminStaffAuditPanel
-          authHeaders={authHeaders}
-          refreshSignal={refreshSignal}
-          onNotify={(message, type) => showAlert({ message, type: type || "success" })}
-        />
-      )}
+            {/* STAFF & AUDIT LOG (Owner Admin Only) */}
+            {tab === "staff" && !isStaffPortal && (
+              <AdminStaffAuditPanel
+                authHeaders={authHeaders}
+                refreshSignal={refreshSignal}
+                onNotify={(message, type) => showAlert({ message, type: type || "success" })}
+              />
+            )}
 
-      {/* BUSINESSES */}
-      {tab === "businesses" && (
-        <div>
-          <div style={{
-            display: "flex", alignItems: "center", justifyContent: "space-between",
-            flexWrap: "wrap", gap: 12, marginBottom: 20
-          }}>
-            <div>
-              <h2 style={{ fontSize: 18, fontWeight: 800, color: C.text, margin: 0 }}>Բիզնեսներ</h2>
-              <p style={{ fontSize: 12, color: C.muted, marginTop: 4 }}>Վերանայեք, հաստատեք և կառավարեք գրանցված բիզնեսները:</p>
-            </div>
-            <div style={{
-              display: "flex", background: "rgba(255,255,255,0.05)",
-              borderRadius: 10, padding: 4, gap: 2
-            }}>
-              {(["all", "verified", "pending"] as const).map(m => (
-                <button key={m} onClick={() => setBizSubTab(m)}
-                  style={{
-                    padding: "5px 14px", borderRadius: 7, border: "none",
-                    cursor: "pointer", fontSize: 12, fontWeight: 700,
-                    textTransform: "capitalize",
-                    background: bizSubTab === m ? "rgba(255,255,255,0.1)" : "transparent",
-                    color: bizSubTab === m ? C.text : C.muted,
-                    transition: "all 0.15s",
-                    display: "flex", alignItems: "center", gap: 6
-                  }}>
-                  {m}
-                  {m === "pending" && (stats?.pendingBusinesses || 0) > 0 && (
-                    <span style={{
-                      display: "inline-block", width: 6, height: 6,
-                      borderRadius: "50%", background: C.red,
-                      boxShadow: `0 0 4px ${C.red}`
-                    }}></span>
-                  )}
-                </button>
-              ))}
-            </div>
-          </div>
-          {filteredBiz.length === 0 ? emptyState(Building2, "Բիզնեսներ չեն գտնվել") : (
-            <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
-              {filteredBiz.map(b => (
-                <div key={b._id} style={{
-                  background: C.card, borderRadius: 16, padding: 20,
-                  border: `1px solid ${C.border}`, display: "flex",
-                  justifyContent: "space-between", alignItems: "center",
-                  flexWrap: "wrap", gap: 16
+            {/* BUSINESSES */}
+            {tab === "businesses" && (
+              <div>
+                <div style={{
+                  display: "flex", alignItems: "center", justifyContent: "space-between",
+                  flexWrap: "wrap", gap: 12, marginBottom: 20
                 }}>
-                  <div onClick={() => setSelectedBusiness(b)} style={{ cursor: "pointer", flex: 1 }}>
-                    <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
-                      <span style={{ fontWeight: 700, fontSize: 14, color: C.text }}>{b.name}</span>
-                      <span style={{
-                        fontSize: 10, fontWeight: 700, padding: "2px 8px", borderRadius: 99,
-                        background: b.verified ? C.greenDim : C.amberDim,
-                        color: b.verified ? C.green : C.amber
+                  <div>
+                    <h2 style={{ fontSize: 18, fontWeight: 800, color: C.text, margin: 0 }}>Բիզնեսներ</h2>
+                    <p style={{ fontSize: 12, color: C.muted, marginTop: 4 }}>Վերանայեք, հաստատեք և կառավարեք գրանցված բիզնեսները:</p>
+                  </div>
+                  <div style={{
+                    display: "flex", background: "rgba(255,255,255,0.05)",
+                    borderRadius: 10, padding: 4, gap: 2
+                  }}>
+                    {(["all", "verified", "pending"] as const).map(m => (
+                      <button key={m} onClick={() => setBizSubTab(m)}
+                        style={{
+                          padding: "5px 14px", borderRadius: 7, border: "none",
+                          cursor: "pointer", fontSize: 12, fontWeight: 700,
+                          textTransform: "capitalize",
+                          background: bizSubTab === m ? "rgba(255,255,255,0.1)" : "transparent",
+                          color: bizSubTab === m ? C.text : C.muted,
+                          transition: "all 0.15s",
+                          display: "flex", alignItems: "center", gap: 6
+                        }}>
+                        {m}
+                        {m === "pending" && (stats?.pendingBusinesses || 0) > 0 && (
+                          <span style={{
+                            display: "inline-block", width: 6, height: 6,
+                            borderRadius: "50%", background: C.red,
+                            boxShadow: `0 0 4px ${C.red}`
+                          }}></span>
+                        )}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+                {filteredBiz.length === 0 ? emptyState(Building2, "Բիզնեսներ չեն գտնվել") : (
+                  <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+                    {filteredBiz.map(b => (
+                      <div key={b._id} style={{
+                        background: C.card, borderRadius: 16, padding: 20,
+                        border: `1px solid ${C.border}`, display: "flex",
+                        justifyContent: "space-between", alignItems: "center",
+                        flexWrap: "wrap", gap: 16
                       }}>
-                        {b.verified ? "Հաստատված" : b.onboardingStatus === "awaiting_email" ? "Սպասում է Email-ին" : "Սպասում է"}
-                      </span>
-                      <span style={{
-                        fontSize: 10, fontWeight: 700, padding: "2px 8px", borderRadius: 99,
-                        background: b.phoneVerified ? C.greenDim : "rgba(148,163,184,0.16)",
-                        color: b.phoneVerified ? C.green : C.muted
-                      }}>
-                        {b.phoneVerified ? "Phone ✓" : "Phone ⏳"}
-                      </span>
-                      <span style={{
-                        fontSize: 10, fontWeight: 700, padding: "2px 8px", borderRadius: 99,
-                        background: b.emailVerified ? C.greenDim : "rgba(148,163,184,0.16)",
-                        color: b.emailVerified ? C.green : C.muted
-                      }}>
-                        {b.emailVerified ? "Email ✓" : "Email ⏳"}
-                      </span>
-                      {b.phoneMatchStatus === "matched" && (
-                        <span style={{
-                          fontSize: 10, fontWeight: 700, padding: "2px 8px", borderRadius: 99,
-                          background: C.greenDim, color: C.green
-                        }}>
-                          ✓ Համընկնում է քարտեզի համարին
-                        </span>
-                      )}
-                      {b.phoneMatchStatus === "mismatch" && (
-                        <span style={{
-                          fontSize: 10, fontWeight: 700, padding: "2px 8px", borderRadius: 99,
-                          background: C.amberDim, color: C.amber
-                        }}>
-                          ⚠ Համարը տարբերվում է քարտեզից ({b.officialMapPhone})
-                        </span>
-                      )}
-                      {b.linkedExternalPlace && (
-                        <span style={{
-                          fontSize: 10, fontWeight: 700, padding: "2px 8px", borderRadius: 99,
-                          background: "rgba(125,211,252,0.16)", color: C.sky, display: "inline-flex", alignItems: "center", gap: 4
-                        }}>
-                          <MapPin size={10} /> Կապված՝ {b.linkedExternalPlace.name}
-                        </span>
-                      )}
-                      {(b.locations?.length || 0) > 0 && (
-                        <span style={{
-                          fontSize: 10, fontWeight: 700, padding: "2px 8px", borderRadius: 99,
-                          background: "rgba(167,139,250,0.16)", color: C.violet
-                        }}>
-                          {b.locations?.length} մասնաճյուղ
-                        </span>
-                      )}
-                      {(b.pendingBranchLinksCount || 0) > 0 && (
-                        <span style={{
-                          fontSize: 10, fontWeight: 700, padding: "2px 8px", borderRadius: 99,
-                          background: C.amberDim, color: C.amber
-                        }}>
-                          {b.pendingBranchLinksCount} սպասող մասնաճյուղի կապում
-                        </span>
-                      )}
-                      {(b.ownerActivatedAt ||
-                        b.approvedByRole === "admin" ||
-                        b.featuredSlider?.grantedByRole === "admin" ||
-                        b.premiumSlider?.grantedByRole === "admin" ||
-                        b.menuShowcase?.grantedByRole === "admin" ||
-                        b.discoverBoost?.grantedByRole === "admin" ||
-                        b.promotions?.some(
-                          (p: any) => p?.active && p?.grantedByAdmin && p?.grantedByRole !== "staff"
-                        )) && (
-                        <span
-                          style={{
-                            display: "inline-flex",
-                            alignItems: "center",
-                            gap: 4,
-                            fontSize: 10,
-                            fontWeight: 800,
-                            padding: "2px 9px",
-                            borderRadius: 99,
-                            background: "rgba(251,191,36,0.16)",
-                            color: C.amber,
-                            border: "1px solid rgba(251,191,36,0.36)",
-                          }}
-                          title={b.ownerActivatedByName ? `Ակտիվացրել է՝ ${b.ownerActivatedByName}` : undefined}
-                        >
-                          <Crown size={10} />
-                          Հիմնական Ադմինի կողմից ակտիվացված
-                        </span>
-                      )}
-                      {b.approvedByRole === "staff" && b.approvedByName && (
-                        <span
-                          style={{
-                            fontSize: 10,
-                            fontWeight: 700,
-                            padding: "2px 8px",
-                            borderRadius: 99,
-                            background: C.violetDim,
-                            color: C.violet,
-                          }}
-                        >
-                          Հաստատել է՝ {b.approvedByName}
-                        </span>
-                      )}
-                      {(() => {
-                        const badge = resolveFeaturedStatusDisplay(b.featuredSlider, "hy");
+                        <div onClick={() => setSelectedBusiness(b)} style={{ cursor: "pointer", flex: 1 }}>
+                          <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
+                            <span style={{ fontWeight: 700, fontSize: 14, color: C.text }}>{b.name}</span>
+                            <span style={{
+                              fontSize: 10, fontWeight: 700, padding: "2px 8px", borderRadius: 99,
+                              background: b.verified ? C.greenDim : C.amberDim,
+                              color: b.verified ? C.green : C.amber
+                            }}>
+                              {b.verified ? "Հաստատված" : b.onboardingStatus === "awaiting_email" ? "Սպասում է Email-ին" : "Սպասում է"}
+                            </span>
+                            <span style={{
+                              fontSize: 10, fontWeight: 700, padding: "2px 8px", borderRadius: 99,
+                              background: b.phoneVerified ? C.greenDim : "rgba(148,163,184,0.16)",
+                              color: b.phoneVerified ? C.green : C.muted
+                            }}>
+                              {b.phoneVerified ? "Phone ✓" : "Phone ⏳"}
+                            </span>
+                            <span style={{
+                              fontSize: 10, fontWeight: 700, padding: "2px 8px", borderRadius: 99,
+                              background: b.emailVerified ? C.greenDim : "rgba(148,163,184,0.16)",
+                              color: b.emailVerified ? C.green : C.muted
+                            }}>
+                              {b.emailVerified ? "Email ✓" : "Email ⏳"}
+                            </span>
+                            {b.phoneMatchStatus === "matched" && (
+                              <span style={{
+                                fontSize: 10, fontWeight: 700, padding: "2px 8px", borderRadius: 99,
+                                background: C.greenDim, color: C.green
+                              }}>
+                                ✓ Համընկնում է քարտեզի համարին
+                              </span>
+                            )}
+                            {b.phoneMatchStatus === "mismatch" && (
+                              <span style={{
+                                fontSize: 10, fontWeight: 700, padding: "2px 8px", borderRadius: 99,
+                                background: C.amberDim, color: C.amber
+                              }}>
+                                ⚠ Համարը տարբերվում է քարտեզից ({b.officialMapPhone})
+                              </span>
+                            )}
+                            {b.linkedExternalPlace && (
+                              <span style={{
+                                fontSize: 10, fontWeight: 700, padding: "2px 8px", borderRadius: 99,
+                                background: "rgba(125,211,252,0.16)", color: C.sky, display: "inline-flex", alignItems: "center", gap: 4
+                              }}>
+                                <MapPin size={10} /> Կապված՝ {b.linkedExternalPlace.name}
+                              </span>
+                            )}
+                            {(b.locations?.length || 0) > 0 && (
+                              <span style={{
+                                fontSize: 10, fontWeight: 700, padding: "2px 8px", borderRadius: 99,
+                                background: "rgba(167,139,250,0.16)", color: C.violet
+                              }}>
+                                {b.locations?.length} մասնաճյուղ
+                              </span>
+                            )}
+                            {(b.pendingBranchLinksCount || 0) > 0 && (
+                              <span style={{
+                                fontSize: 10, fontWeight: 700, padding: "2px 8px", borderRadius: 99,
+                                background: C.amberDim, color: C.amber
+                              }}>
+                                {b.pendingBranchLinksCount} սպասող մասնաճյուղի կապում
+                              </span>
+                            )}
+                            {(b.ownerActivatedAt ||
+                              b.approvedByRole === "admin" ||
+                              b.featuredSlider?.grantedByRole === "admin" ||
+                              b.premiumSlider?.grantedByRole === "admin" ||
+                              b.menuShowcase?.grantedByRole === "admin" ||
+                              b.discoverBoost?.grantedByRole === "admin" ||
+                              b.promotions?.some(
+                                (p: any) => p?.active && p?.grantedByAdmin && p?.grantedByRole !== "staff"
+                              )) && (
+                                <span
+                                  style={{
+                                    display: "inline-flex",
+                                    alignItems: "center",
+                                    gap: 4,
+                                    fontSize: 10,
+                                    fontWeight: 800,
+                                    padding: "2px 9px",
+                                    borderRadius: 99,
+                                    background: "rgba(251,191,36,0.16)",
+                                    color: C.amber,
+                                    border: "1px solid rgba(251,191,36,0.36)",
+                                  }}
+                                  title={b.ownerActivatedByName ? `Ակտիվացրել է՝ ${b.ownerActivatedByName}` : undefined}
+                                >
+                                  <Crown size={10} />
+                                  Հիմնական Ադմինի կողմից ակտիվացված
+                                </span>
+                              )}
+                            {b.approvedByRole === "staff" && b.approvedByName && (
+                              <span
+                                style={{
+                                  fontSize: 10,
+                                  fontWeight: 700,
+                                  padding: "2px 8px",
+                                  borderRadius: 99,
+                                  background: C.violetDim,
+                                  color: C.violet,
+                                }}
+                              >
+                                Հաստատել է՝ {b.approvedByName}
+                              </span>
+                            )}
+                            {(() => {
+                              const badge = resolveFeaturedStatusDisplay(b.featuredSlider, "hy");
                               const isFeat = Boolean(
                                 b.featuredSlider?.active &&
                                 (!b.featuredSlider.expiresAt || new Date(b.featuredSlider.expiresAt) > new Date())

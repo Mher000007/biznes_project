@@ -126,7 +126,7 @@ export default function CookieConsentBanner() {
         <div
           role="dialog"
           aria-label={text.title}
-          className="fixed bottom-4 left-4 right-4 sm:left-auto sm:right-5 sm:max-w-md z-50 rounded-2xl border border-[hsl(var(--border))] bg-[hsl(var(--card))]/95 backdrop-blur-xl p-4 sm:p-5 shadow-2xl animate-fade-in"
+          className="fixed bottom-4 left-4 right-4 sm:left-auto sm:right-5 sm:max-w-md z-50 rounded-2xl border border-[hsl(var(--border))] bg-[hsl(var(--popover))] p-4 sm:p-5 shadow-lg dark:shadow-none animate-fade-in"
         >
           <div className="flex items-start gap-3">
             <div className="p-2 rounded-xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 shrink-0 mt-0.5">

@@ -25,6 +25,9 @@ export interface IBooking extends Document {
     weight?: string;
     notes?: string;
   }>;
+  customMenuSubtotal?: number;
+  earnedCoinsPercent?: number;
+  earnedCoins?: number;
   customRequests?: string;
   locationId?: mongoose.Types.ObjectId;
   status: 'pending' | 'confirmed' | 'cancelled' | 'completed';
@@ -111,6 +114,16 @@ const bookingSchema = new Schema<IBooking>({
     weight: String,
     notes: String,
   }],
+  customMenuSubtotal: {
+    type: Number,
+    default: 0,
+  },
+  earnedCoinsPercent: {
+    type: Number,
+  },
+  earnedCoins: {
+    type: Number,
+  },
   customRequests: {
     type: String,
   },

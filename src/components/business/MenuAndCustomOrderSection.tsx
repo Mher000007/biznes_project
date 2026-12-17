@@ -45,8 +45,14 @@ import {
   ChevronDown,
   ChevronLeft,
   ChevronRight,
+  Coins,
   Search,
 } from "lucide-react";
+import {
+  resolveMenuCoinsPercent,
+  calculateMenuCoins,
+  formatCoinsPercent,
+} from "@/lib/menuLoyalty";
 
 interface MenuAndCustomOrderProps {
   business: any;
@@ -333,6 +339,7 @@ export default function MenuAndCustomOrderSection({
     verificationCode: string;
     totalPrice: number;
     depositAmount: number;
+    earnedCoins?: number;
     date: string;
     timeSlot: string;
   } | null>(null);
@@ -346,6 +353,14 @@ export default function MenuAndCustomOrderSection({
   const serviceFeeAmount = useMemo(() => Math.round(itemsSubtotal * 0.05), [itemsSubtotal]);
   const totalPrice = itemsSubtotal + serviceFeeAmount;
   const depositAmount = Math.round(totalPrice / 2);
+  const menuCoinsPercent = useMemo(
+    () => resolveMenuCoinsPercent(business),
+    [business?.venueSubtype, business?.menuCoinsPercent]
+  );
+  const earnedCoins = useMemo(
+    () => calculateMenuCoins(itemsSubtotal, menuCoinsPercent),
+    [itemsSubtotal, menuCoinsPercent]
+  );
 
   const updateCartQty = (
     key: string,
@@ -557,6 +572,7 @@ export default function MenuAndCustomOrderSection({
         verificationCode: generatedCode,
         totalPrice,
         depositAmount,
+        earnedCoins: typeof created?.earnedCoins === "number" ? created.earnedCoins : earnedCoins,
         date: bookingDate,
         timeSlot: bookingTime,
       });
@@ -1389,6 +1405,33 @@ export default function MenuAndCustomOrderSection({
                       </span>
                     </div>
                   )}
+                  {menuCoinsPercent > 0 && (
+                    <div className="flex items-center justify-between gap-2.5 px-3 py-2 mt-1.5 rounded-xl border border-amber-500/25 bg-amber-500/[0.06] dark:bg-amber-500/[0.09]">
+                      <div className="flex items-center gap-2 min-w-0">
+                        <Coins className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0" />
+                        <div className="min-w-0">
+                          <span className="text-xs font-semibold text-[hsl(var(--foreground))] block leading-tight">
+                            {locale === "hy"
+                              ? "Կուտակվող միավորներ"
+                              : locale === "ru"
+                              ? "Начисляемые баллы"
+                              : "Earned Coins"}
+                          </span>
+                          <span className="text-[10px] text-[hsl(var(--muted-foreground))] block leading-tight">
+                            {locale === "hy"
+                              ? `Մենյուի արժեքից (${formatCoinsPercent(menuCoinsPercent)})`
+                              : locale === "ru"
+                              ? `От суммы меню (${formatCoinsPercent(menuCoinsPercent)})`
+                              : `From menu value (${formatCoinsPercent(menuCoinsPercent)})`}
+                          </span>
+                        </div>
+                      </div>
+                      <span className="text-sm font-black text-amber-700 dark:text-amber-300 tabular-nums whitespace-nowrap shrink-0">
+                        +<AnimatedNumber value={earnedCoins} />{" "}
+                        {locale === "hy" ? "միավոր" : "Coin"}
+                      </span>
+                    </div>
+                  )}
                 </div>
 
                 <button
@@ -1470,6 +1513,21 @@ export default function MenuAndCustomOrderSection({
                     <span>{locale === "hy" ? "50% Կանխավճար (Հաստատման համար)" : "50% Prepayment"}</span>
                     <span>{depositAmount.toLocaleString()} AMD</span>
                   </div>
+                  {menuCoinsPercent > 0 && earnedCoins > 0 && (
+                    <div className="flex justify-between items-center text-xs pt-1 text-amber-700 dark:text-amber-300 font-semibold">
+                      <span className="inline-flex items-center gap-1.5">
+                        <Coins className="w-3.5 h-3.5" />
+                        {locale === "hy"
+                          ? `Կուտակվելիք միավորներ (${formatCoinsPercent(menuCoinsPercent)})`
+                          : locale === "ru"
+                          ? `Начислится (${formatCoinsPercent(menuCoinsPercent)})`
+                          : `Coins to earn (${formatCoinsPercent(menuCoinsPercent)})`}
+                      </span>
+                      <span className="font-black tabular-nums">
+                        +{earnedCoins.toLocaleString()} {locale === "hy" ? "միավոր" : "Coins"}
+                      </span>
+                    </div>
+                  )}
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -1699,7 +1757,7 @@ export default function MenuAndCustomOrderSection({
                   </p>
                 </div>
 
-                <div className="p-4 bg-white rounded-2xl shadow-sm border border-slate-200 inline-block mx-auto">
+                <div className="p-4 bg-[#fcfbf8] rounded-2xl border border-[hsl(var(--border))] inline-block mx-auto">
                   <QRCodeSVG value={confirmedTicket.verificationCode} size={170} />
                 </div>
 
@@ -1722,13 +1780,24 @@ export default function MenuAndCustomOrderSection({
                   </button>
                 </div>
 
-                <div className="text-xs text-[hsl(var(--muted-foreground))] flex items-center justify-center gap-4">
+                <div className="text-xs text-[hsl(var(--muted-foreground))] flex items-center justify-center gap-4 flex-wrap">
                   <span><Calendar className="w-3.5 h-3.5 inline mr-1" />{confirmedTicket.date}</span>
                   <span><Clock className="w-3.5 h-3.5 inline mr-1" />{confirmedTicket.timeSlot}</span>
                   <span className="font-bold text-emerald-600 dark:text-emerald-400">
                     {confirmedTicket.depositAmount.toLocaleString()} AMD {locale === "hy" ? "վճարված" : "paid"}
                   </span>
                 </div>
+                {typeof confirmedTicket.earnedCoins === "number" && confirmedTicket.earnedCoins > 0 && (
+                  <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-amber-500/10 border border-amber-500/25 text-xs font-bold text-amber-700 dark:text-amber-300 tabular-nums">
+                    <span>
+                      {locale === "hy"
+                        ? `+${confirmedTicket.earnedCoins.toLocaleString()} միավոր (այցելությունը հաստատվելուց հետո)`
+                        : locale === "ru"
+                        ? `+${confirmedTicket.earnedCoins.toLocaleString()} Coin (после подтверждения визита)`
+                        : `+${confirmedTicket.earnedCoins.toLocaleString()} Coins (credited upon check-in)`}
+                    </span>
+                  </div>
+                )}
 
                 <button
                   type="button"

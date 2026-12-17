@@ -464,9 +464,9 @@ export default function DiscoverPage() {
   return (
     <Suspense
       fallback={
-        <div className="h-screen w-screen flex flex-col items-center justify-center bg-white text-black font-sans">
-          <Loader2 className="h-8 w-8 animate-spin mb-4" />
-          <p className="text-sm font-medium">Loading ArmBiz Directory...</p>
+        <div className="h-screen w-screen flex flex-col items-center justify-center bg-[hsl(var(--background))] text-[hsl(var(--foreground))] font-sans">
+          <Loader2 className="h-8 w-8 animate-spin mb-4 text-[hsl(var(--primary))]" strokeWidth={1.5} />
+          <p className="text-sm font-medium text-[hsl(var(--muted-foreground))]">Loading Treeo Directory...</p>
         </div>
       }
     >

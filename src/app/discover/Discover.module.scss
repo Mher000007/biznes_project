@@ -103,24 +103,14 @@
   padding: 5px 12px 5px 16px;
   gap: 12px;
   border-radius: 9999px;
-  background: rgba(255, 255, 255, 0.82);
-  -webkit-backdrop-filter: blur(18px);
-  backdrop-filter: blur(18px);
-  border: 1px solid rgba(15, 23, 42, 0.08);
-  box-shadow:
-    0 16px 36px -10px rgba(0, 0, 0, 0.08),
-    0 2px 10px rgba(0, 0, 0, 0.03);
+  background: var(--header-bg);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+  border: 1px solid var(--header-border);
+  box-shadow: var(--header-shadow);
   transition:
     box-shadow 0.3s ease,
     background-color 0.3s ease;
-
-  :global(.dark) & {
-    background: rgba(14, 14, 16, 0.78);
-    border-color: rgba(255, 255, 255, 0.09);
-    box-shadow:
-      0 20px 48px -10px rgba(0, 0, 0, 0.85),
-      0 2px 10px rgba(0, 0, 0, 0.6);
-  }
 
   @include mq-down("md") {
     min-height: 50px;
@@ -231,24 +221,13 @@
   font-size: 13px;
   font-weight: 600;
   color: $text-primary;
-  background: rgba(255, 255, 255, 0.85);
-  -webkit-backdrop-filter: blur(18px);
-  backdrop-filter: blur(18px);
-  border: 1px solid rgba(15, 23, 42, 0.08);
-  box-shadow:
-    0 12px 28px -8px rgba(0, 0, 0, 0.12),
-    0 2px 8px rgba(0, 0, 0, 0.04);
+  background: var(--header-bg-stuck);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+  border: 1px solid var(--header-border);
+  box-shadow: var(--header-shadow);
   cursor: pointer;
-  transition: transform 0.2s ease, box-shadow 0.2s ease;
-
-  :global(.dark) & {
-    background: rgba(14, 14, 16, 0.82);
-    border-color: rgba(255, 255, 255, 0.1);
-    color: #ffffff;
-    box-shadow:
-      0 14px 32px -8px rgba(0, 0, 0, 0.85),
-      0 2px 8px rgba(0, 0, 0, 0.6);
-  }
+  transition: transform 0.25s ease, box-shadow 0.25s ease;
 
   @include hover-device {
     &:hover {
@@ -271,8 +250,8 @@
   height: 18px;
   padding: 0 5px;
   border-radius: 9999px;
-  background-color: #10b981;
-  color: #ffffff;
+  background-color: $accent-booking;
+  color: #fcfbf8;
   font-size: 11px;
   font-weight: 700;
   line-height: 18px;
@@ -506,20 +485,20 @@
 }
 
 .mobileToggleButton {
-  background-color: $accent-primary; // Solid black
-  color: #FFFFFF;
-  border: none;
+  background-color: $accent-booking;
+  color: #fcfbf8;
+  border: 1px solid rgba(255, 255, 255, 0.14);
   border-radius: 999px; // Capsule shape
-  height: 48px;
-  padding: 0 24px;
+  height: 46px;
+  padding: 0 22px;
   font-size: 14px;
-  font-weight: 700;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
+  font-weight: 600;
+  box-shadow: var(--shadow-card-hover);
   cursor: pointer;
   display: flex;
   align-items: center;
   gap: 8px;
-  transition: $transition-bounce;
+  transition: $transition-smooth;
 
   &:active {
     transform: scale(0.95) translateX(-50%);

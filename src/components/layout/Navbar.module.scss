@@ -1,7 +1,7 @@
 @use "../../styles/theme" as *;
 @use "../../styles/responsive" as *;
 
-/* ========== ELEVEIGHT AI INSPIRED FLOATING GLASS PILL NAVBAR ========== */
+/* ========== FLOATING PILL NAVBAR (SEMANTIC EDITORIAL LIGHT & DARK) ========== */
 
 .inner,
 :global(.klcqGG_inner) {
@@ -24,12 +24,10 @@
    */
   background: transparent;
   border: none;
-  box-shadow:
-    0 16px 36px -10px rgba(0, 0, 0, 0.08),
-    0 2px 10px rgba(0, 0, 0, 0.03);
+  box-shadow: var(--header-shadow);
   transition:
-    border-radius 0.22s cubic-bezier(0.16, 1, 0.3, 1),
-    transform 0.25s cubic-bezier(0.16, 1, 0.3, 1),
+    border-radius 0.25s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.25s cubic-bezier(0.22, 1, 0.36, 1),
     opacity 0.2s ease;
 
   @include mq-down("md") {
@@ -44,21 +42,18 @@
     user-select: none !important;
   }
 
-  /* Dark Mode: pure black glass (tint is on .glassTint), no blue cast */
   :global(.dark) & {
     border: none;
-    box-shadow:
-      0 20px 48px -10px rgba(0, 0, 0, 0.85),
-      0 2px 10px rgba(0, 0, 0, 0.6);
+    box-shadow: 0 12px 32px -12px rgba(0, 0, 0, 0.45);
   }
 
   &[data-expanded="true"],
   &[data-open="true"] {
-    --panel-radius: 28px;
-    box-shadow: 0 24px 60px -12px rgba(0, 0, 0, 0.15), 0 4px 16px rgba(0, 0, 0, 0.06);
+    --panel-radius: 26px;
+    box-shadow: 0 18px 42px -14px rgba(24, 24, 27, 0.12), 0 2px 10px rgba(24, 24, 27, 0.04);
 
     :global(.dark) & {
-      box-shadow: 0 24px 60px -12px rgba(0, 0, 0, 0.9), 0 4px 16px rgba(0, 0, 0, 0.5);
+      box-shadow: 0 20px 48px -14px rgba(0, 0, 0, 0.55);
     }
   }
 }
@@ -83,24 +78,19 @@
   inset: 0;
   z-index: 0;
   border-radius: inherit;
-  /* Prefixed FIRST: Lightning CSS drops the unprefixed one if -webkit- comes after it */
-  -webkit-backdrop-filter: blur(10px) saturate(145%);
-  backdrop-filter: blur(10px) saturate(145%);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
   overflow: hidden;
 }
 
-/* Transparent tint: light = frosted smoky tone, dark = deep pure black */
 .glassTint,
 :global(.klcqGG_glassTint) {
   position: absolute;
   inset: 0;
   z-index: 1;
   border-radius: inherit;
-  background: rgba(232, 236, 244, 0.62);
-
-  :global(.dark) & {
-    background: rgba(8, 8, 12, 0.68);
-  }
+  background: var(--header-bg);
+  border: 1px solid var(--header-border);
 }
 
 /* Glass bevel highlight — disabled (no white edge around the pill) */
@@ -205,7 +195,7 @@
 :global(.F6duVW_navLink) {
   font-size: 13.5px;
   font-weight: 600;
-  color: #334155;
+  color: $text-secondary;
   white-space: nowrap;
   cursor: pointer;
   background: transparent;
@@ -217,31 +207,27 @@
   align-items: center;
   gap: 6px;
   font-family: inherit;
-  transition: all 0.2s ease;
-
-  :global(.dark) & {
-    color: #cbd5e1;
-  }
+  transition: all 0.25s cubic-bezier(0.22, 1, 0.36, 1);
 
   &:hover {
-    color: #000000;
-    background: rgba(0, 0, 0, 0.05);
+    color: $text-primary;
+    background: rgba(28, 30, 34, 0.05);
 
     :global(.dark) & {
-      color: #ffffff;
-      background: rgba(255, 255, 255, 0.08);
+      color: $text-primary;
+      background: rgba(255, 255, 255, 0.07);
     }
   }
 
   &.active,
   &[aria-current="page"] {
-    color: #000000;
-    background: rgba(0, 200, 83, 0.2);
+    color: $accent-primary;
+    background: rgba(45, 138, 100, 0.11);
     font-weight: 700;
 
     :global(.dark) & {
-      color: #ffffff;
-      background: rgba(0, 200, 83, 0.28);
+      color: $accent-primary;
+      background: rgba(63, 178, 130, 0.14);
     }
   }
 }
@@ -265,38 +251,26 @@
   width: 38px;
   height: 38px;
   border-radius: 50%;
-  border: 1px solid rgba(0, 0, 0, 0.08);
-  background: rgba(0, 0, 0, 0.03);
-  color: #334155;
+  border: 1px solid var(--border-color-rgba);
+  background: $bg-secondary;
+  color: $text-secondary;
   cursor: pointer;
   display: flex;
   align-items: center;
   justify-content: center;
-  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+  transition: all 0.25s cubic-bezier(0.22, 1, 0.36, 1);
   flex-shrink: 0;
 
-  :global(.dark) & {
-    border-color: rgba(255, 255, 255, 0.14);
-    background: rgba(255, 255, 255, 0.06);
-    color: #e2e8f0;
-  }
-
   &:hover {
-    background: rgba(0, 0, 0, 0.07);
-    transform: scale(1.05);
-
-    :global(.dark) & {
-      background: rgba(255, 255, 255, 0.12);
-      color: #ffffff;
-    }
+    background: $bg-card-raised;
+    color: $text-primary;
+    border-color: rgba(45, 138, 100, 0.3);
   }
 
   &[data-open="true"] {
-    background: #00C853;
-    color: #ffffff;
-    border-color: #00C853;
-    box-shadow: 0 0 16px rgba(0, 200, 83, 0.45);
-    transform: scale(1.05);
+    background: $accent-booking;
+    color: #fcfbf8;
+    border-color: $accent-booking;
   }
 
   @include mq-down("md") {
@@ -309,9 +283,9 @@
 .buttonCta,
 :global(.VLzsWq_button) {
   border-radius: 9999px;
-  padding: 8px 22px;
+  padding: 8px 20px;
   font-size: 13px;
-  font-weight: 700;
+  font-weight: 600;
   letter-spacing: -0.01em;
   white-space: nowrap;
   cursor: pointer;
@@ -322,18 +296,17 @@
   gap: 8px;
   text-decoration: none;
   font-family: inherit;
-  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+  transition: all 0.25s cubic-bezier(0.22, 1, 0.36, 1);
 
   &[data-variant="primary"],
   &:global(.klcqGG_aiCloudCta) {
-    background-color: #00C853;
-    color: #ffffff;
-    box-shadow: 0 4px 14px rgba(0, 200, 83, 0.35);
+    background-color: $accent-booking;
+    color: #fcfbf8;
+    box-shadow: 0 2px 10px -2px rgba(45, 138, 100, 0.28);
 
     &:hover {
-      background-color: #00b34a;
+      filter: brightness(1.06);
       transform: translateY(-1px);
-      box-shadow: 0 6px 20px rgba(0, 200, 83, 0.45);
     }
 
     &:active {
@@ -344,22 +317,12 @@
   &[data-variant="outline"],
   &:global(.klcqGG_cta) {
     background: transparent;
-    border-color: rgba(0, 0, 0, 0.12);
-    color: #1e293b;
-
-    :global(.dark) & {
-      border-color: rgba(255, 255, 255, 0.16);
-      color: #f8fafc;
-    }
+    border-color: var(--border-color-rgba);
+    color: $text-primary;
 
     &:hover {
-      background: rgba(0, 0, 0, 0.05);
-      border-color: rgba(0, 0, 0, 0.25);
-
-      :global(.dark) & {
-        background: rgba(255, 255, 255, 0.08);
-        border-color: rgba(255, 255, 255, 0.35);
-      }
+      background: $bg-secondary;
+      border-color: rgba(45, 138, 100, 0.3);
     }
   }
 }
@@ -375,24 +338,15 @@
   border-radius: 9999px;
   font-size: 13px;
   font-weight: 600;
-  color: #334155;
-  background: rgba(0, 0, 0, 0.04);
-  border: 1px solid rgba(0, 0, 0, 0.08);
+  color: $text-primary;
+  background: $bg-secondary;
+  border: 1px solid var(--border-color-rgba);
   text-decoration: none;
-  transition: all 0.2s ease;
-
-  :global(.dark) & {
-    color: #e2e8f0;
-    background: rgba(255, 255, 255, 0.06);
-    border-color: rgba(255, 255, 255, 0.12);
-  }
+  transition: all 0.25s ease;
 
   &:hover {
-    background: rgba(0, 0, 0, 0.08);
-
-    :global(.dark) & {
-      background: rgba(255, 255, 255, 0.12);
-    }
+    background: $bg-card-raised;
+    border-color: rgba(45, 138, 100, 0.3);
   }
 
   @include mq-down("md") {
@@ -429,27 +383,18 @@
   width: 38px;
   height: 38px;
   border-radius: 50%;
-  border: 1px solid rgba(0, 0, 0, 0.08);
-  background: rgba(0, 0, 0, 0.03);
-  color: #334155;
+  border: 1px solid var(--border-color-rgba);
+  background: $bg-secondary;
+  color: $text-secondary;
   cursor: pointer;
   align-items: center;
   justify-content: center;
-  transition: all 0.2s ease;
+  transition: all 0.25s ease;
   flex-shrink: 0;
 
-  :global(.dark) & {
-    border-color: rgba(255, 255, 255, 0.14);
-    background: rgba(255, 255, 255, 0.06);
-    color: #e2e8f0;
-  }
-
   &:hover {
-    background: rgba(0, 0, 0, 0.07);
-
-    :global(.dark) & {
-      background: rgba(255, 255, 255, 0.12);
-    }
+    background: $bg-card-raised;
+    color: $text-primary;
   }
 
   @include mq-down("lg") {
@@ -496,37 +441,26 @@
 .searchInputWrapper {
   display: flex;
   align-items: center;
-  background: rgba(0, 0, 0, 0.04);
-  border: 1px solid rgba(0, 0, 0, 0.08);
+  background: var(--bg-input-search);
+  border: 1px solid var(--border-color-rgba);
   border-radius: 9999px;
   padding: 0 16px;
   height: 44px;
   width: 100%;
   position: relative;
-  transition: all 0.2s ease;
-
-  :global(.dark) & {
-    background: rgba(255, 255, 255, 0.05);
-    border-color: rgba(255, 255, 255, 0.10);
-  }
+  transition: all 0.25s ease;
 
   &:focus-within {
-    border-color: #00C853;
-    background: #ffffff;
-    box-shadow: 0 0 0 3px rgba(0, 200, 83, 0.15);
-
-    :global(.dark) & {
-      background: #000000;
-      border-color: #00E676;
-      box-shadow: 0 0 0 3px rgba(0, 230, 118, 0.2);
-    }
+    border-color: $accent-primary;
+    background: $bg-card-raised;
+    box-shadow: 0 0 0 3px rgba(45, 138, 100, 0.14);
   }
 }
 
 .searchIcon {
   width: 18px;
   height: 18px;
-  color: #94a3b8;
+  color: $text-secondary;
   margin-right: 10px;
   flex-shrink: 0;
 }
@@ -543,7 +477,7 @@
   outline: none;
 
   &::placeholder {
-    color: #94a3b8;
+    color: $text-secondary;
   }
 }
 
@@ -552,7 +486,7 @@
   border: none;
   padding: 4px;
   cursor: pointer;
-  color: #94a3b8;
+  color: $text-secondary;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -560,11 +494,7 @@
   transition: color 0.15s;
 
   &:hover {
-    color: #000000;
-
-    :global(.dark) & {
-      color: #ffffff;
-    }
+    color: $text-primary;
   }
 }
 
@@ -573,22 +503,20 @@
   top: calc(100% + 8px);
   left: 20px;
   right: 20px;
-  background: rgba(255, 255, 255, 0.85);
-  -webkit-backdrop-filter: blur(24px) saturate(190%);
-  backdrop-filter: blur(24px) saturate(190%);
-  border: 1px solid rgba(0, 0, 0, 0.08);
-  border-radius: 20px;
-  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.12);
+  background: $bg-card-raised;
+  border: 1px solid var(--border-color-rgba);
+  border-radius: 18px;
+  box-shadow: var(--shadow-card-hover);
   z-index: 999;
   max-height: 380px;
   overflow-x: hidden;
   overflow-y: auto;
   overscroll-behavior: contain;
   scrollbar-width: thin;
-  scrollbar-color: rgba(16, 185, 129, 0.48) transparent;
+  scrollbar-color: rgba(45, 138, 100, 0.4) transparent;
 
   &::-webkit-scrollbar {
-    width: 7px;
+    width: 6px;
   }
 
   &::-webkit-scrollbar-track {
@@ -597,48 +525,22 @@
   }
 
   &::-webkit-scrollbar-thumb {
-    background: linear-gradient(180deg, rgba(16, 185, 129, 0.45) 0%, rgba(5, 150, 105, 0.6) 100%);
+    background: rgba(45, 138, 100, 0.4);
     border-radius: 9999px;
     border: 2px solid transparent;
     background-clip: padding-box;
   }
 
   &::-webkit-scrollbar-thumb:hover {
-    background: linear-gradient(180deg, rgba(16, 185, 129, 0.8) 0%, rgba(5, 150, 105, 0.9) 100%);
+    background: rgba(45, 138, 100, 0.72);
     border: 1.5px solid transparent;
     background-clip: padding-box;
   }
 
   &::-webkit-scrollbar-thumb:active {
-    background: #059669;
+    background: $accent-primary;
     border: 1.5px solid transparent;
     background-clip: padding-box;
-  }
-
-  /* Pure black translucent glass in dark mode (NO BLUE) */
-  :global(.dark) & {
-    background: rgba(0, 0, 0, 0.85);
-    border-color: rgba(255, 255, 255, 0.10);
-    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.85);
-    scrollbar-color: rgba(52, 211, 153, 0.5) transparent;
-
-    &::-webkit-scrollbar-thumb {
-      background: linear-gradient(180deg, rgba(52, 211, 153, 0.45) 0%, rgba(16, 185, 129, 0.6) 100%);
-      border: 2px solid transparent;
-      background-clip: padding-box;
-    }
-
-    &::-webkit-scrollbar-thumb:hover {
-      background: linear-gradient(180deg, rgba(52, 211, 153, 0.85) 0%, rgba(16, 185, 129, 0.92) 100%);
-      border: 1.5px solid transparent;
-      background-clip: padding-box;
-    }
-
-    &::-webkit-scrollbar-thumb:active {
-      background: #10b981;
-      border: 1.5px solid transparent;
-      background-clip: padding-box;
-    }
   }
 
   @include mq-down("md") {
@@ -647,7 +549,7 @@
   }
 }
 
-/* Mobile Glass Drawer */
+/* Mobile Menu Drawer */
 .mobileMenu {
   display: none;
 
@@ -659,19 +561,12 @@
     left: 0;
     right: 0;
     bottom: 0;
-    background: rgba(255, 255, 255, 0.88);
-    -webkit-backdrop-filter: blur(24px) saturate(190%);
-    backdrop-filter: blur(24px) saturate(190%);
+    background: $bg-global;
     z-index: 1000;
     padding: 24px;
     overflow-y: auto;
-    animation: mobileMenuFadeIn 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+    animation: mobileMenuFadeIn 0.25s cubic-bezier(0.22, 1, 0.36, 1);
     pointer-events: all;
-
-    /* Pure black translucent glass in dark mode (NO BLUE) */
-    :global(.dark) & {
-      background: rgba(0, 0, 0, 0.90);
-    }
   }
 }
 
@@ -716,35 +611,25 @@
 .mobileNavLink {
   font-size: 18px;
   font-weight: 700;
-  color: #334155;
+  color: $text-secondary;
   text-decoration: none;
   padding: 12px 16px;
   border-radius: 16px;
   transition: all 0.2s ease;
 
-  :global(.dark) & {
-    color: #cbd5e1;
-  }
-
   &:hover {
-    color: #000000;
-    background: rgba(0, 0, 0, 0.05);
-
-    :global(.dark) & {
-      color: #ffffff;
-      background: rgba(255, 255, 255, 0.08);
-    }
+    color: $text-primary;
+    background: $bg-secondary;
   }
 
   &.active,
   &[aria-current="page"] {
-    color: #000000;
-    background: rgba(0, 200, 83, 0.2);
+    color: $accent-primary;
+    background: rgba(45, 138, 100, 0.12);
     font-weight: 700;
 
     :global(.dark) & {
-      color: #ffffff;
-      background: rgba(0, 200, 83, 0.28);
+      background: rgba(63, 178, 130, 0.16);
     }
   }
 }
@@ -762,9 +647,9 @@
   height: 38px;
   padding: 0 12px;
   border-radius: 9999px;
-  border: 1px solid rgba(0, 0, 0, 0.08);
-  background: rgba(0, 0, 0, 0.03);
-  color: #334155;
+  border: 1px solid var(--border-color-rgba);
+  background: $bg-secondary;
+  color: $text-secondary;
   cursor: pointer;
   display: inline-flex;
   align-items: center;
@@ -774,29 +659,18 @@
   font-weight: 600;
   white-space: nowrap;
   flex-shrink: 0;
-  transition: background-color 0.16s ease, border-color 0.16s ease, color 0.16s ease, transform 0.16s ease;
-
-  :global(.dark) & {
-    border-color: rgba(255, 255, 255, 0.14);
-    background: rgba(255, 255, 255, 0.06);
-    color: #e2e8f0;
-  }
+  transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease;
 
   &:hover {
-    background: rgba(0, 0, 0, 0.07);
-    transform: scale(1.03);
-
-    :global(.dark) & {
-      background: rgba(255, 255, 255, 0.12);
-      color: #ffffff;
-    }
+    background: $bg-card-raised;
+    color: $text-primary;
+    border-color: rgba(45, 138, 100, 0.3);
   }
 
   &[data-open="true"] {
-    background: #00C853;
-    color: #ffffff;
-    border-color: #00C853;
-    box-shadow: 0 0 16px rgba(0, 200, 83, 0.42);
+    background: $accent-booking;
+    color: #fcfbf8;
+    border-color: $accent-booking;
   }
 
   @include mq-down("md") {
@@ -820,16 +694,16 @@
   height: 18px;
   padding: 0 5px;
   border-radius: 9999px;
-  background: #00C853;
-  color: #ffffff;
+  background: $accent-booking;
+  color: #fcfbf8;
   font-size: 11px;
   font-weight: 700;
   line-height: 18px;
   text-align: center;
 
   .filterToggleBtn[data-open="true"] & {
-    background: rgba(255, 255, 255, 0.25);
-    color: #ffffff;
+    background: rgba(255, 255, 255, 0.22);
+    color: #fcfbf8;
   }
 }
 
@@ -946,59 +820,42 @@
   font-size: 13px;
   font-weight: 600;
   line-height: 1.2;
-  color: #334155;
-  background: rgba(255, 255, 255, 0.72);
-  border: 1px solid rgba(0, 0, 0, 0.07);
+  color: $text-secondary;
+  background: $bg-card-raised;
+  border: 1px solid var(--border-color-rgba);
   padding: 7px 14px;
   border-radius: 9999px;
   cursor: pointer;
   display: inline-flex;
   align-items: center;
   justify-content: space-between;
-  transition: background-color 0.16s ease, border-color 0.16s ease, color 0.16s ease;
-
-  :global(.dark) & {
-    background: rgba(255, 255, 255, 0.08);
-    border-color: rgba(255, 255, 255, 0.1);
-    color: #e2e8f0;
-  }
+  transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease;
 
   &:hover {
-    background: rgba(255, 255, 255, 0.96);
-    border-color: rgba(0, 200, 83, 0.35);
-
-    :global(.dark) & {
-      background: rgba(255, 255, 255, 0.14);
-      color: #ffffff;
-    }
+    color: $text-primary;
+    border-color: rgba(45, 138, 100, 0.35);
   }
 }
 
 .filterChipActive {
-  background: rgba(0, 200, 83, 0.16);
-  border-color: rgba(0, 200, 83, 0.55);
-  color: #047857;
-  box-shadow: 0 2px 10px rgba(0, 200, 83, 0.14);
+  background: rgba(45, 138, 100, 0.14);
+  border-color: rgba(45, 138, 100, 0.45);
+  color: $accent-primary;
 
   :global(span) {
-    color: #047857 !important;
+    color: $accent-primary !important;
   }
 
   :global(.dark) & {
-    background: rgba(0, 200, 83, 0.22);
-    border-color: rgba(0, 200, 83, 0.55);
-    color: #34d399;
-
-    :global(span) {
-      color: #34d399 !important;
-    }
+    background: rgba(63, 178, 130, 0.18);
+    border-color: rgba(63, 178, 130, 0.45);
   }
 }
 
 .filterResetBtn {
   font-size: 12px;
   font-weight: 600;
-  color: #64748b;
+  color: $text-secondary;
   padding: 0 10px;
   background: transparent;
   border: none;
@@ -1007,16 +864,8 @@
   flex-shrink: 0;
   transition: color 0.15s ease;
 
-  :global(.dark) & {
-    color: #94a3b8;
-  }
-
   &:hover {
-    color: #0f172a;
-
-    :global(.dark) & {
-      color: #ffffff;
-    }
+    color: $text-primary;
   }
 }
 
@@ -1026,14 +875,9 @@
   gap: 4px;
   padding: 3px;
   border-radius: 9999px;
-  background: rgba(0, 0, 0, 0.04);
-  border: 1px solid rgba(0, 0, 0, 0.06);
+  background: $bg-secondary;
+  border: 1px solid var(--border-color-rgba);
   flex-shrink: 0;
-
-  :global(.dark) & {
-    background: rgba(255, 255, 255, 0.06);
-    border-color: rgba(255, 255, 255, 0.09);
-  }
 
   @include mq-down("md") {
     display: none;
@@ -1043,7 +887,7 @@
     background: transparent;
     border: none;
     cursor: pointer;
-    color: #64748b;
+    color: $text-secondary;
     padding: 6px 10px;
     border-radius: 9999px;
     display: flex;
@@ -1051,27 +895,15 @@
     justify-content: center;
     transition: all 0.2s ease;
 
-    :global(.dark) & {
-      color: #94a3b8;
-    }
-
     &:hover {
-      color: #0f172a;
-
-      :global(.dark) & {
-        color: #ffffff;
-      }
+      color: $text-primary;
     }
 
     &.active {
-      background: #ffffff;
-      color: #0f172a;
-      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08);
-
-      :global(.dark) & {
-        background: rgba(255, 255, 255, 0.16);
-        color: #ffffff;
-      }
+      background: $bg-card-raised;
+      color: $text-primary;
+      border: 1px solid var(--border-color-rgba);
+      box-shadow: var(--shadow);
     }
   }
 }

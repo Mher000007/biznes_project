@@ -24,6 +24,12 @@ import {
   expireStalePromotionsOnDoc,
 } from '../utils/promotionSort.js';
 import { runPromotionExpiryMaintenance } from '../utils/accountLifecycleJob.js';
+import {
+  normalizeVenueSubtype,
+  clampMenuCoinsPercent,
+  getVenueCoinsConfig,
+  resolveMenuCoinsPercent,
+} from '../utils/menuLoyalty.js';
 
 const ALLOWED_BUSINESS_UPDATE_FIELDS = [
   'name',
@@ -47,6 +53,8 @@ const ALLOWED_BUSINESS_UPDATE_FIELDS = [
   'layoutConfig',
   'metadata',
   'tags',
+  'venueSubtype',
+  'menuCoinsPercent',
 ] as const;
 
 async function canViewUnpublishedBusiness(req: Request, business: any): Promise<boolean> {
@@ -555,6 +563,13 @@ export const createBusiness = asyncHandler(
       req.body.requestedExternalPlaceId && mongoose.Types.ObjectId.isValid(req.body.requestedExternalPlaceId)
         ? req.body.requestedExternalPlaceId
         : undefined;
+    const resolvedVenueSubtype = normalizeVenueSubtype(
+      req.body.venueSubtype ?? req.body.metadata?.venueSubtype
+    );
+    const resolvedMenuCoinsPercent =
+      req.body.menuCoinsPercent !== undefined && req.body.menuCoinsPercent !== null
+        ? clampMenuCoinsPercent(req.body.menuCoinsPercent, resolvedVenueSubtype)
+        : getVenueCoinsConfig(resolvedVenueSubtype).recommendedPercent;
 
     const business = new Business({
       name,
@@ -571,6 +586,9 @@ export const createBusiness = asyncHandler(
       menu,
       highlights,
       layoutConfig,
+      ...(req.body.metadata && typeof req.body.metadata === 'object' ? { metadata: req.body.metadata } : {}),
+      venueSubtype: resolvedVenueSubtype,
+      menuCoinsPercent: resolvedMenuCoinsPercent,
       coordinates: finalCoordinates,
       verified: false,
       active: true,
@@ -724,6 +742,31 @@ export const updateBusiness = asyncHandler(
     }
     delete updateData.latitude;
     delete updateData.longitude;
+
+    const effectiveVenueSubtype = normalizeVenueSubtype(
+      updateData.venueSubtype ?? business.venueSubtype
+    );
+    if (updateData.venueSubtype !== undefined) {
+      updateData.venueSubtype = effectiveVenueSubtype;
+    }
+    if (updateData.menuCoinsPercent !== undefined) {
+      updateData.menuCoinsPercent = clampMenuCoinsPercent(
+        updateData.menuCoinsPercent,
+        effectiveVenueSubtype
+      );
+    } else if (
+      updateData.venueSubtype !== undefined &&
+      typeof business.menuCoinsPercent === 'number'
+    ) {
+      const clampedExisting = clampMenuCoinsPercent(
+        business.menuCoinsPercent,
+        effectiveVenueSubtype
+      );
+      if (clampedExisting !== business.menuCoinsPercent) {
+        updateData.menuCoinsPercent = clampedExisting;
+      }
+    }
+
     updateData.updatedAt = new Date();
 
     business = await Business.findByIdAndUpdate(req.params.id, updateData, {
@@ -1054,7 +1097,7 @@ export const getShowcaseMenus = asyncHandler(async (req: Request, res: Response)
     ],
   })
     .populate('category', 'name slug')
-    .select('name slug logo images metadata shortDescription description city address locations rating reviewCount menu sets services promotions isPromoted promotedUntil adTier featuredSlider menuShowcase discoverBoost')
+    .select('name slug logo images metadata shortDescription description city address locations rating reviewCount menu sets services promotions isPromoted promotedUntil adTier featuredSlider menuShowcase discoverBoost venueSubtype menuCoinsPercent')
     .sort({ isPromoted: -1, rating: -1 })
     .limit(80);
 
@@ -1133,6 +1176,8 @@ export const getShowcaseMenus = asyncHandler(async (req: Request, res: Response)
       reviewCount: bObj.reviewCount || 0,
       dishesCount: dishesList.length,
       setsCount: setsList.length,
+      venueSubtype: normalizeVenueSubtype(bObj.venueSubtype),
+      menuCoinsPercent: resolveMenuCoinsPercent(bObj),
       offersCount,
       plan: planMap.get(String(bObj._id)) || 'starter',
       isPromoted: bizIsPromoted,

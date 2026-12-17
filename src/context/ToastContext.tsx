@@ -140,12 +140,12 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
             isClosing ? "animate-toast-out" : "animate-toast-in"
           }`}
         >
-          <div className="bg-[hsl(var(--card))]/95 text-[hsl(var(--card-foreground))] backdrop-blur-xl border border-[hsl(var(--border))] rounded-2xl p-4 shadow-[0_12px_35px_rgba(0,0,0,0.12)] dark:shadow-[0_12px_40px_rgba(0,0,0,0.55)] flex items-center justify-between gap-3.5 ring-1 ring-[hsl(var(--border))]/50">
+          <div className="bg-[hsl(var(--popover))] text-[hsl(var(--card-foreground))] border border-[hsl(var(--border))] rounded-2xl p-4 shadow-lg dark:shadow-none flex items-center justify-between gap-3.5">
             <div className="flex items-center gap-3 min-w-0">
-              <div className="w-10 h-10 rounded-xl bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center shrink-0 text-emerald-600 dark:text-emerald-400 shadow-inner transition-transform duration-300 hover:scale-105">
-                <Lock className="w-5 h-5" />
+              <div className="w-10 h-10 rounded-xl bg-[hsl(var(--primary))]/10 border border-[hsl(var(--primary))]/25 flex items-center justify-center shrink-0 text-[hsl(var(--primary))]">
+                <Lock className="w-4 h-4" strokeWidth={1.5} />
               </div>
-              <p className="text-xs sm:text-sm font-semibold leading-snug text-[hsl(var(--foreground))]">
+              <p className="text-xs sm:text-sm font-medium leading-snug text-[hsl(var(--foreground))]">
                 {toast.message}
               </p>
             </div>
@@ -153,10 +153,10 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
               <Link
                 href={toast.redirectTo ? `/signin?redirect=${encodeURIComponent(toast.redirectTo)}` : "/signin"}
                 onClick={() => hideToast()}
-                className="px-3.5 py-2 bg-emerald-500 hover:bg-emerald-600 active:scale-95 !text-white text-white text-xs font-bold rounded-xl transition-all duration-200 shadow-md shadow-emerald-500/25 hover:shadow-lg hover:shadow-emerald-500/35 flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+                className="px-3.5 py-2 bg-[hsl(var(--primary))] hover:brightness-105 text-[hsl(var(--primary-foreground))] text-xs font-semibold rounded-xl transition-all duration-200 flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
               >
-                <LogIn className="w-3.5 h-3.5 !text-white text-white shrink-0" />
-                <span className="!text-white text-white">
+                <LogIn className="w-3.5 h-3.5 shrink-0" strokeWidth={1.5} />
+                <span>
                   {(t as any).auth?.signInOrRegister || (
                     locale === "hy"
                       ? "Մուտք / Գրանցում"

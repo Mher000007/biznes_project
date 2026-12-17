@@ -128,7 +128,7 @@ export default function MyBookingsPage() {
                       <p className="text-xs text-[hsl(var(--muted-foreground))] mb-3 text-center">
                         Ներկայացրեք QR կամ տեքստային կոդը ռեստորանում: Ստուգումից հետո այն ավտոմատ կհեռացվի:
                       </p>
-                      <div className="p-3 bg-white rounded-xl shadow-sm border border-slate-200">
+                      <div className="p-3 bg-[#fcfbf8] rounded-xl border border-[hsl(var(--border))]">
                         <QRCodeSVG value={booking.verificationCode || booking.qrToken} size={120} />
                       </div>
                       <div className="mt-3 font-mono text-xs bg-[hsl(var(--background))] border border-[hsl(var(--border))] px-3 py-1.5 rounded-lg tracking-widest font-bold select-all">

@@ -3,7 +3,7 @@
 import React, { useState, useEffect, useMemo, useRef } from "react";
 import { QRCodeSVG } from "qrcode.react";
 import { ExchangeIllustration } from "@/components/ui/ExchangeIllustration";
-import { ArrowDown, ArrowUp, ArrowUpDown, Coins, ShieldCheck, Zap, X, UserPlus, Gift, Send, Heart, CheckCircle2, Sparkles } from "lucide-react";
+import { ArrowDown, ArrowUp, ArrowUpDown, Coins, ShieldCheck, Zap, X, UserPlus, Gift, Send, Heart, CheckCircle2, Sparkles, MapPin } from "lucide-react";
 import { useI18n } from "@/i18n";
 import { useAuth } from "@/context/AuthContext";
 import { useToast } from "@/context/ToastContext";
@@ -294,20 +294,16 @@ export default function ExchangePage() {
         {/* STICKY COINS COUNTER */}
         <div className="sticky top-24 z-50 flex justify-center mb-12">
           <div className="relative group cursor-pointer inline-block" onClick={() => setIsQrModalOpen(true)}>
-            {/* Glowing gradient aura */}
-            <div className="absolute -inset-1 bg-gradient-to-r from-emerald-500/40 via-teal-400/40 to-emerald-500/40 rounded-full blur-md opacity-70 group-hover:opacity-100 transition duration-500 animate-pulse"></div>
-
-            {/* Glassmorphic pill */}
-            <div className="relative bg-[hsl(var(--background))]/80 backdrop-blur-xl px-6 py-2.5 rounded-full border border-emerald-500/30 shadow-2xl flex items-center gap-2.5 transition-transform duration-300 hover:scale-105">
+            <div className="relative bg-[hsl(var(--card))]/95 backdrop-blur-md px-5 py-2.5 rounded-full border border-[hsl(var(--border))] shadow-md dark:shadow-none flex items-center gap-2.5 transition-all duration-300 hover:border-[hsl(var(--primary))]/45">
 
               {/* Coin Icon */}
-              <div className="flex items-center justify-center w-8 h-8 rounded-full bg-gradient-to-tr from-emerald-500 to-green-300 shadow-[0_0_12px_rgba(16,185,129,0.5)]">
-                <Coins className="w-4 h-4 text-emerald-950" />
+              <div className="flex items-center justify-center w-8 h-8 rounded-full bg-[hsl(var(--primary))]/12 text-[hsl(var(--primary))]">
+                <Coins className="w-4 h-4" strokeWidth={1.5} />
               </div>
 
               {/* Text */}
-              <h3 className="text-2xl font-black text-[hsl(var(--foreground))] tracking-tight flex items-baseline gap-1.5">
-                {(currentUser as any)?.treeoCoins || 0} <span className="text-emerald-500 text-[11px] font-extrabold uppercase tracking-[0.15em] drop-shadow-sm">Coins</span>
+              <h3 className="text-xl font-bold text-[hsl(var(--foreground))] tracking-tight flex items-baseline gap-1.5">
+                {(currentUser as any)?.treeoCoins || 0} <span className="text-[hsl(var(--primary))] text-[11px] font-bold uppercase tracking-[0.14em]">Coins</span>
               </h3>
             </div>
           </div>
@@ -321,21 +317,20 @@ export default function ExchangePage() {
             <style>{`
               @keyframes float-gentle {
                 0%, 100% { transform: translateY(0px); }
-                50% { transform: translateY(-12px); }
+                50% { transform: translateY(-8px); }
               }
               .animate-float-gentle {
-                animation: float-gentle 6s ease-in-out infinite;
+                animation: float-gentle 7s ease-in-out infinite;
               }
             `}</style>
 
-            {/* Softened background (reduced opacity) */}
-            <div className="absolute inset-0 bg-gradient-to-tr from-blue-500/5 to-transparent dark:from-white/15 dark:to-white/5 dark:bg-white/5 blur-[80px] rounded-full opacity-60 dark:opacity-100 mix-blend-normal" />
+            <div className="absolute inset-0 bg-[hsl(var(--primary))]/[0.05] blur-[70px] rounded-full pointer-events-none" />
 
             <div className="relative animate-float-gentle">
               <img
                 src="/images/exchange-3d-green.png"
                 alt="Exchange Coins"
-                className="w-full h-auto object-contain drop-shadow-xl scale-110 lg:scale-[1.15]"
+                className="w-full h-auto object-contain drop-shadow-md scale-110 lg:scale-[1.15]"
               />
             </div>
           </div>
@@ -343,16 +338,13 @@ export default function ExchangePage() {
           {/* Right Content (Swapped) */}
           <div className="flex-1 space-y-8 text-center lg:text-left z-10">
 
-            <h1 className="text-4xl sm:text-5xl lg:text-6xl font-black tracking-tight leading-[1.1]">
-              Earn And <span className="text-transparent bg-clip-text bg-gradient-to-r from-blue-500 to-indigo-600">Exchange</span>
+            <h1 className="text-4xl sm:text-5xl lg:text-6xl font-bold tracking-tight leading-[1.1]">
+              Earn And <span className="text-[hsl(var(--primary))]">Exchange</span>
             </h1>
 
             <p className="text-lg text-[hsl(var(--muted-foreground))] max-w-2xl mx-auto lg:mx-0">
               {t.exchange.heroDesc}
             </p>
-
-
-
           </div>
 
         </div>
@@ -360,9 +352,9 @@ export default function ExchangePage() {
         {/* HOW IT WORKS SECTION */}
         <div id="how-it-works" className="mt-32 scroll-mt-28">
           <div className="text-center mb-16">
-            <h2 className="text-3xl sm:text-4xl font-black tracking-tight text-[hsl(var(--foreground))]">
+            <h2 className="text-3xl sm:text-4xl font-bold tracking-tight text-[hsl(var(--foreground))]">
               {locale === "hy" ? "Ինչպե՞ս " : locale === "ru" ? "Как " : "How to "}
-              <span className="text-transparent bg-clip-text bg-gradient-to-r from-emerald-500 to-teal-400">
+              <span className="text-[hsl(var(--primary))]">
                 {locale === "hy" ? "Օգտագործել Treeo Coins?" : locale === "ru" ? "Использовать Treeo Coins?" : "Use Treeo Coins?"}
               </span>
             </h2>
@@ -377,17 +369,17 @@ export default function ExchangePage() {
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-8 relative">
             {/* Connector line (desktop) */}
-            <div className="hidden md:block absolute top-12 left-[calc(16.66%+1rem)] right-[calc(16.66%+1rem)] h-0.5 bg-gradient-to-r from-emerald-500/30 via-emerald-500/60 to-emerald-500/30 z-0" />
+            <div className="hidden md:block absolute top-11 left-[calc(16.66%+1rem)] right-[calc(16.66%+1rem)] h-px bg-[hsl(var(--border))] z-0" />
 
             {/* Step 1 */}
             <div className="relative z-10 flex flex-col items-center text-center group">
-              <div className="w-24 h-24 rounded-3xl bg-gradient-to-br from-emerald-400 to-emerald-600 flex items-center justify-center shadow-2xl shadow-emerald-500/30 mb-6 group-hover:scale-110 transition-transform duration-300">
-                <span className="text-4xl">📍</span>
+              <div className="w-22 h-22 rounded-2xl bg-[hsl(var(--card))] border border-[hsl(var(--border))] text-[hsl(var(--primary))] flex items-center justify-center shadow-sm dark:shadow-none mb-6 group-hover:-translate-y-1 transition-transform duration-500">
+                <MapPin className="w-8 h-8" strokeWidth={1.5} />
               </div>
-              <div className="absolute -top-3 -right-2 md:right-auto md:left-[calc(50%+28px)] w-7 h-7 rounded-full bg-emerald-500 text-white text-xs font-black flex items-center justify-center shadow-lg shadow-emerald-500/40 border-2 border-[hsl(var(--background))]">
+              <div className="absolute -top-2.5 -right-2 md:right-auto md:left-[calc(50%+26px)] w-6 h-6 rounded-full bg-[hsl(var(--primary))] text-[hsl(var(--primary-foreground))] text-[11px] font-bold flex items-center justify-center border-2 border-[hsl(var(--background))]">
                 1
               </div>
-              <h3 className="text-xl font-bold text-[hsl(var(--foreground))] mb-3">
+              <h3 className="text-lg font-semibold text-[hsl(var(--foreground))] mb-2.5">
                 {locale === "hy" ? "Ամրագրեք Բիզնեսներ" : locale === "ru" ? "Бронируйте Бизнесы" : "Book Businesses"}
               </h3>
               <p className="text-[hsl(var(--muted-foreground))] text-sm leading-relaxed max-w-[240px]">
@@ -401,13 +393,13 @@ export default function ExchangePage() {
 
             {/* Step 2 */}
             <div className="relative z-10 flex flex-col items-center text-center group">
-              <div className="w-24 h-24 rounded-3xl bg-gradient-to-br from-blue-400 to-indigo-600 flex items-center justify-center shadow-2xl shadow-blue-500/30 mb-6 group-hover:scale-110 transition-transform duration-300">
-                <span className="text-4xl">🪙</span>
+              <div className="w-22 h-22 rounded-2xl bg-[hsl(var(--card))] border border-[hsl(var(--border))] text-[hsl(var(--primary))] flex items-center justify-center shadow-sm dark:shadow-none mb-6 group-hover:-translate-y-1 transition-transform duration-500">
+                <Coins className="w-8 h-8" strokeWidth={1.5} />
               </div>
-              <div className="absolute -top-3 -right-2 md:right-auto md:left-[calc(50%+28px)] w-7 h-7 rounded-full bg-blue-500 text-white text-xs font-black flex items-center justify-center shadow-lg shadow-blue-500/40 border-2 border-[hsl(var(--background))]">
+              <div className="absolute -top-2.5 -right-2 md:right-auto md:left-[calc(50%+26px)] w-6 h-6 rounded-full bg-[hsl(var(--primary))] text-[hsl(var(--primary-foreground))] text-[11px] font-bold flex items-center justify-center border-2 border-[hsl(var(--background))]">
                 2
               </div>
-              <h3 className="text-xl font-bold text-[hsl(var(--foreground))] mb-3">
+              <h3 className="text-lg font-semibold text-[hsl(var(--foreground))] mb-2.5">
                 {locale === "hy" ? "Կուտակեք Coins" : locale === "ru" ? "Накапливайте Coins" : "Accumulate Coins"}
               </h3>
               <p className="text-[hsl(var(--muted-foreground))] text-sm leading-relaxed max-w-[240px]">
@@ -421,13 +413,13 @@ export default function ExchangePage() {
 
             {/* Step 3 */}
             <div className="relative z-10 flex flex-col items-center text-center group">
-              <div className="w-24 h-24 rounded-3xl bg-gradient-to-br from-purple-400 to-pink-600 flex items-center justify-center shadow-2xl shadow-purple-500/30 mb-6 group-hover:scale-110 transition-transform duration-300">
-                <span className="text-4xl">🎁</span>
+              <div className="w-22 h-22 rounded-2xl bg-[hsl(var(--card))] border border-[hsl(var(--border))] text-amber-700 dark:text-amber-400 flex items-center justify-center shadow-sm dark:shadow-none mb-6 group-hover:-translate-y-1 transition-transform duration-500">
+                <Gift className="w-8 h-8" strokeWidth={1.5} />
               </div>
-              <div className="absolute -top-3 -right-2 md:right-auto md:left-[calc(50%+28px)] w-7 h-7 rounded-full bg-purple-500 text-white text-xs font-black flex items-center justify-center shadow-lg shadow-purple-500/40 border-2 border-[hsl(var(--background))]">
+              <div className="absolute -top-2.5 -right-2 md:right-auto md:left-[calc(50%+26px)] w-6 h-6 rounded-full bg-amber-600 text-[#fcfbf8] text-[11px] font-bold flex items-center justify-center border-2 border-[hsl(var(--background))]">
                 3
               </div>
-              <h3 className="text-xl font-bold text-[hsl(var(--foreground))] mb-3">
+              <h3 className="text-lg font-semibold text-[hsl(var(--foreground))] mb-2.5">
                 {locale === "hy" ? "Փոխանակեք Պարգևների" : locale === "ru" ? "Обменяйте на Подарки" : "Exchange for Rewards"}
               </h3>
               <p className="text-[hsl(var(--muted-foreground))] text-sm leading-relaxed max-w-[240px]">
@@ -444,21 +436,21 @@ export default function ExchangePage() {
           <div className="mt-14 flex justify-center">
             <a
               href="#premium-offers"
-              className="inline-flex items-center gap-3 px-8 py-4 bg-emerald-500 hover:bg-emerald-600 !text-white text-white rounded-2xl font-bold text-base shadow-xl shadow-emerald-500/20 hover:scale-105 transition-all duration-300"
+              className="inline-flex items-center gap-2.5 px-7 py-3.5 bg-[hsl(var(--primary))] hover:brightness-105 text-[hsl(var(--primary-foreground))] rounded-full font-semibold text-sm shadow-sm transition-all duration-500 hover:-translate-y-0.5"
             >
-              <span className="!text-white text-white">{locale === "hy" ? "Տեսնել Բոլոր Առաջարկները" : locale === "ru" ? "Смотреть Предложения" : "Browse All Offers"}</span>
-              <ArrowDown className="w-5 h-5 animate-bounce !text-white text-white" />
+              <span>{locale === "hy" ? "Տեսնել Բոլոր Առաջարկները" : locale === "ru" ? "Смотреть Предложения" : "Browse All Offers"}</span>
+              <ArrowDown className="w-4 h-4" strokeWidth={1.5} />
             </a>
           </div>
         </div>
 
         {/* PREMIUM OFFERS SECTION */}
-        <div id="premium-offers" className="mt-32 border-t border-[hsl(var(--border))]/50 pt-20 scroll-mt-28">
+        <div id="premium-offers" className="mt-32 border-t border-[hsl(var(--border))] pt-20 scroll-mt-28">
 
           <div className="flex flex-col mb-8 space-y-6">
-            <h2 className="text-3xl sm:text-4xl font-black tracking-tight text-[hsl(var(--foreground))]">
+            <h2 className="text-3xl sm:text-4xl font-bold tracking-tight text-[hsl(var(--foreground))]">
               {locale === "hy" ? "Բացառիկ " : locale === "ru" ? "Эксклюзивные " : "Exclusive "}
-              <span className="text-transparent bg-clip-text bg-gradient-to-r from-emerald-500 to-teal-400">
+              <span className="text-[hsl(var(--primary))]">
                 {locale === "hy" ? "Առաջարկներ" : locale === "ru" ? "Предложения" : "Offers"}
               </span>
             </h2>
@@ -472,7 +464,7 @@ export default function ExchangePage() {
               {/* Categories Bar */}
               <div className="flex justify-start items-center gap-3 md:gap-6 mb-8 flex-wrap sm:flex-nowrap overflow-visible relative z-30">
                 {/* Primary Filters */}
-                <div className="inline-flex items-center p-1.5 bg-[hsl(var(--muted))]/30 border border-[hsl(var(--border))]/50 rounded-full shadow-inner backdrop-blur-md shrink-0 relative z-40">
+                <div className="inline-flex items-center p-1.5 bg-[hsl(var(--muted))]/60 border border-[hsl(var(--border))] rounded-full shrink-0 relative z-40">
                   {/* All Button with Price Sort Click Dropdown */}
                   <div className="relative inline-block" ref={sortDropdownRef}>
                     <button
@@ -484,29 +476,29 @@ export default function ExchangePage() {
                           setIsSortDropdownOpen(true);
                         }
                       }}
-                      className={`relative px-6 py-2.5 rounded-full text-sm font-bold whitespace-nowrap transition-all duration-300 flex items-center gap-1.5 cursor-pointer ${offerCategory === 'All'
-                        ? 'bg-emerald-500 !text-white text-white shadow-lg shadow-emerald-500/30'
-                        : 'bg-transparent text-[hsl(var(--muted-foreground))] hover:text-[hsl(var(--foreground))] hover:bg-[hsl(var(--muted))]/80'
+                      className={`relative px-6 py-2 rounded-full text-sm font-semibold whitespace-nowrap transition-all duration-300 flex items-center gap-1.5 cursor-pointer ${offerCategory === 'All'
+                        ? 'bg-[hsl(var(--primary))] text-[hsl(var(--primary-foreground))] shadow-sm'
+                        : 'bg-transparent text-[hsl(var(--muted-foreground))] hover:text-[hsl(var(--foreground))] hover:bg-[hsl(var(--muted))]'
                         }`}
                     >
-                      <span className={offerCategory === 'All' ? '!text-white text-white' : ''}>
+                      <span>
                         {locale === "hy" ? "Բոլորը" : locale === "ru" ? "Все" : "All"}
                       </span>
-                      {sortOrder === 'highToLow' && <ArrowDown className="w-3.5 h-3.5 !text-white text-white" />}
-                      {sortOrder === 'lowToHigh' && <ArrowUp className="w-3.5 h-3.5 !text-white text-white" />}
+                      {sortOrder === 'highToLow' && <ArrowDown className="w-3.5 h-3.5" strokeWidth={1.5} />}
+                      {sortOrder === 'lowToHigh' && <ArrowUp className="w-3.5 h-3.5" strokeWidth={1.5} />}
                     </button>
 
                     {/* Click Dropdown Popup for Price Sorting */}
                     {offerCategory === 'All' && (
                       <div className={`absolute top-full left-0 pt-2 transition-all duration-300 z-[100] ${isSortDropdownOpen ? 'opacity-100 visible translate-y-0 pointer-events-auto' : 'opacity-0 invisible translate-y-2 pointer-events-none'}`}>
-                        <div className="inline-flex items-center p-1 bg-[hsl(var(--card))]/95 border border-[hsl(var(--border))] rounded-2xl shadow-2xl backdrop-blur-xl ring-1 ring-[hsl(var(--border))]/50 whitespace-nowrap">
+                        <div className="inline-flex items-center p-1 bg-[hsl(var(--popover))] border border-[hsl(var(--border))] rounded-2xl shadow-lg dark:shadow-none whitespace-nowrap">
                           <button
                             onClick={() => {
                               setSortOrder(prev => prev === 'highToLow' ? 'default' : 'highToLow');
                               setIsSortDropdownOpen(false);
                             }}
-                            className={`px-4 py-2 rounded-xl text-xs font-bold transition-all duration-300 flex items-center gap-1.5 cursor-pointer ${sortOrder === 'highToLow'
-                              ? 'bg-emerald-500 text-white shadow-md shadow-emerald-500/25'
+                            className={`px-4 py-2 rounded-xl text-xs font-semibold transition-all duration-300 flex items-center gap-1.5 cursor-pointer ${sortOrder === 'highToLow'
+                              ? 'bg-[hsl(var(--primary))] text-[hsl(var(--primary-foreground))]'
                               : 'bg-transparent text-[hsl(var(--muted-foreground))] hover:text-[hsl(var(--foreground))] hover:bg-[hsl(var(--muted))]/60'
                               }`}
                           >
@@ -712,19 +704,15 @@ export default function ExchangePage() {
 
       {/* Congratulatory Success Modal */}
       {successModal && (
-        <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-[100] flex items-center justify-center p-4 animate-in fade-in duration-200">
-          <div className="bg-[hsl(var(--card))] border border-[hsl(var(--border))] rounded-3xl p-6 max-w-sm w-full shadow-2xl space-y-4 text-center animate-in zoom-in-95 duration-200 relative overflow-hidden">
-            {/* Decorative background glow */}
-            <div className="absolute -top-12 -left-12 w-28 h-28 bg-emerald-500/20 rounded-full blur-2xl pointer-events-none" />
-            <div className="absolute -bottom-12 -right-12 w-28 h-28 bg-teal-500/20 rounded-full blur-2xl pointer-events-none" />
-
-            {/* Decorative icon */}
-            <div className="w-16 h-16 rounded-2xl bg-gradient-to-tr from-emerald-500/20 to-teal-500/20 border border-emerald-500/30 text-emerald-500 flex items-center justify-center mx-auto shadow-lg shadow-emerald-500/10">
-              <CheckCircle2 className="w-9 h-9 animate-in zoom-in duration-300" />
+        <div className="fixed inset-0 bg-black/50 backdrop-blur-[2px] z-[100] flex items-center justify-center p-4 animate-in fade-in duration-200">
+          <div className="bg-[hsl(var(--card))] border border-[hsl(var(--border))] rounded-3xl p-6 max-w-sm w-full shadow-xl dark:shadow-none space-y-4 text-center animate-in zoom-in-95 duration-200 relative overflow-hidden">
+            {/* Icon */}
+            <div className="w-14 h-14 rounded-2xl bg-[hsl(var(--primary))]/10 border border-[hsl(var(--primary))]/25 text-[hsl(var(--primary))] flex items-center justify-center mx-auto">
+              <CheckCircle2 className="w-7 h-7" strokeWidth={1.5} />
             </div>
 
             <div>
-              <span className="inline-block px-3 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/20 text-emerald-500 text-[11px] font-extrabold uppercase tracking-wider mb-2">
+              <span className="inline-block px-3 py-1 rounded-full bg-[hsl(var(--primary))]/10 border border-[hsl(var(--primary))]/20 text-[hsl(var(--primary))] text-[11px] font-bold uppercase tracking-wider mb-2">
                 {locale === "hy" ? "Փոխանակումը հաստատված է" : locale === "ru" ? "Обмен подтвержден" : "Exchange Confirmed"}
               </span>
               <h3 className="text-xl font-black text-[hsl(var(--foreground))] tracking-tight">
@@ -868,7 +856,7 @@ export default function ExchangePage() {
               </div>
 
               {Number(qrAmount) > 0 && Number(qrAmount) <= ((currentUser as any)?.treeoCoins || 0) ? (
-                <div className="p-4 bg-white rounded-2xl shadow-sm border border-slate-100 flex flex-col items-center justify-center">
+                <div className="p-4 bg-[#fcfbf8] rounded-2xl shadow-sm border border-[hsl(var(--border))] flex flex-col items-center justify-center">
                   <QRCodeSVG
                     value={JSON.stringify({
                       action: "PAYMENT",

@@ -584,23 +584,23 @@ export default function Navbar() {
                 >
                   {t.nav.exchange || "Exchange"}
                   <div className="flex items-center overflow-hidden transition-all duration-300 max-w-0 opacity-0 group-hover/exchange:max-w-[24px] group-hover/exchange:opacity-100 group-hover/exchange:ml-1">
-                    <ArrowUp className="w-3.5 h-3.5 text-emerald-500 -mr-1 animate-bounce" style={{ animationDelay: '0ms' }} />
-                    <ArrowDown className="w-3.5 h-3.5 text-emerald-500 animate-bounce" style={{ animationDelay: '500ms' }} />
+                    <ArrowUp className="w-3.5 h-3.5 text-emerald-700 dark:text-emerald-400 -mr-1" strokeWidth={1.5} />
+                    <ArrowDown className="w-3.5 h-3.5 text-emerald-700 dark:text-emerald-400" strokeWidth={1.5} />
                   </div>
                 </Link>
 
                 {/* Exchange Coins Hover Popup */}
                 {pathname !== "/exchange" && Boolean(currentUser) && !isBusinessUser && (
                   <div className="absolute top-[120%] left-1/2 -translate-x-1/2 opacity-0 invisible group-hover/exchange:opacity-100 group-hover/exchange:visible group-hover/exchange:translate-y-0 translate-y-2 transition-all duration-300 z-50 pointer-events-none group-hover/exchange:pointer-events-auto">
-                    <div className="relative bg-[hsl(var(--background))]/95 backdrop-blur-xl px-3.5 py-1.5 rounded-xl border border-[hsl(var(--border))] shadow-xl whitespace-nowrap">
-                      <div className="absolute -top-1.5 left-1/2 -translate-x-1/2 w-3 h-3 bg-[hsl(var(--background))]/95 border-t border-l border-[hsl(var(--border))] rotate-45 backdrop-blur-xl" />
-                      <h3 className="relative text-lg font-black text-[hsl(var(--foreground))] tracking-tight flex items-baseline gap-1">
+                    <div className="relative bg-[hsl(var(--popover))] px-3.5 py-1.5 rounded-xl border border-[hsl(var(--border))] shadow-lg dark:shadow-none whitespace-nowrap">
+                      <div className="absolute -top-1.5 left-1/2 -translate-x-1/2 w-3 h-3 bg-[hsl(var(--popover))] border-t border-l border-[hsl(var(--border))] rotate-45" />
+                      <h3 className="relative text-lg font-bold text-[hsl(var(--foreground))] tracking-tight flex items-baseline gap-1">
                         {(() => {
                           const uKey = currentUser?.username || currentUser?.email || (currentUser as any)?.id || "";
                           const savedCoins = uKey && typeof localStorage !== "undefined" ? localStorage.getItem(`armbiz_user_coins_${uKey}`) : null;
                           if (savedCoins !== null && !isNaN(Number(savedCoins))) return Number(savedCoins);
                           return (currentUser as any)?.treeoCoins || 0;
-                        })()} <span className="text-emerald-500 text-[10px] font-extrabold uppercase tracking-[0.15em] drop-shadow-sm">Coins</span>
+                        })()} <span className="text-emerald-700 dark:text-emerald-400 text-[10px] font-bold uppercase tracking-[0.14em]">Coins</span>
                       </h3>
                     </div>
                   </div>
@@ -694,7 +694,7 @@ export default function Navbar() {
                           : "opacity-0 invisible pointer-events-none group-hover/fav:opacity-100 group-hover/fav:visible group-hover/fav:pointer-events-auto"
                           }`}
                       >
-                        <div className="rounded-2xl border border-[hsl(var(--border))] bg-[hsl(var(--card))]/95 backdrop-blur-xl shadow-2xl p-2.5">
+                        <div className="rounded-2xl border border-[hsl(var(--border))] bg-[hsl(var(--popover))] shadow-lg dark:shadow-none p-2.5">
                           <div className="text-xs font-semibold text-[hsl(var(--muted-foreground))] px-2 py-1.5 mb-1 border-b border-[hsl(var(--border))]/50 flex items-center justify-between">
                             <span>{locale === 'hy' ? "Պահպանված Վայրեր" : locale === 'ru' ? "Сохраненные места" : "Saved Places"}</span>
                             <span className="text-[10px] bg-amber-500/10 text-amber-600 dark:text-amber-400 font-bold px-1.5 py-0.5 rounded-full">{favorites.length}</span>
@@ -713,7 +713,7 @@ export default function Navbar() {
                                       {logo ? (
                                         <img src={logo} alt={fav.name} className="w-8 h-8 rounded bg-[hsl(var(--background))] object-cover shrink-0" />
                                       ) : (
-                                        <div className="w-8 h-8 rounded bg-gradient-to-br from-emerald-500 to-teal-600 flex items-center justify-center text-white text-xs font-bold shrink-0">
+                                        <div className="w-8 h-8 rounded bg-[#2d8a64] flex items-center justify-center text-[#fcfbf8] text-xs font-bold shrink-0">
                                           {fav.name?.charAt(0)?.toUpperCase() || "B"}
                                         </div>
                                       )}
@@ -963,17 +963,17 @@ export default function Navbar() {
                                 e.preventDefault();
                                 navigateToBusiness(biz);
                               }}
-                              className={`w-full px-4 py-2.5 flex items-center gap-3 transition-colors cursor-pointer border-b border-black/5 dark:border-white/5 last:border-0 ${isSelected ? "bg-[#00C853]/10 text-[#00C853] font-semibold" : "hover:bg-black/5 dark:hover:bg-white/5"
+                              className={`w-full px-4 py-2.5 flex items-center gap-3 transition-colors cursor-pointer border-b border-[hsl(var(--border))]/60 last:border-0 ${isSelected ? "bg-[hsl(var(--primary))]/10 text-[hsl(var(--primary))] font-semibold" : "hover:bg-[hsl(var(--muted))]/60"
                                 }`}
                             >
                               {imageUrl ? (
                                 <img
                                   src={imageUrl}
                                   alt={biz.name}
-                                  className="h-10 w-10 rounded-lg object-cover border border-black/10 dark:border-white/10 shrink-0 shadow-sm"
+                                  className="h-10 w-10 rounded-lg object-cover border border-[hsl(var(--border))] shrink-0"
                                 />
                               ) : (
-                                <div className="h-10 w-10 rounded-lg bg-gradient-to-br from-[#00C853]/20 to-[#00C853]/5 border border-[#00C853]/20 flex items-center justify-center text-sm font-black text-[#00C853] shrink-0">
+                                <div className="h-10 w-10 rounded-lg bg-[hsl(var(--primary))]/12 border border-[hsl(var(--primary))]/20 flex items-center justify-center text-sm font-bold text-[hsl(var(--primary))] shrink-0">
                                   {biz.name?.charAt(0)?.toUpperCase() || "B"}
                                 </div>
                               )}
@@ -982,7 +982,7 @@ export default function Navbar() {
                                 <div className="text-xs font-bold text-[hsl(var(--foreground))] truncate flex items-center gap-1.5">
                                   <span className="truncate">{biz.name}</span>
                                   {biz.verified && (
-                                    <span className="text-blue-500 shrink-0 text-[11px]" title="Verified">
+                                    <span className="text-[hsl(var(--primary))] shrink-0 text-[11px]" title="Verified">
                                       ✓
                                     </span>
                                   )}

@@ -7,6 +7,7 @@ import { useI18n } from "@/i18n";
 import { useAlert } from "@/context/AlertContext";
 import { Plus, Trash2, Edit2, Coins, Tag, RefreshCw, Heart, Lock, Image as ImageIcon, Camera, Upload, X } from "lucide-react";
 import { compressImageFile } from "@/lib/imageUtils";
+import MenuLoyaltySettingsCard from "@/components/dashboard/MenuLoyaltySettingsCard";
 
 interface ExchangeOffer {
   _id: string;
@@ -226,7 +227,9 @@ export default function DashboardExchange() {
   const isStarterPlan = activePlan === "starter" || activePlan === "start" || activePlan === "free";
 
   return (
-    <div className="p-6">
+    <div className="p-6 space-y-6">
+      <MenuLoyaltySettingsCard businessId={businessId} />
+
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-6">
         <div>
           <h1 className="text-2xl font-bold text-[hsl(var(--foreground))]">{t.dashboard.exchangeOffers.title}</h1>

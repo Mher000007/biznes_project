@@ -17,7 +17,7 @@ export default function Footer() {
   return (
     <footer className="border-t border-[hsl(var(--border))] bg-[hsl(var(--card))] text-[hsl(var(--foreground))]">
       <div className="mx-auto max-w-6xl px-5 sm:px-8">
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-8 py-12">
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-10 py-16">
           <div className="col-span-2 sm:col-span-1">
             <Link href="/" className="mb-3 block">
               <img src="/logo1.png" alt="Treeo Logo" style={{ height: '7rem' }} className="w-auto object-contain" />
@@ -53,6 +53,7 @@ export default function Footer() {
                 [t.nav.home, "/"],
                 [t.nav.discover, "/discover"],
                 [t.nav.about, "/about"],
+                [locale === "hy" ? "Գործընկերներ" : locale === "ru" ? "Партнёрам" : "For Partners", "/partners"],
                 ["FAQ", "/about#faq"],
                 [t.nav.exchange || "Exchange", "/exchange"]
               ].map(([label, href]) => (

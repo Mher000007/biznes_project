@@ -8,6 +8,7 @@ import DailySummary from '../models/DailySummary.js';
 import { asyncHandler } from '../middleware/errorHandler.js';
 import mongoose from 'mongoose';
 import { triggerBookingWebhook } from '../utils/n8n.js';
+import { calculateMenuCoins, resolveMenuCoinsPercent } from '../utils/menuLoyalty.js';
 
 function generateVerificationCode(): string {
   const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -78,6 +79,19 @@ export const createBooking = asyncHandler(async (req: Request & { user?: any }, 
   const numericTotal = Number(totalPrice) || 0;
   const computedDeposit = depositAmount !== undefined ? Number(depositAmount) : Math.round(numericTotal / 2);
   const isDepositPaid = paymentStatus === 'deposit_paid' || (Number(paidAmount) > 0);
+  const safeCustomItems = Array.isArray(customMenuItems) ? customMenuItems : [];
+  const rawItemsSubtotal = safeCustomItems.reduce((sum: number, item: any) => {
+    const qty = Math.max(0, Number(item?.quantity) || 0);
+    const unit = Math.max(0, Number(item?.unitPrice) || 0);
+    return sum + qty * unit;
+  }, 0);
+  const customMenuSubtotal =
+    safeCustomItems.length > 0
+      ? Math.min(Math.round(rawItemsSubtotal), Math.max(0, Math.round(numericTotal)))
+      : 0;
+  const earnedCoinsPercent = resolveMenuCoinsPercent(businessExists as any);
+  const coinsBasisAmount = customMenuSubtotal > 0 ? customMenuSubtotal : numericTotal;
+  const earnedCoins = calculateMenuCoins(coinsBasisAmount, earnedCoinsPercent);
 
   const booking = new Booking({
     business: businessId,
@@ -92,7 +106,10 @@ export const createBooking = asyncHandler(async (req: Request & { user?: any }, 
     paidAmount: isDepositPaid ? (Number(paidAmount) || computedDeposit) : 0,
     paymentStatus: isDepositPaid ? 'deposit_paid' : (paymentStatus || 'unpaid'),
     paymentCardLast4: paymentCardLast4 || undefined,
-    customMenuItems: Array.isArray(customMenuItems) ? customMenuItems : undefined,
+    customMenuItems: safeCustomItems.length > 0 ? safeCustomItems : undefined,
+    customMenuSubtotal,
+    earnedCoinsPercent,
+    earnedCoins,
     customRequests: customRequests || undefined,
     notes,
     locationId: locationId || undefined,
@@ -402,32 +419,39 @@ export const verifyBookingQr = asyncHandler(async (req: Request & { user?: any }
   booking.verificationCode = undefined;
   await booking.save();
 
-  // 1% Cashback Coins Reward logic when business completes booking
-  if (booking.totalPrice && booking.totalPrice > 0) {
-    const coinsToCredit = Math.floor(booking.totalPrice * 0.01);
-    if (coinsToCredit > 0) {
-      let customerUser = null;
-      if (booking.customerUserId) {
-        customerUser = await User.findById(booking.customerUserId);
-      }
-      if (!customerUser && booking.customerPhone) {
-        const cleanPhone = booking.customerPhone.replace(/\D/g, "");
-        customerUser = await User.findOne({
-          $or: [
-            { phone: booking.customerPhone },
-            { phone: cleanPhone },
-            { phone: `+${cleanPhone}` }
-          ]
-        });
-      }
-      if (!customerUser && booking.customerName) {
-        customerUser = await User.findOne({ name: new RegExp(`^${booking.customerName.trim()}$`, "i") });
-      }
+  // Cashback Coins Reward logic when business completes booking
+  const fallbackPercent = resolveMenuCoinsPercent(business);
+  const coinsToCredit =
+    typeof booking.earnedCoins === 'number'
+      ? Math.max(0, Math.floor(booking.earnedCoins))
+      : booking.totalPrice && booking.totalPrice > 0
+        ? calculateMenuCoins(booking.totalPrice, fallbackPercent)
+        : 0;
+  let creditedCoins = 0;
 
-      if (customerUser) {
-        customerUser.treeoCoins = (customerUser.treeoCoins || 0) + coinsToCredit;
-        await customerUser.save();
-      }
+  if (coinsToCredit > 0) {
+    let customerUser = null;
+    if (booking.customerUserId) {
+      customerUser = await User.findById(booking.customerUserId);
+    }
+    if (!customerUser && booking.customerPhone) {
+      const cleanPhone = booking.customerPhone.replace(/\D/g, "");
+      customerUser = await User.findOne({
+        $or: [
+          { phone: booking.customerPhone },
+          { phone: cleanPhone },
+          { phone: `+${cleanPhone}` }
+        ]
+      });
+    }
+    if (!customerUser && booking.customerName) {
+      customerUser = await User.findOne({ name: new RegExp(`^${booking.customerName.trim()}$`, "i") });
+    }
+
+    if (customerUser) {
+      customerUser.treeoCoins = (customerUser.treeoCoins || 0) + coinsToCredit;
+      await customerUser.save();
+      creditedCoins = coinsToCredit;
     }
   }
 
@@ -437,6 +461,7 @@ export const verifyBookingQr = asyncHandler(async (req: Request & { user?: any }
     data: {
       ...booking.toObject(),
       verifiedCode: archivedCode,
+      creditedCoins,
     },
   });
 });

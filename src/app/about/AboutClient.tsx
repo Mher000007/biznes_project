@@ -112,32 +112,51 @@ export default function AboutClient() {
               {t.about.story.title}
             </h2>
             <p className={styles.storyText}>
-              {t.about.story.p1.replace('**', '').replace('**', '') /* simplistic parsing */}
+              {t.about.story.p1.replace('**', '').replace('**', '')}
             </p>
             <p className={styles.storyText}>{t.about.story.p2}</p>
             <p className={styles.storyText}>{t.about.story.p3}</p>
           </div>
 
-          <div className={styles.storyVisualInner}>
-            <div className={styles.cardsStack}>
-              {storyCards.map((c) => (
-                <div key={c.title} className={styles.floatingCard}>
-                  <div className={styles.cardHeader}>
-                    <div className={styles.iconWrapper} style={{ background: c.color, color: "#fff" }}>
-                      <Utensils />
-                    </div>
-                    <div className={styles.cardTitle}>{c.title}</div>
+          <div className="space-y-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div className="sm:col-span-2 rounded-2xl overflow-hidden border border-[hsl(var(--border))] aspect-[16/10] bg-[hsl(var(--card))]">
+                <img
+                  src="/images/editorial/courtyard-dining.jpg"
+                  alt="Treeo Courtyard Dining"
+                  className="w-full h-full object-cover transition-transform duration-700 ease-out hover:scale-[1.025]"
+                />
+              </div>
+              <div className="rounded-2xl overflow-hidden border border-[hsl(var(--border))] aspect-[16/10] bg-[hsl(var(--card))]">
+                <img
+                  src="/images/editorial/artisan-coffee.jpg"
+                  alt="Treeo Specialty Cafe"
+                  className="w-full h-full object-cover transition-transform duration-700 ease-out hover:scale-[1.025]"
+                />
+              </div>
+              <div className="rounded-2xl overflow-hidden border border-[hsl(var(--border))] aspect-[16/10] bg-[hsl(var(--card))]">
+                <img
+                  src="/images/editorial/evening-hospitality.jpg"
+                  alt="Treeo Evening Hospitality"
+                  className="w-full h-full object-cover transition-transform duration-700 ease-out hover:scale-[1.025]"
+                />
+              </div>
+            </div>
+
+            <div className="grid grid-cols-2 gap-2.5">
+              {storyCards.slice(0, 4).map((c) => (
+                <div
+                  key={c.title}
+                  className="flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl border border-[hsl(var(--border))] bg-[hsl(var(--card))]"
+                >
+                  <div className="flex items-center gap-2 min-w-0">
+                    <Utensils className="w-3.5 h-3.5 text-emerald-700 dark:text-emerald-400 shrink-0" strokeWidth={1.5} />
+                    <span className="text-xs font-medium text-[hsl(var(--foreground))] truncate">{c.title}</span>
                   </div>
-                  <div className={styles.cardMeta}>
-                    <div className={styles.cardRating}>
-                      <Star fill="currentColor" stroke="none" />
-                      {c.rating}
-                    </div>
-                    <div className={styles.cardLocation}>
-                      <MapPin />
-                      {c.location}
-                    </div>
-                  </div>
+                  <span className="inline-flex items-center gap-1 text-[11px] text-[hsl(var(--muted-foreground))] shrink-0">
+                    <Star className="w-3 h-3 text-amber-500 fill-amber-500" strokeWidth={1.5} />
+                    {c.rating}
+                  </span>
                 </div>
               ))}
             </div>
@@ -160,35 +179,17 @@ export default function AboutClient() {
         <div className={styles.featuresGrid}>
           {t.about.userFeatures.items.map((f, i) => {
             const icons = [
-              <Search size={22} />,
-              <CalendarCheck size={22} />,
-              <Utensils size={22} />,
-              <Map size={22} />,
-              <Star size={22} />,
-              <BadgeCheck size={22} />
+              <Search size={18} strokeWidth={1.5} key="s" />,
+              <CalendarCheck size={18} strokeWidth={1.5} key="c" />,
+              <Utensils size={18} strokeWidth={1.5} key="u" />,
+              <Map size={18} strokeWidth={1.5} key="m" />,
+              <Star size={18} strokeWidth={1.5} key="st" />,
+              <BadgeCheck size={18} strokeWidth={1.5} key="b" />
             ];
-            const colors = [
-              "220, 85%, 60%", // Blue
-              "145, 65%, 45%", // Green
-              "30, 90%, 55%",  // Orange
-              "260, 75%, 60%", // Purple
-              "45, 95%, 55%",  // Yellow
-              "165, 65%, 45%"  // Teal
-            ];
-            
+
             return (
-              <div 
-                key={f.title} 
-                className={styles.featureCard}
-                style={{ "--hover-glow": `hsla(${colors[i]}, 0.08)` } as React.CSSProperties}
-              >
-                <div 
-                  className={styles.featureIconWrap} 
-                  style={{ 
-                    background: `hsla(${colors[i]}, 0.12)`,
-                    color: `hsl(${colors[i]})`
-                  }}
-                >
+              <div key={f.title} className={styles.featureCard}>
+                <div className={styles.featureIconWrap}>
                   <div className={styles.featureIcon}>{icons[i]}</div>
                 </div>
                 <h3 className={styles.featureTitle}>{f.title}</h3>

@@ -10,6 +10,24 @@ interface SlideItem {
   isVideo: boolean;
 }
 
+const EDITORIAL_HERO_FALLBACKS: SlideItem[] = [
+  {
+    src: "/images/editorial/courtyard-dining.jpg",
+    alt: "Treeo Courtyard Dining Experience in Yerevan",
+    isVideo: false,
+  },
+  {
+    src: "/images/editorial/evening-hospitality.jpg",
+    alt: "Treeo Evening Restaurant Ambiance",
+    isVideo: false,
+  },
+  {
+    src: "/images/editorial/artisan-coffee.jpg",
+    alt: "Treeo Morning Specialty Cafe Table",
+    isVideo: false,
+  },
+];
+
 export default function HeroSection() {
   const [slides, setSlides] = useState<SlideItem[]>([]);
   const [current, setCurrent] = useState(0);
@@ -78,11 +96,11 @@ export default function HeroSection() {
           });
           setSlides(loadedSlides);
         } else {
-          setSlides([]);
+          setSlides(EDITORIAL_HERO_FALLBACKS);
         }
       } catch (err: any) {
         console.log("Failed to load hero images:", err?.message || "Error");
-        setSlides([]);
+        setSlides(EDITORIAL_HERO_FALLBACKS);
       }
     };
     fetchHeroImages();
@@ -138,7 +156,7 @@ export default function HeroSection() {
     : 5;
 
   return (
-    <section className="hero-section pt-16 pb-12 sm:pt-32 sm:pb-24 relative overflow-hidden h-[350px] sm:min-h-[500px] lg:min-h-[580px] flex items-center bg-slate-950">
+    <section className="hero-section pt-16 pb-12 sm:pt-32 sm:pb-24 relative overflow-hidden h-[350px] sm:min-h-[500px] lg:min-h-[580px] flex items-center bg-[#15171a]">
       {/* Background Slideshow */}
       <div className="absolute inset-0 z-0">
         {slides.map((slide, i) => {
@@ -260,9 +278,9 @@ export default function HeroSection() {
           aria-label={isPlaying ? "Pause slideshow" : "Play slideshow"}
         >
           {isPlaying ? (
-            <Pause className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-[#EBEBEB] opacity-40 group-hover:opacity-100 group-hover:text-white transition-all duration-300" />
+            <Pause strokeWidth={1.5} className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-[#EBEBEB] opacity-50 group-hover:opacity-100 group-hover:text-white transition-all duration-500" />
           ) : (
-            <Play className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-[#EBEBEB] opacity-40 group-hover:opacity-100 group-hover:text-white transition-all duration-300 fill-current" />
+            <Play strokeWidth={1.5} className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-[#EBEBEB] opacity-50 group-hover:opacity-100 group-hover:text-white transition-all duration-500 fill-current" />
           )}
         </button>
       </div>

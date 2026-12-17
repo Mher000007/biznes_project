@@ -976,7 +976,7 @@ export default function BusinessProfilePage() {
                   alt={business.name}
                 />
               ) : (
-                <div className="w-full h-full rounded-full bg-violet-600 flex items-center justify-center text-white text-xl font-bold uppercase cursor-pointer">
+                <div className="w-full h-full rounded-full bg-[#25332d] flex items-center justify-center text-[#eae7e0] text-xl font-bold uppercase cursor-pointer">
                   {business.name[0]}
                 </div>
               )}

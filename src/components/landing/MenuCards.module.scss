@@ -42,11 +42,11 @@
   flex: 1 1 auto;
   border-radius: 18px;
   transform: translate3d(0, 0, 0);
-  transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+  transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
   will-change: transform;
 }
 
-/* Clean card borders & shadows (base + opacity-faded emerald hover layer) */
+/* Clean card borders & shadows (base + opacity-faded hairline hover layer) */
 .shell {
   position: absolute;
   inset: 0;
@@ -58,19 +58,19 @@
 .shellBase {
   z-index: 0;
   border: 1px solid hsl(var(--border));
-  box-shadow: 0 6px 14px rgb(0 0 0 / 0.06);
+  box-shadow: 0 2px 14px -4px rgb(15 23 42 / 0.04);
 
   :global(.dark) & {
-    box-shadow: 0 8px 16px rgb(0 0 0 / 0.32);
+    box-shadow: 0 8px 24px -10px rgb(0 0 0 / 0.32);
   }
 }
 
 .shellHover {
   z-index: 1;
   opacity: 0;
-  border: 1px solid hsl(var(--ticket-accent) / 0.85);
-  box-shadow: 0 16px 22px hsl(var(--ticket-accent) / 0.18);
-  transition: opacity 0.24s ease;
+  border: 1px solid hsl(var(--ticket-accent) / 0.38);
+  box-shadow: 0 16px 36px -14px rgb(15 23 42 / 0.1);
+  transition: opacity 0.45s cubic-bezier(0.22, 1, 0.36, 1);
   will-change: opacity;
 }
 
@@ -100,10 +100,10 @@
   opacity: 0;
   z-index: 1;
   background: radial-gradient(circle closest-side,
-      hsl(var(--ticket-accent) / 0.15),
+      hsl(var(--ticket-accent) / 0.07),
       transparent 100%);
   transform: translate3d(var(--mx), var(--my), 0);
-  transition: opacity 0.22s ease;
+  transition: opacity 0.4s ease;
   will-change: transform, opacity;
 }
 
@@ -179,7 +179,7 @@
 /* Only enable hover animations on true pointer devices so touchscreens avoid sticky tooltips */
 @media (hover: hover) and (pointer: fine) {
   .card:hover .lift {
-    transform: translate3d(0, -5px, 0);
+    transform: translate3d(0, -3px, 0);
   }
 
   .card:hover .shellHover {
@@ -198,7 +198,7 @@
   .card:hover .badge {
     color: #ffffff;
     border-color: hsl(var(--ticket-accent-fill));
-    transform: scale(1.08);
+    transform: scale(1.04);
   }
 
   .card:hover .badgeFill {
@@ -206,7 +206,7 @@
   }
 
   .card:hover .badgeIcon {
-    transform: rotate(-8deg);
+    transform: rotate(-4deg);
   }
 }
 

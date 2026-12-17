@@ -1343,8 +1343,8 @@ export default function UserProfileDashboard() {
               
               <button
                 onClick={() => setActiveTab("security")}
-                className={`h-10 sm:h-11 px-4 sm:px-5 text-[13px] font-bold rounded-xl transition-all flex items-center justify-center gap-2 w-full sm:w-auto lg:w-full border cursor-pointer active:scale-[0.98] shadow-sm hover:shadow-md ${activeTab === "security"
-                  ? "bg-slate-900 text-white dark:bg-white dark:text-slate-950 border-slate-900 dark:border-white"
+                className={`h-10 sm:h-11 px-4 sm:px-5 text-[13px] font-bold rounded-xl transition-all flex items-center justify-center gap-2 w-full sm:w-auto lg:w-full border cursor-pointer active:scale-[0.98] shadow-sm ${activeTab === "security"
+                  ? "bg-[hsl(var(--foreground))] text-[hsl(var(--background))] border-[hsl(var(--foreground))]"
                   : "bg-[hsl(var(--card))] text-[hsl(var(--foreground))] border-[hsl(var(--border))] hover:bg-[hsl(var(--muted))]"
                   }`}
               >
@@ -1421,7 +1421,7 @@ export default function UserProfileDashboard() {
           <button
             onClick={() => setActiveTab("profile")}
             className={`px-4 py-2.5 text-xs font-bold rounded-xl transition-all flex items-center justify-center md:justify-start gap-2 md:gap-3 shrink-0 border cursor-pointer w-auto md:w-full text-center md:text-left ${activeTab === "profile"
-              ? "bg-slate-900 text-white dark:bg-white dark:text-slate-950 border-slate-900 dark:border-white shadow-md"
+              ? "bg-[hsl(var(--foreground))] text-[hsl(var(--background))] border-[hsl(var(--foreground))] shadow-sm"
               : "bg-[hsl(var(--card))] text-[hsl(var(--muted-foreground))] border-[hsl(var(--border))] hover:bg-[hsl(var(--muted))] hover:text-[hsl(var(--foreground))]"
               }`}
           >
@@ -1432,15 +1432,15 @@ export default function UserProfileDashboard() {
           <button
             onClick={() => setActiveTab("favorites")}
             className={`px-4 py-2.5 text-xs font-bold rounded-xl transition-all flex items-center justify-center md:justify-start gap-2 md:gap-3 shrink-0 border cursor-pointer w-auto md:w-full text-center md:text-left ${activeTab === "favorites"
-              ? "bg-slate-900 text-white dark:bg-white dark:text-slate-950 border-slate-900 dark:border-white shadow-md"
+              ? "bg-[hsl(var(--foreground))] text-[hsl(var(--background))] border-[hsl(var(--foreground))] shadow-sm"
               : "bg-[hsl(var(--card))] text-[hsl(var(--muted-foreground))] border-[hsl(var(--border))] hover:bg-[hsl(var(--muted))] hover:text-[hsl(var(--foreground))]"
               }`}
           >
             <Bookmark className="w-3.5 h-3.5" />
             {locale === "hy" ? "Իմ Նախընտրածները" : locale === "ru" ? "Избранное" : "Saved Places"}
-            <span className={`px-2 py-0.5 rounded-full text-[11px] font-black transition-colors ${activeTab === "favorites"
-              ? "bg-white text-slate-950 dark:bg-slate-950 dark:text-white shadow-sm"
-              : "bg-[hsl(var(--muted))] text-[hsl(var(--foreground))] dark:bg-slate-800 dark:text-slate-200"
+            <span className={`px-2 py-0.5 rounded-full text-[11px] font-bold transition-colors ${activeTab === "favorites"
+              ? "bg-[hsl(var(--background))]/20 text-[hsl(var(--background))]"
+              : "bg-[hsl(var(--muted))] text-[hsl(var(--foreground))]"
               }`}>
               {savedBusinesses.length}
             </span>
@@ -1449,15 +1449,15 @@ export default function UserProfileDashboard() {
           <button
             onClick={() => setActiveTab("bookings")}
             className={`px-4 py-2.5 text-xs font-bold rounded-xl transition-all flex items-center justify-center md:justify-start gap-2 md:gap-3 shrink-0 border cursor-pointer w-auto md:w-full text-center md:text-left ${activeTab === "bookings"
-              ? "bg-slate-900 text-white dark:bg-white dark:text-slate-950 border-slate-900 dark:border-white shadow-md"
+              ? "bg-[hsl(var(--foreground))] text-[hsl(var(--background))] border-[hsl(var(--foreground))] shadow-sm"
               : "bg-[hsl(var(--card))] text-[hsl(var(--muted-foreground))] border-[hsl(var(--border))] hover:bg-[hsl(var(--muted))] hover:text-[hsl(var(--foreground))]"
               }`}
           >
             <Calendar className="w-3.5 h-3.5" />
             {locale === "hy" ? "Իմ Ամրագրումները" : locale === "ru" ? "Мои бронирования" : "My Bookings"}
-            <span className={`px-2 py-0.5 rounded-full text-[11px] font-black transition-colors ${activeTab === "bookings"
-              ? "bg-white text-slate-950 dark:bg-slate-950 dark:text-white shadow-sm"
-              : "bg-[hsl(var(--muted))] text-[hsl(var(--foreground))] dark:bg-slate-800 dark:text-slate-200"
+            <span className={`px-2 py-0.5 rounded-full text-[11px] font-bold transition-colors ${activeTab === "bookings"
+              ? "bg-[hsl(var(--background))]/20 text-[hsl(var(--background))]"
+              : "bg-[hsl(var(--muted))] text-[hsl(var(--foreground))]"
               }`}>
               {userBookings.length}
             </span>
@@ -1466,15 +1466,15 @@ export default function UserProfileDashboard() {
           <button
             onClick={() => setActiveTab("reviews")}
             className={`px-4 py-2.5 text-xs font-bold rounded-xl transition-all flex items-center justify-center md:justify-start gap-2 md:gap-3 shrink-0 border cursor-pointer w-auto md:w-full text-center md:text-left ${activeTab === "reviews"
-              ? "bg-slate-900 text-white dark:bg-white dark:text-slate-950 border-slate-900 dark:border-white shadow-md"
+              ? "bg-[hsl(var(--foreground))] text-[hsl(var(--background))] border-[hsl(var(--foreground))] shadow-sm"
               : "bg-[hsl(var(--card))] text-[hsl(var(--muted-foreground))] border-[hsl(var(--border))] hover:bg-[hsl(var(--muted))] hover:text-[hsl(var(--foreground))]"
               }`}
           >
             <MessageSquare className="w-3.5 h-3.5" />
             {locale === "hy" ? "Իմ Մեկնաբանությունները" : locale === "ru" ? "Мои отзывы" : "My Reviews"}
-            <span className={`px-2 py-0.5 rounded-full text-[11px] font-black transition-colors ${activeTab === "reviews"
-              ? "bg-white text-slate-950 dark:bg-slate-950 dark:text-white shadow-sm"
-              : "bg-[hsl(var(--muted))] text-[hsl(var(--foreground))] dark:bg-slate-800 dark:text-slate-200"
+            <span className={`px-2 py-0.5 rounded-full text-[11px] font-bold transition-colors ${activeTab === "reviews"
+              ? "bg-[hsl(var(--background))]/20 text-[hsl(var(--background))]"
+              : "bg-[hsl(var(--muted))] text-[hsl(var(--foreground))]"
               }`}>
               {userReviewsCount}
             </span>
@@ -1483,14 +1483,14 @@ export default function UserProfileDashboard() {
           <button
             onClick={() => setActiveTab("offers")}
             className={`px-4 py-2.5 text-xs font-bold rounded-xl transition-all flex items-center justify-center md:justify-start gap-2 md:gap-3 shrink-0 border cursor-pointer w-auto md:w-full text-center md:text-left ${activeTab === "offers"
-              ? "bg-slate-900 text-white dark:bg-white dark:text-slate-950 border-slate-900 dark:border-white shadow-md"
+              ? "bg-[hsl(var(--foreground))] text-[hsl(var(--background))] border-[hsl(var(--foreground))] shadow-sm"
               : "bg-[hsl(var(--card))] text-[hsl(var(--muted-foreground))] border-[hsl(var(--border))] hover:bg-[hsl(var(--muted))] hover:text-[hsl(var(--foreground))]"
               }`}
           >
             <Gift className="w-3.5 h-3.5 text-emerald-500" />
             {locale === "hy" ? "Իմ Գնած Առաջարկները" : locale === "ru" ? "Купленные предложения" : "My Purchased Offers"}
-            <span className={`px-2 py-0.5 rounded-full text-[11px] font-black transition-colors ${activeTab === "offers"
-              ? "bg-emerald-500 text-white shadow-sm"
+            <span className={`px-2 py-0.5 rounded-full text-[11px] font-bold transition-colors ${activeTab === "offers"
+              ? "bg-[hsl(var(--primary))] text-[hsl(var(--primary-foreground))]"
               : "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400"
               }`}>
               {claimedOffers.length}
@@ -1501,7 +1501,7 @@ export default function UserProfileDashboard() {
           <button
             onClick={() => setActiveTab("transfer")}
             className={`px-4 py-2.5 text-xs font-bold rounded-xl transition-all flex items-center justify-center md:justify-start gap-2 md:gap-3 shrink-0 border cursor-pointer w-auto md:w-full text-center md:text-left ${activeTab === "transfer"
-              ? "bg-slate-900 text-white dark:bg-white dark:text-slate-950 border-slate-900 dark:border-white shadow-md"
+              ? "bg-[hsl(var(--foreground))] text-[hsl(var(--background))] border-[hsl(var(--foreground))] shadow-sm"
               : "bg-[hsl(var(--card))] text-[hsl(var(--muted-foreground))] border-[hsl(var(--border))] hover:bg-[hsl(var(--muted))] hover:text-[hsl(var(--foreground))]"
               }`}
           >
@@ -1512,7 +1512,7 @@ export default function UserProfileDashboard() {
           <button
             onClick={() => setActiveTab("invite")}
             className={`px-4 py-2.5 text-xs font-bold rounded-xl transition-all flex items-center justify-center md:justify-start gap-2 md:gap-3 shrink-0 border cursor-pointer w-auto md:w-full text-center md:text-left ${activeTab === "invite"
-              ? "bg-slate-900 text-white dark:bg-white dark:text-slate-950 border-slate-900 dark:border-white shadow-md"
+              ? "bg-[hsl(var(--foreground))] text-[hsl(var(--background))] border-[hsl(var(--foreground))] shadow-sm"
               : "bg-[hsl(var(--card))] text-[hsl(var(--muted-foreground))] border-[hsl(var(--border))] hover:bg-[hsl(var(--muted))] hover:text-[hsl(var(--foreground))]"
               }`}
           >
@@ -1698,27 +1698,27 @@ export default function UserProfileDashboard() {
                       key={`saved-${biz.id || biz.slug}-${idx}`}
                       className="group bg-[hsl(var(--card))] border border-[hsl(var(--border))] rounded-2xl overflow-hidden hover:shadow-lg transition-all flex flex-col"
                     >
-                      <div className="relative h-40 overflow-hidden bg-gradient-to-br from-violet-600/20 to-indigo-900/30 flex items-center justify-center">
+                      <div className="relative h-40 overflow-hidden bg-[hsl(var(--muted))] flex items-center justify-center">
                         {bannerImg ? (
                           <img
                             src={bannerImg}
                             alt={biz.name}
-                            className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                            className="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-500"
                           />
                         ) : (
-                          <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-violet-500 to-indigo-600 flex items-center justify-center text-white text-2xl font-black shadow-lg">
+                          <div className="w-16 h-16 rounded-2xl bg-[#25332d] flex items-center justify-center text-[#eae7e0] text-2xl font-bold border border-[hsl(var(--border))]">
                             {biz.name?.charAt(0)?.toUpperCase() || "B"}
                           </div>
                         )}
                         <button
                           onClick={() => removeFavorite(biz.id || biz.slug, biz)}
-                          className="absolute top-2.5 right-2.5 p-2 rounded-full bg-black/60 backdrop-blur text-amber-400 hover:text-red-400 hover:bg-black/80 transition-colors shadow z-10 group/btn"
+                          className="absolute top-2.5 right-2.5 p-2 rounded-full bg-black/55 backdrop-blur-sm text-amber-400 hover:text-red-400 hover:bg-black/75 transition-colors z-10 group/btn cursor-pointer"
                           title={locale === "hy" ? "Ջնջել պահպանվածներից" : "Remove from favorites"}
                         >
-                          <Bookmark className="w-3.5 h-3.5 text-amber-400 fill-amber-400 group-hover/btn:text-red-400 group-hover/btn:fill-red-400/20 transition-colors" />
+                          <Bookmark className="w-3.5 h-3.5 text-amber-400 fill-amber-400 group-hover/btn:text-red-400 group-hover/btn:fill-red-400/20 transition-colors" strokeWidth={1.5} />
                         </button>
                         {logo && bannerImg && logo !== bannerImg && (
-                          <div className="absolute top-2.5 left-2.5 w-10 h-10 rounded-xl overflow-hidden border-2 border-white dark:border-slate-800 shadow-md bg-white">
+                          <div className="absolute top-2.5 left-2.5 w-10 h-10 rounded-xl overflow-hidden border border-[hsl(var(--border))] bg-[hsl(var(--card))]">
                             <img src={logo} alt={biz.name} className="w-full h-full object-cover" />
                           </div>
                         )}
@@ -2091,16 +2091,16 @@ export default function UserProfileDashboard() {
 
         {/* ── TAB CONTENT: Business Upgrade CTA ── */}
         {activeTab === "business" && (
-          <div className="bg-gradient-to-br from-amber-500/10 via-amber-500/5 to-slate-900/5 dark:from-slate-900 dark:via-slate-800 dark:to-slate-950 text-slate-900 dark:text-white rounded-2xl p-8 border border-amber-500/20 dark:border-slate-700/60 shadow-xl shadow-amber-500/5 dark:shadow-slate-950/50 space-y-6 transition-colors duration-200">
+          <div className="bg-[hsl(var(--card))] text-[hsl(var(--foreground))] rounded-2xl p-8 border border-[hsl(var(--border))] shadow-sm space-y-6 transition-colors duration-200">
             <div className="max-w-xl space-y-3">
-              <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-extrabold bg-amber-400 text-slate-950 shadow-sm">
-                <Sparkles className="w-3.5 h-3.5" />
+              <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-bold bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/25">
+                <Sparkles className="w-3.5 h-3.5" strokeWidth={1.5} />
                 {locale === "hy" ? "Բիզնես Սեփականատերերի համար" : "For Business Owners"}
               </span>
-              <h2 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-900 dark:text-white">
+              <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-[hsl(var(--foreground))]">
                 {locale === "hy" ? "Գրանցեք Ձեր Բիզնեսը Treeo-ում" : "Grow Your Business with Treeo"}
               </h2>
-              <p className="text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+              <p className="text-sm text-[hsl(var(--muted-foreground))] leading-relaxed">
                 {locale === "hy"
                   ? "Ներկայացրեք ձեր ռեստորանը, սրճարանը կամ ծառայությունները հազարավոր այցելուների: Կառավարեք վերապահումները, հրապարակեք մենյուներ և սթորիներ:"
                   : "List your restaurant, cafe, or business on Treeo. Manage online reservations, publish menus, stories and reach thousands of customers."}
@@ -2108,31 +2108,31 @@ export default function UserProfileDashboard() {
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-2">
-              <div className="bg-white/80 dark:bg-white/5 border border-amber-500/15 dark:border-white/10 rounded-xl p-4 space-y-1 shadow-sm dark:shadow-none backdrop-blur-sm transition-colors duration-200">
-                <Building2 className="w-5 h-5 text-amber-500 dark:text-amber-400" />
-                <h4 className="font-bold text-sm text-slate-900 dark:text-white">{locale === "hy" ? "Օնլայն Պրոֆիլ" : "Online Profile"}</h4>
-                <p className="text-xs text-slate-500 dark:text-slate-400">{locale === "hy" ? "Լուսանկարներ, մենյու, աշխատանքային ժամեր" : "Photos, menus, contact info"}</p>
+              <div className="bg-[hsl(var(--background))] border border-[hsl(var(--border))] rounded-xl p-4 space-y-1 transition-colors duration-200">
+                <Building2 className="w-5 h-5 text-[hsl(var(--primary))]" strokeWidth={1.5} />
+                <h4 className="font-semibold text-sm text-[hsl(var(--foreground))]">{locale === "hy" ? "Օնլայն Պրոֆիլ" : "Online Profile"}</h4>
+                <p className="text-xs text-[hsl(var(--muted-foreground))]">{locale === "hy" ? "Լուսանկարներ, մենյու, աշխատանքային ժամեր" : "Photos, menus, contact info"}</p>
               </div>
 
-              <div className="bg-white/80 dark:bg-white/5 border border-amber-500/15 dark:border-white/10 rounded-xl p-4 space-y-1 shadow-sm dark:shadow-none backdrop-blur-sm transition-colors duration-200">
-                <Calendar className="w-5 h-5 text-amber-500 dark:text-amber-400" />
-                <h4 className="font-bold text-sm text-slate-900 dark:text-white">{locale === "hy" ? "Սեղանների Ամրագրում" : "Table Reservations"}</h4>
-                <p className="text-xs text-slate-500 dark:text-slate-400">{locale === "hy" ? "Ընդունեք ամրագրումներ օնլայն" : "Accept online booking requests"}</p>
+              <div className="bg-[hsl(var(--background))] border border-[hsl(var(--border))] rounded-xl p-4 space-y-1 transition-colors duration-200">
+                <Calendar className="w-5 h-5 text-[hsl(var(--primary))]" strokeWidth={1.5} />
+                <h4 className="font-semibold text-sm text-[hsl(var(--foreground))]">{locale === "hy" ? "Սեղանների Ամրագրում" : "Table Reservations"}</h4>
+                <p className="text-xs text-[hsl(var(--muted-foreground))]">{locale === "hy" ? "Ընդունեք ամրագրումներ օնլայն" : "Accept online booking requests"}</p>
               </div>
 
-              <div className="bg-white/80 dark:bg-white/5 border border-amber-500/15 dark:border-white/10 rounded-xl p-4 space-y-1 shadow-sm dark:shadow-none backdrop-blur-sm transition-colors duration-200">
-                <Star className="w-5 h-5 text-amber-500 dark:text-amber-400" />
-                <h4 className="font-bold text-sm text-slate-900 dark:text-white">{locale === "hy" ? "Բարձրացրեք Վարկանիշը" : "Boost Rating"}</h4>
-                <p className="text-xs text-slate-500 dark:text-slate-400">{locale === "hy" ? "Հավաքեք հաճախորդների կարծիքներ" : "Collect customer reviews"}</p>
+              <div className="bg-[hsl(var(--background))] border border-[hsl(var(--border))] rounded-xl p-4 space-y-1 transition-colors duration-200">
+                <Star className="w-5 h-5 text-amber-600 dark:text-amber-400" strokeWidth={1.5} />
+                <h4 className="font-semibold text-sm text-[hsl(var(--foreground))]">{locale === "hy" ? "Բարձրացրեք Վարկանիշը" : "Boost Rating"}</h4>
+                <p className="text-xs text-[hsl(var(--muted-foreground))]">{locale === "hy" ? "Հավաքեք հաճախորդների կարծիքներ" : "Collect customer reviews"}</p>
               </div>
             </div>
 
             <div className="pt-2">
               <Link
                 href="/register"
-                className="inline-flex h-11 px-6 rounded-xl text-xs font-extrabold bg-amber-400 hover:bg-amber-300 text-slate-950 items-center gap-2 transition-all shadow-lg hover:scale-105 active:scale-95"
+                className="inline-flex h-11 px-6 rounded-xl text-xs font-semibold bg-[hsl(var(--primary))] hover:brightness-105 text-[hsl(var(--primary-foreground))] items-center gap-2 transition-all"
               >
-                <Building2 className="w-4 h-4" />
+                <Building2 className="w-4 h-4" strokeWidth={1.5} />
                 {locale === "hy" ? "Գրանցել Բիզնես Հաշիվ" : "Register Business Account"}
               </Link>
             </div>
@@ -2294,7 +2294,7 @@ export default function UserProfileDashboard() {
               </div>
 
               {/* QR Code Container */}
-              <div className="bg-white p-4 rounded-2xl border-4 border-emerald-500/20 shadow-inner inline-block mx-auto">
+              <div className="bg-[#fcfbf8] p-4 rounded-2xl border-2 border-[hsl(var(--primary))]/25 inline-block mx-auto">
                 <img
                   src={`https://api.qrserver.com/v1/create-qr-code/?size=220x220&data=${encodeURIComponent(selectedCoupon.couponCode || "TREEO-COUPON")}`}
                   alt="Coupon QR Code"
@@ -2504,10 +2504,10 @@ export default function UserProfileDashboard() {
                     {transferHistory.map((item) => (
                       <div
                         key={item.id}
-                        className="p-3.5 rounded-2xl bg-[hsl(var(--background))] border border-[hsl(var(--border))] flex items-center justify-between gap-3 hover:border-purple-500/40 transition-colors"
+                        className="p-3.5 rounded-2xl bg-[hsl(var(--background))] border border-[hsl(var(--border))] flex items-center justify-between gap-3 hover:border-[hsl(var(--primary))]/35 transition-colors"
                       >
                         <div className="flex items-center gap-3 min-w-0">
-                          <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-purple-500 to-indigo-600 text-white flex items-center justify-center text-xs font-black shadow-sm shrink-0">
+                          <div className="w-10 h-10 rounded-xl bg-[hsl(var(--primary))]/12 text-[hsl(var(--primary))] border border-[hsl(var(--primary))]/20 flex items-center justify-center text-xs font-bold shrink-0">
                             {item.recipientDisplayName?.charAt(0)?.toUpperCase() || item.recipientUsername?.charAt(0)?.toUpperCase() || "U"}
                           </div>
                           <div className="flex flex-col min-w-0">
@@ -2552,8 +2552,8 @@ export default function UserProfileDashboard() {
 
               {/* LEFT COLUMN: Invite & Earn Card */}
               <div className="lg:col-span-7 bg-[hsl(var(--card))] border border-[hsl(var(--border))] rounded-3xl p-6 sm:p-8 shadow-sm text-center">
-                <div className="w-16 h-16 rounded-2xl bg-purple-500/10 text-purple-500 flex items-center justify-center mx-auto mb-5">
-                  <UserPlus className="w-8 h-8" />
+                <div className="w-14 h-14 rounded-2xl bg-[hsl(var(--primary))]/10 text-[hsl(var(--primary))] flex items-center justify-center mx-auto mb-5">
+                  <UserPlus className="w-7 h-7" strokeWidth={1.5} />
                 </div>
                 <h3 className="text-2xl font-black mb-2">{locale === "hy" ? "Հրավիրել և Վաստակել" : "Invite & Earn"}</h3>
                 <p className="text-[hsl(var(--muted-foreground))] mb-6 max-w-md mx-auto text-xs sm:text-sm leading-relaxed">
@@ -2635,7 +2635,7 @@ export default function UserProfileDashboard() {
                           <button
                             type="button"
                             onClick={handleApplyInviteCode}
-                            className="w-full sm:w-auto justify-center px-5 py-2.5 rounded-xl font-bold text-xs bg-emerald-500 hover:bg-emerald-600 dark:bg-white dark:hover:bg-gray-100 text-white dark:text-slate-900 transition-all flex items-center gap-1.5 cursor-pointer shadow-md shadow-emerald-500/20 dark:shadow-none active:scale-95 shrink-0"
+                            className="w-full sm:w-auto justify-center px-5 py-2.5 rounded-xl font-bold text-xs bg-[hsl(var(--primary))] hover:brightness-105 text-[hsl(var(--primary-foreground))] transition-all flex items-center gap-1.5 cursor-pointer shrink-0"
                           >
                             <Sparkles className="w-3.5 h-3.5" />
                             <span>{locale === "hy" ? "Ստանալ 100 Coin" : "Get 100 Coins"}</span>
@@ -2692,7 +2692,7 @@ export default function UserProfileDashboard() {
                         className="p-3.5 rounded-2xl bg-[hsl(var(--background))] border border-[hsl(var(--border))] flex items-center justify-between gap-3 hover:border-emerald-500/40 transition-colors shadow-sm"
                       >
                         <div className="flex items-center gap-3 min-w-0">
-                          <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-emerald-500 to-teal-600 text-white flex items-center justify-center text-xs font-black shadow-sm shrink-0">
+                          <div className="w-10 h-10 rounded-xl bg-[#2d8a64] text-[#fcfbf8] flex items-center justify-center text-xs font-bold shrink-0">
                             {friend.displayName?.charAt(0)?.toUpperCase() || friend.username?.charAt(0)?.toUpperCase() || "U"}
                           </div>
                           <div className="flex flex-col min-w-0">
@@ -2734,13 +2734,13 @@ export default function UserProfileDashboard() {
 
       {/* Booking QR Modal */}
       {selectedBookingQR && (
-        <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-in fade-in duration-200">
-          <div className="relative w-full max-w-sm bg-[hsl(var(--background))] border border-[hsl(var(--border))] rounded-[2rem] p-6 shadow-2xl animate-in zoom-in-95 duration-200 flex flex-col items-center">
+        <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/50 backdrop-blur-[2px] animate-in fade-in duration-200">
+          <div className="relative w-full max-w-sm bg-[hsl(var(--card))] border border-[hsl(var(--border))] rounded-[1.75rem] p-6 shadow-xl dark:shadow-none animate-in zoom-in-95 duration-200 flex flex-col items-center">
             <button
               onClick={() => setSelectedBookingQR(null)}
-              className="absolute top-4 right-4 p-2 rounded-full bg-[hsl(var(--muted))]/50 hover:bg-[hsl(var(--muted))] transition-colors"
+              className="absolute top-4 right-4 p-2 rounded-full bg-[hsl(var(--muted))]/60 hover:bg-[hsl(var(--muted))] transition-colors cursor-pointer"
             >
-              <X className="w-5 h-5 text-[hsl(var(--muted-foreground))]" />
+              <X className="w-5 h-5 text-[hsl(var(--muted-foreground))]" strokeWidth={1.5} />
             </button>
             <h3 className="text-lg font-bold mt-2 mb-1">{locale === "hy" ? "Ամրագրման QR կոդ" : "Booking QR Code"}</h3>
             <p className="text-xs text-[hsl(var(--muted-foreground))] text-center mb-6 px-4">
@@ -2749,7 +2749,7 @@ export default function UserProfileDashboard() {
                 : "Present this QR code to the business to verify your booking."}
             </p>
             
-            <div className="p-4 bg-white rounded-2xl shadow-sm border border-slate-200">
+            <div className="p-4 bg-[#fcfbf8] rounded-2xl border border-[hsl(var(--border))]">
               <QRCodeSVG value={selectedBookingQR.qrToken} size={180} />
             </div>
             

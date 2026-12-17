@@ -8,6 +8,7 @@ import Link from "next/link";
 import { Plus, Trash2, Edit2, Utensils, Users, MapPin, Tag, Lock, Loader2, AlertCircle, ChevronDown, Sparkles, Check, Layers, Briefcase } from "lucide-react";
 import { LocationSelect } from "@/components/ui/LocationSelect";
 import MenuSetsManager from "@/components/dashboard/MenuSetsManager";
+import MenuLoyaltySettingsCard from "@/components/dashboard/MenuLoyaltySettingsCard";
 
 interface Offer {
   _id: string;
@@ -583,6 +584,8 @@ export default function DashboardOffers() {
 
   return (
     <div className="max-w-5xl mx-auto space-y-6">
+      <MenuLoyaltySettingsCard businessId={businessId} />
+
       {/* Top Tabs Switcher: Dishes / Sets / Banquet Packages */}
       <div className="flex flex-wrap items-center gap-2 p-1.5 rounded-2xl bg-[hsl(var(--muted))]/40 border border-[hsl(var(--border))] w-fit">
         <button
@@ -710,13 +713,13 @@ export default function DashboardOffers() {
 
                   {/* Atmosphere Badge */}
                   {offer.atmosphere && (
-                    <span className={`text-[11px] font-bold px-3 py-1 rounded-xl flex items-center gap-1.5 border shadow-2xs backdrop-blur-xs transition-all ${offer.atmosphere === 'family'
-                      ? 'bg-gradient-to-r from-amber-500/10 via-orange-500/10 to-amber-500/15 border-amber-500/30 text-amber-700 dark:text-amber-300'
+                    <span className={`text-[11px] font-semibold px-3 py-1 rounded-xl flex items-center gap-1.5 border transition-colors ${offer.atmosphere === 'family'
+                      ? 'bg-amber-500/10 border-amber-500/25 text-amber-700 dark:text-amber-300'
                       : offer.atmosphere === 'friends'
-                        ? 'bg-gradient-to-r from-indigo-500/10 via-purple-500/10 to-indigo-500/15 border-indigo-500/30 text-indigo-700 dark:text-indigo-300'
-                        : 'bg-gradient-to-r from-emerald-500/10 via-teal-500/10 to-cyan-500/15 border-emerald-500/30 text-emerald-700 dark:text-emerald-300'
+                        ? 'bg-[hsl(var(--muted))] border-[hsl(var(--border))] text-[hsl(var(--foreground))]'
+                        : 'bg-emerald-500/10 border-emerald-500/25 text-emerald-700 dark:text-emerald-300'
                       }`}>
-                      <Sparkles className="w-3 h-3 shrink-0" />
+                      <Sparkles className="w-3 h-3 shrink-0" strokeWidth={1.5} />
                       <span>
                         {offer.atmosphere === 'family'
                           ? `👨‍👩‍👧‍👦 ${offersT.atmosphereFamily || 'Ընտանեկան'}`

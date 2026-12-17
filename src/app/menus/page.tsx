@@ -635,22 +635,22 @@ export default function MenusDirectoryPage() {
                                 className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
                               />
                             ) : (
-                              <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-emerald-500/10 via-teal-500/5 to-amber-500/10">
-                                <UtensilsCrossed className="w-11 h-11 text-emerald-500/40" />
+                              <div className="w-full h-full flex items-center justify-center bg-[hsl(var(--muted))]">
+                                <UtensilsCrossed className="w-10 h-10 text-[hsl(var(--muted-foreground))]/50" strokeWidth={1.5} />
                               </div>
                             )}
 
-                            <div className="absolute inset-0 bg-gradient-to-t from-black/65 via-black/10 to-transparent" />
+                            <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-black/10 to-transparent" />
 
                             <div className="absolute top-3 left-3 right-3 flex items-center justify-between gap-2">
                               {dish.category && (
-                                <span className="px-2.5 py-1 rounded-lg bg-black/60 backdrop-blur-md text-white text-[10px] font-bold">
+                                <span className="px-2.5 py-1 rounded-lg bg-black/55 backdrop-blur-sm text-[#eae7e0] text-[10px] font-semibold">
                                   {getDishCategoryLabel(dish.category, locale)}
                                 </span>
                               )}
                               {(dish.isSpecialOffer || dish.isPromoted) && (
-                                <span className="ml-auto inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-gradient-to-r from-amber-500 to-orange-500 text-white text-[10px] font-black shadow">
-                                  <Sparkles className="w-3 h-3" />
+                                <span className="ml-auto inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-amber-600/95 text-[#fcfbf8] text-[10px] font-bold">
+                                  <Sparkles className="w-3 h-3" strokeWidth={1.5} />
                                   {dish.promoBadgeLabel ||
                                     (dish.isSpecialOffer
                                       ? locale === "hy"

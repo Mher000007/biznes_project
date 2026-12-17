@@ -185,7 +185,7 @@ function MenuTicketCard({
             </span>
             <span className={styles.badge}>
               <span className={styles.badgeFill} />
-              <BookOpen className={`${styles.badgeIcon} w-4 h-4`} strokeWidth={2} />
+              <BookOpen className={`${styles.badgeIcon} w-4 h-4`} strokeWidth={1.5} />
             </span>
           </span>
 
@@ -377,7 +377,7 @@ export default function MenuCards({ data, viewMenuLabel }: MenuCardsProps) {
               aria-label={navLabels.prev}
               className={styles.navBtn}
             >
-              <ChevronLeft className="w-4 h-4" />
+              <ChevronLeft className="w-4 h-4" strokeWidth={1.5} />
             </button>
             <button
               type="button"
@@ -386,7 +386,7 @@ export default function MenuCards({ data, viewMenuLabel }: MenuCardsProps) {
               aria-label={navLabels.next}
               className={styles.navBtn}
             >
-              <ChevronRight className="w-4 h-4" />
+              <ChevronRight className="w-4 h-4" strokeWidth={1.5} />
             </button>
           </div>
         </div>

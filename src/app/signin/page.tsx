@@ -1,5 +1,6 @@
 "use client";
 import Link from "next/link";
+import dynamic from "next/dynamic";
 import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/context/AuthContext";
@@ -10,6 +11,11 @@ import { InternationalPhoneInput } from "@/components/ui/InternationalPhoneInput
 import { isValidInternationalPhone } from "@/lib/phone";
 import api from "@/lib/api";
 import { getValidPendingMenuReturn, isSafeInternalPath, savePendingMenuReturn } from "@/lib/pendingCustomMenu";
+
+const SigninThreeBackground = dynamic(
+  () => import("@/components/auth/SigninThreeBackground"),
+  { ssr: false }
+);
 
 export default function SignInPage() {
   const router = useRouter();
@@ -341,8 +347,9 @@ export default function SignInPage() {
   };
 
   return (
-    <div className="min-h-screen relative flex items-center justify-center p-4 sm:p-6 overflow-hidden">
-      <div className="relative z-10 w-full max-w-[420px] rounded-3xl bg-[hsl(var(--card))]/80 backdrop-blur-xl border border-[hsl(var(--border))] shadow-2xl p-5 sm:p-7 transition-all">
+    <div className="min-h-screen relative flex items-center justify-center px-4 pt-20 pb-8 sm:px-6 overflow-hidden">
+      <SigninThreeBackground />
+      <div className="relative z-10 w-full max-w-[420px] rounded-3xl bg-[hsl(var(--card))]/95 backdrop-blur-md border border-[hsl(var(--border))] shadow-lg dark:shadow-none p-5 sm:p-7 transition-all">
         {mode === "login" ? (
           <>
             <div className="text-center mb-6">
@@ -455,7 +462,11 @@ export default function SignInPage() {
                 </label>
               </div>
 
-              <button type="submit" disabled={loading} className="w-full h-10.5 rounded-xl text-sm font-bold bg-primary text-white hover:bg-primary/90 transition-colors mt-1 shadow-md hover:shadow-lg disabled:opacity-50">
+              <button
+                type="submit"
+                disabled={loading}
+                className="w-full h-11 rounded-xl text-sm font-semibold bg-[hsl(var(--primary))] text-[hsl(var(--primary-foreground))] hover:bg-[hsl(var(--primary))]/90 transition-colors mt-1 shadow-sm disabled:opacity-50 cursor-pointer"
+              >
                 {loading ? "..." : t.auth.loginBtn}
               </button>
             </form>
@@ -469,7 +480,7 @@ export default function SignInPage() {
               <button
                 type="button"
                 onClick={handleGoogleClick}
-                className="flex items-center justify-center gap-2 h-10 rounded-xl border border-[hsl(var(--border))] bg-white dark:bg-slate-800 text-sm font-medium text-slate-700 dark:text-white hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors shadow-sm"
+                className="flex items-center justify-center gap-2 h-10 rounded-xl border border-[hsl(var(--border))] bg-[hsl(var(--background))] text-sm font-medium text-[hsl(var(--foreground))] hover:bg-[hsl(var(--muted))] transition-colors cursor-pointer"
               >
                 <svg className="h-4 w-4" viewBox="0 0 24 24">
                   <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" />
@@ -490,7 +501,7 @@ export default function SignInPage() {
               </p>
               <p className="text-xs sm:text-sm text-[hsl(var(--muted-foreground))]">
                 {(t.auth as any).haveBusiness || "Are you a business?"}{" "}
-                <Link href="/register" className="font-semibold text-primary hover:text-primary/80 transition-colors">
+                <Link href="/partners" className="font-semibold text-primary hover:text-primary/80 transition-colors">
                   {(t.auth as any).registerBusiness || "Register Business"}
                 </Link>
               </p>
@@ -696,7 +707,7 @@ export default function SignInPage() {
               <button
                 type="submit"
                 disabled={loading}
-                className="w-full h-10 rounded-xl text-sm font-bold bg-primary text-white hover:bg-primary/90 transition-colors mt-1 shadow-md hover:shadow-lg disabled:opacity-50"
+                className="w-full h-10.5 rounded-xl text-sm font-semibold bg-[hsl(var(--primary))] text-[hsl(var(--primary-foreground))] hover:bg-[hsl(var(--primary))]/90 transition-colors mt-1 shadow-sm disabled:opacity-50 cursor-pointer"
               >
                 {loading ? "Creating account..." : t.auth.signUp}
               </button>
@@ -717,7 +728,7 @@ export default function SignInPage() {
               <button
                 type="button"
                 onClick={handleGoogleClick}
-                className="flex items-center justify-center gap-2 h-9.5 rounded-xl border border-[hsl(var(--border))] bg-white dark:bg-slate-800 text-sm font-medium text-slate-700 dark:text-white hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors shadow-sm"
+                className="flex items-center justify-center gap-2 h-9.5 rounded-xl border border-[hsl(var(--border))] bg-[hsl(var(--background))] text-sm font-medium text-[hsl(var(--foreground))] hover:bg-[hsl(var(--muted))] transition-colors cursor-pointer"
               >
                 <svg className="h-4 w-4" viewBox="0 0 24 24">
                   <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" />
@@ -738,7 +749,7 @@ export default function SignInPage() {
               </p>
               <p className="text-xs sm:text-sm text-[hsl(var(--muted-foreground))]">
                 {(t.auth as any).haveBusiness || "Are you a business?"}{" "}
-                <Link href="/register" className="font-semibold text-primary hover:text-primary/80 transition-colors">
+                <Link href="/partners" className="font-semibold text-primary hover:text-primary/80 transition-colors">
                   {(t.auth as any).registerBusiness || "Register Business"}
                 </Link>
               </p>

@@ -459,14 +459,13 @@ export default function PaymentModal({ isOpen, onClose, plan, onSuccess, savedCa
               <button
                 type="submit"
                 disabled={loading}
-                className="group relative w-full py-5 rounded-2xl bg-gradient-to-r from-amber-500 via-amber-400 to-amber-600 text-slate-900 text-base font-black tracking-widest uppercase transition-all disabled:opacity-70 flex items-center justify-center shadow-[0_10px_30px_-5px_rgba(245,158,11,0.5)] hover:shadow-[0_20px_40px_-5px_rgba(245,158,11,0.6)] hover:-translate-y-1 active:translate-y-0 overflow-hidden bg-[length:200%_auto] hover:bg-[position:right_center]"
+                className="w-full py-4 rounded-xl bg-[hsl(var(--primary))] hover:brightness-105 text-[hsl(var(--primary-foreground))] text-sm font-semibold tracking-wide transition-all disabled:opacity-70 flex items-center justify-center shadow-sm cursor-pointer"
               >
-                <div className="absolute inset-0 bg-white/20 translate-y-full group-hover:translate-y-0 transition-transform duration-300 ease-out" />
-                <span className="relative z-10 flex items-center gap-2.5">
+                <span className="flex items-center gap-2">
                   {loading ? (
-                    <><Loader2 className="w-5 h-5 animate-spin" /> {t.billing.paymentModal.processing}</>
+                    <><Loader2 className="w-4 h-4 animate-spin" /> {t.billing.paymentModal.processing}</>
                   ) : (
-                    <><Lock className="w-5 h-5" /> {t.billing.paymentModal.pay} {planPrice}</>
+                    <><Lock className="w-4 h-4" strokeWidth={1.5} /> {t.billing.paymentModal.pay} {planPrice}</>
                   )}
                 </span>
               </button>

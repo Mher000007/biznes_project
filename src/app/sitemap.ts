@@ -7,6 +7,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const staticPages: MetadataRoute.Sitemap = [
     '',
     '/about',
+    '/partners',
     '/discover',
   ].map((route) => ({
     url: `${baseUrl}${route}`,
@@ -23,12 +24,12 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   }));
 
   let businessPages: MetadataRoute.Sitemap = [];
-  
+
   try {
     const apiURL = process.env.NEXT_PUBLIC_API_URL || "http://127.0.0.1:5001/api";
     // Fetch businesses. For a huge DB, we'd use generateSitemaps() to split into multiple files,
     // but a single sitemap.xml can handle 50,000 URLs which is sufficient for now.
-    const res = await fetch(`${apiURL}/businesses?limit=50000`, { 
+    const res = await fetch(`${apiURL}/businesses?limit=50000`, {
       next: { revalidate: 86400 } // Cache for 24 hours
     });
     const data = await res.json();

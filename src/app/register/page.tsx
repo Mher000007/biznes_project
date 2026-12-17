@@ -11,6 +11,7 @@ import {
   ChevronLeft,
   ChevronRight,
   Clock,
+  Coins,
   Eye,
   EyeOff,
   Loader2,
@@ -27,6 +28,16 @@ import { ARMENIA_LOCATIONS } from "@/data/locations";
 import { LocationSelect } from "@/components/ui/LocationSelect";
 import { InternationalPhoneInput } from "@/components/ui/InternationalPhoneInput";
 import { isValidInternationalPhone } from "@/lib/phone";
+import {
+  VENUE_SUBTYPE_ORDER,
+  VENUE_LOYALTY_CONFIGS,
+  getVenueLoyaltyConfig,
+  clampMenuCoinsPercent,
+  calculateMenuCoins,
+  formatCoinsPercent,
+  getLocalizedText,
+  type VenueSubtype,
+} from "@/lib/menuLoyalty";
 import { useAuth } from "@/context/AuthContext";
 import { useI18n } from "@/i18n";
 import api from "@/lib/api";
@@ -106,6 +117,10 @@ export default function RegisterBusinessPage() {
   // Business Details
   const [name, setName] = useState("");
   const [category, setCategory] = useState("horeca");
+  const [venueSubtype, setVenueSubtype] = useState<VenueSubtype>("restaurant");
+  const [menuCoinsPercent, setMenuCoinsPercent] = useState<number>(
+    VENUE_LOYALTY_CONFIGS.restaurant.recommendedPercent
+  );
   const [shortDesc, setShortDesc] = useState("");
   const [foundedYear, setFoundedYear] = useState("");
 
@@ -428,6 +443,12 @@ export default function RegisterBusinessPage() {
         name: name.trim(),
         description: shortDesc.trim(),
         category,
+        ...(category === "horeca"
+          ? {
+              venueSubtype,
+              menuCoinsPercent: clampMenuCoinsPercent(menuCoinsPercent, venueSubtype),
+            }
+          : {}),
         email: targetEmail,
         phone,
         phoneVerificationToken,
@@ -885,6 +906,137 @@ export default function RegisterBusinessPage() {
                 ))}
               </select>
             </div>
+
+            {category === "horeca" && (() => {
+              const activeLoyaltyCfg = getVenueLoyaltyConfig(venueSubtype);
+              const clampedPercent = clampMenuCoinsPercent(menuCoinsPercent, venueSubtype);
+              const sampleCoins = calculateMenuCoins(activeLoyaltyCfg.sampleCheckAmd, clampedPercent);
+              return (
+                <div className="rounded-2xl border border-[hsl(var(--border))] bg-[hsl(var(--card))] p-4 sm:p-5 space-y-4">
+                  <div className="space-y-1">
+                    <div className="flex items-center justify-between gap-2 flex-wrap">
+                      <span className="text-xs font-bold text-[hsl(var(--foreground))]">
+                        {lang === "hy"
+                          ? "Արդյո՞ք սա հանդիսության սրահ է"
+                          : lang === "ru"
+                          ? "Формат заведения (банкетный зал или ресторан)"
+                          : "Venue Format (Restaurant or Banquet Hall)"}
+                      </span>
+                      <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border border-emerald-500/20">
+                        <Coins className="w-3 h-3" />
+                        {getLocalizedText(activeLoyaltyCfg.shortTag, lang)}
+                      </span>
+                    </div>
+                    <p className="text-xs text-[hsl(var(--muted-foreground))] leading-relaxed">
+                      {lang === "hy"
+                        ? "Եթե հաստատությունը միայն հանդիսության սրահ է, մեծ արժեքների պատճառով գործում է ավելի քիչ տոկոսային սանդղակ (մինչև 1.5%), որպեսզի հաճախորդը ստանա տպավորիչ միավորներ՝ առանց ավելորդ ծախսի:"
+                        : lang === "ru"
+                        ? "Если заведение — исключительно банкетный зал, из-за высоких чеков действует сниженная шкала (до 1.5%), сохраняющая вашу маржу."
+                        : "Banquet-only venues use a lower Coins cap (up to 1.5%) suited for large event bills, keeping margins safe."}
+                    </p>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                    {VENUE_SUBTYPE_ORDER.map((subtypeId) => {
+                      const opt = VENUE_LOYALTY_CONFIGS[subtypeId];
+                      const selected = venueSubtype === subtypeId;
+                      return (
+                        <button
+                          key={subtypeId}
+                          type="button"
+                          onClick={() => {
+                            setVenueSubtype(subtypeId);
+                            setMenuCoinsPercent(opt.recommendedPercent);
+                          }}
+                          className={`text-left rounded-xl border p-3 transition-all cursor-pointer flex flex-col justify-between gap-2 ${
+                            selected
+                              ? "border-emerald-600 bg-emerald-500/8 dark:bg-emerald-500/12 ring-1 ring-emerald-600/30"
+                              : "border-[hsl(var(--border))] bg-[hsl(var(--background))]/50 hover:border-[hsl(var(--foreground))]/30"
+                          }`}
+                        >
+                          <div className="flex items-start justify-between gap-2">
+                            <span className="text-xs font-bold text-[hsl(var(--foreground))] leading-snug">
+                              {getLocalizedText(opt.label, lang)}
+                            </span>
+                            {selected && (
+                              <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
+                            )}
+                          </div>
+                          <div className="space-y-1">
+                            <span className="inline-block text-[10px] font-semibold px-2 py-0.5 rounded-md bg-[hsl(var(--muted))] text-[hsl(var(--foreground))]/80">
+                              {getLocalizedText(opt.shortTag, lang)}
+                            </span>
+                            <p className="text-[11px] text-[hsl(var(--muted-foreground))] leading-snug">
+                              {getLocalizedText(opt.description, lang)}
+                            </p>
+                          </div>
+                        </button>
+                      );
+                    })}
+                  </div>
+
+                  {/* Starting Menu Loyalty Rate */}
+                  <div className="pt-3 border-t border-[hsl(var(--border))] space-y-2.5">
+                    <div className="flex items-center justify-between gap-2 flex-wrap">
+                      <span className="text-xs font-bold text-[hsl(var(--foreground))]">
+                        {lang === "hy"
+                          ? "Մենյուի արժեքից միավորների կուտակման տոկոսը"
+                          : lang === "ru"
+                          ? "Процент кешбэка от суммы меню"
+                          : "Menu Coins Reward Rate"}
+                      </span>
+                      <span className="text-xs font-bold tabular-nums text-emerald-700 dark:text-emerald-300">
+                        {formatCoinsPercent(clampedPercent)}
+                      </span>
+                    </div>
+
+                    <div className="flex flex-wrap gap-1.5">
+                      {activeLoyaltyCfg.presets.map((preset) => {
+                        const isSelected = clampedPercent === preset.percent;
+                        return (
+                          <button
+                            key={preset.percent}
+                            type="button"
+                            onClick={() => setMenuCoinsPercent(preset.percent)}
+                            className={`px-3 py-1.5 rounded-xl text-xs font-semibold border transition-all cursor-pointer flex items-center gap-1.5 ${
+                              isSelected
+                                ? "bg-emerald-600 text-white border-emerald-600 shadow-xs"
+                                : "bg-[hsl(var(--background))] text-[hsl(var(--foreground))] border-[hsl(var(--border))] hover:border-emerald-500/50"
+                            }`}
+                          >
+                            <span className="tabular-nums">{formatCoinsPercent(preset.percent)}</span>
+                            {preset.isRecommended && (
+                              <span
+                                className={`text-[10px] font-bold px-1.5 py-0.5 rounded-md ${
+                                  isSelected
+                                    ? "bg-white/20 text-white"
+                                    : "bg-emerald-500/12 text-emerald-700 dark:text-emerald-300"
+                                }`}
+                              >
+                                {lang === "hy" ? "Խորհուրդ" : lang === "ru" ? "Оптим." : "Best"}
+                              </span>
+                            )}
+                          </button>
+                        );
+                      })}
+                    </div>
+
+                    <div className="rounded-xl bg-[hsl(var(--muted))]/40 border border-[hsl(var(--border))]/70 px-3.5 py-2.5 text-[11px] text-[hsl(var(--muted-foreground))] space-y-1">
+                      <p className="leading-relaxed">
+                        {getLocalizedText(activeLoyaltyCfg.salesManagerAdvice, lang)}
+                      </p>
+                      <p className="font-semibold text-[hsl(var(--foreground))] tabular-nums">
+                        {lang === "hy"
+                          ? `Օրինակ՝ ${activeLoyaltyCfg.sampleCheckAmd.toLocaleString()} AMD մենյուից հաճախորդը կստանա ${sampleCoins.toLocaleString()} միավոր։ Կարող եք փոխել նաև Dashboard-ից:`
+                          : lang === "ru"
+                          ? `Пример: с меню на ${activeLoyaltyCfg.sampleCheckAmd.toLocaleString()} AMD гость получит ${sampleCoins.toLocaleString()} Coin. Можно изменить в Dashboard.`
+                          : `Example: a ${activeLoyaltyCfg.sampleCheckAmd.toLocaleString()} AMD menu earns ${sampleCoins.toLocaleString()} Coins. Editable anytime in Dashboard.`}
+                      </p>
+                    </div>
+                  </div>
+                </div>
+              );
+            })()}
             <div className={styles.formGroup}>
               <label>{t.register.businessDescLabel}</label>
               <textarea
@@ -1030,7 +1182,7 @@ export default function RegisterBusinessPage() {
                       type="button"
                       disabled={sendingOtp || resendCooldown > 0}
                       onClick={handleSendOtp}
-                      className="px-4 py-2 rounded-xl bg-slate-900 dark:bg-white text-white dark:text-slate-900 text-xs font-bold hover:opacity-90 disabled:opacity-50 transition-all"
+                      className="px-4 py-2 rounded-xl bg-[hsl(var(--foreground))] text-[hsl(var(--background))] text-xs font-bold hover:opacity-90 disabled:opacity-50 transition-all cursor-pointer"
                     >
                       {sendingOtp
                         ? "..."

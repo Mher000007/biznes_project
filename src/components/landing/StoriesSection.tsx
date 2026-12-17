@@ -140,8 +140,8 @@ export default function StoriesSection() {
             {groups.map((group, idx) => {
               const viewed = isGroupViewed(group);
               const borderClass = viewed
-                ? "border-2 border-[hsl(var(--border))]/80 p-[2px]"
-                : "p-[2px] bg-gradient-to-tr from-pink-500 via-purple-500 to-yellow-500";
+                ? "border border-[hsl(var(--border))] p-[2px]"
+                : "p-[2px] bg-gradient-to-tr from-[#2d8a64] to-[#c98a2c]";
 
               return (
                 <button
@@ -155,16 +155,16 @@ export default function StoriesSection() {
                   className="flex flex-col items-center gap-1.5 cursor-pointer shrink-0 focus:outline-none group"
                 >
                   {/* Outer ring */}
-                  <div className={`stories-avatar-ring rounded-full flex items-center justify-center ${borderClass} transition-transform group-hover:scale-105`}>
+                  <div className={`stories-avatar-ring rounded-full flex items-center justify-center ${borderClass} transition-transform duration-300 group-hover:scale-[1.03]`}>
                     <div className="w-full h-full rounded-full bg-[hsl(var(--background))] p-[2px]">
                       {group.business.logo ? (
                         <img
                           src={group.business.logo}
-                          className="w-full h-full rounded-full object-cover border border-[hsl(var(--border))]/30"
+                          className="w-full h-full rounded-full object-cover border border-[hsl(var(--border))]/40"
                           alt=""
                         />
                       ) : (
-                        <div className="w-full h-full rounded-full bg-violet-600 flex items-center justify-center text-white text-base font-bold uppercase border border-[hsl(var(--border))]/30">
+                        <div className="w-full h-full rounded-full bg-[#25332d] flex items-center justify-center text-[#eae7e0] text-base font-bold uppercase border border-[hsl(var(--border))]/40">
                           {group.business.name[0]}
                         </div>
                       )}
@@ -189,7 +189,7 @@ export default function StoriesSection() {
           aria-label={isOpen ? "Collapse stories" : "Expand stories"}
           title={isOpen ? "Collapse Stories" : "Expand Stories"}
         >
-          <ChevronUp className={`w-4 h-4 transition-transform duration-300 ${!isOpen ? "rotate-180 text-emerald-500" : "text-[hsl(var(--foreground))] group-hover:text-emerald-500"}`} />
+          <ChevronUp strokeWidth={1.5} className={`w-4 h-4 transition-transform duration-300 ${!isOpen ? "rotate-180 text-[hsl(var(--primary))]" : "text-[hsl(var(--foreground))] group-hover:text-[hsl(var(--primary))]"}`} />
         </button>
       </div>
 

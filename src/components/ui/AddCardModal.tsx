@@ -106,36 +106,33 @@ export default function AddCardModal({ isOpen, onClose, onAddCard }: AddCardModa
   };
 
   return (
-    <div className="fixed inset-0 z-[110] overflow-y-auto overscroll-contain bg-black/60 backdrop-blur-md animate-in fade-in duration-300">
+    <div className="fixed inset-0 z-[110] overflow-y-auto overscroll-contain bg-black/50 backdrop-blur-[2px] animate-in fade-in duration-300">
       <div className="flex min-h-full items-center justify-center p-4 sm:p-6" onClick={onClose}>
         <div 
-          className="relative w-full max-w-4xl bg-[hsl(var(--background))] border border-[hsl(var(--border))]/50 shadow-[0_20px_60px_-15px_rgba(0,0,0,0.5)] rounded-[2rem] overflow-hidden animate-in zoom-in-[0.98] fade-in duration-300"
+          className="relative w-full max-w-4xl bg-[hsl(var(--card))] border border-[hsl(var(--border))] shadow-xl dark:shadow-none rounded-[1.75rem] overflow-hidden animate-in zoom-in-[0.98] fade-in duration-300"
           onClick={(e) => e.stopPropagation()}
         >
-        <div className="absolute top-0 left-0 w-full h-1.5 bg-gradient-to-r from-[hsl(var(--primary))] to-blue-500 shadow-[0_0_10px_rgba(var(--primary),0.5)] z-20" />
+        <div className="absolute top-0 left-0 w-full h-0.5 bg-[hsl(var(--primary))] z-20" />
 
         <button
           onClick={onClose}
-          className="absolute top-5 right-5 p-2 rounded-full bg-[hsl(var(--muted))]/50 text-[hsl(var(--muted-foreground))] hover:bg-[hsl(var(--muted))] hover:text-[hsl(var(--foreground))] transition-colors z-20 backdrop-blur-sm"
+          className="absolute top-5 right-5 p-2 rounded-full bg-[hsl(var(--muted))]/60 text-[hsl(var(--muted-foreground))] hover:bg-[hsl(var(--muted))] hover:text-[hsl(var(--foreground))] transition-colors z-20 cursor-pointer"
         >
-          <X className="w-5 h-5" />
+          <X className="w-5 h-5" strokeWidth={1.5} />
         </button>
 
         {success ? (
           <div className="flex flex-col items-center justify-center p-12 md:p-20 text-center animate-in zoom-in-95 duration-500 min-h-[400px]">
-            <div className="relative">
-              <div className="absolute inset-0 bg-emerald-500/30 rounded-full blur-xl animate-pulse" />
-              <div className="relative w-28 h-28 bg-gradient-to-tr from-emerald-400 to-emerald-600 text-white rounded-full flex items-center justify-center mb-6 shadow-xl shadow-emerald-500/30 border-4 border-[hsl(var(--background))]">
-                <CheckCircle2 className="w-14 h-14" />
-              </div>
+            <div className="w-24 h-24 bg-[hsl(var(--primary))]/10 text-[hsl(var(--primary))] rounded-full flex items-center justify-center mb-6 border border-[hsl(var(--primary))]/25">
+              <CheckCircle2 className="w-12 h-12" strokeWidth={1.5} />
             </div>
-            <h2 className="text-3xl md:text-4xl font-black text-[hsl(var(--foreground))] mb-3 tracking-tight">{t.billing.addCardModal.cardAdded}</h2>
+            <h2 className="text-3xl md:text-4xl font-bold text-[hsl(var(--foreground))] mb-3 tracking-tight">{t.billing.addCardModal.cardAdded}</h2>
             <p className="text-[hsl(var(--muted-foreground))] text-lg md:text-xl">{t.billing.addCardModal.cardAddedDesc}</p>
           </div>
         ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 divide-y md:divide-y-0 md:divide-x divide-[hsl(var(--border))]/50">
+          <div className="grid grid-cols-1 md:grid-cols-2 divide-y md:divide-y-0 md:divide-x divide-[hsl(var(--border))]/60">
             {/* LEFT COLUMN: Header & Card */}
-            <div className="bg-gradient-to-br from-[hsl(var(--muted))]/40 to-transparent p-6 md:p-10 flex flex-col h-full justify-center">
+            <div className="bg-[hsl(var(--muted))]/25 p-6 md:p-10 flex flex-col h-full justify-center">
               <div className="mb-10 text-center md:text-left">
                 <h2 className="text-3xl md:text-4xl font-black text-[hsl(var(--foreground))] tracking-tight mb-2">
                   {t.billing.addCardModal.title}

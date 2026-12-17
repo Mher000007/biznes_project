@@ -3,6 +3,7 @@
 
 @import "../styles/leaflet";
 @import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
 @plugin "@tailwindcss/typography";
 @import url('https://fonts.googleapis.com/css2?family=Montserrat:ital,wght@0,100..900;1,100..900&display=swap');
 
@@ -119,6 +120,26 @@
   }
 }
 
+@theme inline {
+  --color-background: hsl(var(--background));
+  --color-foreground: hsl(var(--foreground));
+  --color-card: hsl(var(--card));
+  --color-card-foreground: hsl(var(--card-foreground));
+  --color-popover: hsl(var(--popover));
+  --color-popover-foreground: hsl(var(--popover-foreground));
+  --color-primary: hsl(var(--primary));
+  --color-primary-foreground: hsl(var(--primary-foreground));
+  --color-secondary: hsl(var(--muted));
+  --color-secondary-foreground: hsl(var(--foreground));
+  --color-muted: hsl(var(--muted));
+  --color-muted-foreground: hsl(var(--muted-foreground));
+  --color-accent: hsl(var(--accent));
+  --color-accent-foreground: hsl(var(--accent-foreground));
+  --color-border: hsl(var(--border));
+  --color-input: hsl(var(--input));
+  --color-ring: hsl(var(--ring));
+}
+
 /* ========== DYNAMIC VIEWPORT HELPERS ========== */
 .h-dvh {
   height: 100vh;
@@ -150,89 +171,99 @@
   max-width: 100dvw;
 }
 
-/* ========== DESIGN TOKENS — MODERN CINEMATIC & SOFT-3D ========== */
+/* ========== DESIGN TOKENS — SEMANTIC EDITORIAL LIGHT & DARK ========== */
 :root {
-  --background: 210 20% 98%; // hsl equivalent of #f8f9fa
-  --foreground: 220 15% 13%; // hsl equivalent of #1a1d20
-  --surface: 0 0% 100%; // hsl equivalent of #ffffff
-  --surface-strong: 210 20% 95%; // hsl equivalent of #eff2f5
-  --card: 0 0% 100%;
-  --popover: 0 0% 100%;
-  --muted: 210 20% 95%;
-  --muted-foreground: 210 10% 40%; // hsl equivalent of #5a626a
-  --border: 210 15% 88%; // hsl equivalent of #e2e5e9
-  --input: 210 15% 92%;
-  --ring: 220 15% 13%;
-  --accent: 147 100% 36%; // deep green for legibility on light background
-  --accent-2: 45 100% 45%; // rich premium gold
-  --accent-foreground: 0 0% 100%;
-  --primary: 147 100% 36%;
-  --primary-foreground: 0 0% 100%;
-  --shadow: 0 4px 20px rgba(0, 0, 0, 0.05);
-  --radius: 16px; // Yelp rounded 16px cards
+  --background: 38 22% 96%; // warm linen off-white (#f7f5f0)
+  --foreground: 215 10% 13%; // soft graphite ink (#1e2022)
+  --surface: 40 28% 98%; // warm milky alabaster (#fcfbf8)
+  --surface-strong: 38 18% 92%; // warm stone (#eeebe3)
+  --card: 40 28% 98%;
+  --card-foreground: 215 10% 13%;
+  --popover: 40 28% 98%;
+  --popover-foreground: 215 10% 13%;
+  --muted: 38 16% 93%;
+  --muted-foreground: 215 8% 41%;
+  --border: 35 14% 87%;
+  --input: 38 16% 93%;
+  --ring: 156 50% 34%;
+  --accent: 156 52% 31%; // refined deep sage-emerald
+  --accent-2: 38 68% 46%; // warm champagne amber
+  --accent-foreground: 40 25% 98%;
+  --primary: 156 52% 31%;
+  --primary-foreground: 40 25% 98%;
+  --shadow: 0 2px 14px -4px rgba(24, 24, 27, 0.05), 0 1px 2px rgba(24, 24, 27, 0.03);
+  --shadow-card-hover: 0 14px 30px -12px rgba(24, 24, 27, 0.08), 0 2px 6px rgba(24, 24, 27, 0.03);
+  --radius: 16px;
   --radius-soft: 16px;
 
   // Custom variables mapping to SCSS globals
-  --bg-global: #f8f9fa;
-  --bg-primary: #ffffff;
-  --bg-secondary: #f1f3f5;
-  --bg-card-raised: linear-gradient(145deg, #ffffff, #f1f3f5);
-  --bg-card-pressed: linear-gradient(145deg, #e9ecef, #f1f3f5);
-  --border-dark-soft: #e9ecef;
-  --border-light: rgba(0, 0, 0, 0.06);
-  --border-color-rgba: rgba(0, 0, 0, 0.06);
-  --accent-primary: #00c853;
-  --text-primary: #1a1d20;
-  --text-secondary: #5a626a;
-  --accent-booking: #00c853;
-  --accent-highlight: #ffb300;
-  --shadow-neomorphic-raised: 0 4px 20px rgba(0, 0, 0, 0.05);
-  --shadow-neomorphic-pressed: inset 0 2px 4px rgba(0, 0, 0, 0.05);
-  --bg-input-search: #F4F4F4;
-  --header-bg: #ffffff;
-  --header-border: rgba(0, 0, 0, 0.06);
-  --header-shadow: 0 10px 30px rgba(0, 0, 0, 0.04);
+  --bg-global: #f7f5f0;
+  --bg-primary: #fcfbf8;
+  --bg-secondary: #eeebe3;
+  --bg-card-raised: #fcfbf8;
+  --bg-card-pressed: #f2efe7;
+  --border-dark-soft: rgba(28, 30, 34, 0.085);
+  --border-light: rgba(28, 30, 34, 0.065);
+  --border-color-rgba: rgba(28, 30, 34, 0.08);
+  --border-hairline: rgba(28, 30, 34, 0.08);
+  --accent-primary: #2d8a64;
+  --text-primary: #1e2022;
+  --text-secondary: #5c6166;
+  --accent-booking: #2d8a64;
+  --accent-highlight: #c48528;
+  --shadow-neomorphic-raised: var(--shadow);
+  --shadow-neomorphic-pressed: inset 0 1px 2px rgba(24, 24, 27, 0.05);
+  --bg-input-search: #efece5;
+  --header-bg: rgba(250, 248, 244, 0.88);
+  --header-bg-stuck: rgba(247, 245, 240, 0.94);
+  --header-border: rgba(28, 30, 34, 0.075);
+  --header-shadow: 0 6px 20px -10px rgba(24, 24, 27, 0.06);
 }
 
 .dark {
-  --background: 240 6% 7%; // hsl equivalent of #101012
-  --foreground: 0 0% 100%;
-  --surface: 240 6% 9%; // hsl equivalent of #161618
-  --surface-strong: 240 6% 11%;
-  --card: 240 6% 9%;
-  --popover: 240 6% 9%;
-  --muted: 240 6% 14%;
-  --muted-foreground: 240 3% 67%;
-  --border: 240 6% 14%;
-  --input: 240 6% 8%;
-  --ring: 0 0% 100%;
-  --accent: 147 100% 45%; // booking green
-  --accent-2: 45 100% 50%; // premium gold
-  --accent-foreground: 240 6% 7%;
-  --primary: 147 100% 45%;
-  --primary-foreground: 240 6% 7%;
-  --shadow: 5px 5px 15px #0a0a0b, -5px -5px 15px #161619;
+  --background: 220 9% 9%; // layered deep charcoal (#15171a)
+  --foreground: 36 16% 91%; // soft warm off-white (#eae7e0)
+  --surface: 220 8% 12%; // matte slate surface (#1c1f23)
+  --surface-strong: 220 8% 15%; // elevated surface (#23272c)
+  --card: 220 8% 12%;
+  --card-foreground: 36 16% 91%;
+  --popover: 220 8% 14%;
+  --popover-foreground: 36 16% 91%;
+  --muted: 220 8% 16%;
+  --muted-foreground: 220 7% 65%;
+  --border: 220 7% 20%;
+  --input: 220 8% 15%;
+  --ring: 156 46% 45%;
+  --accent: 156 50% 35%;
+  --accent-2: 38 72% 54%;
+  --accent-foreground: 40 25% 98%;
+  --primary: 156 50% 35%;
+  --primary-foreground: 40 25% 98%;
+  --shadow: 0 1px 0 rgba(255, 255, 255, 0.03) inset, 0 8px 24px -12px rgba(0, 0, 0, 0.35);
+  --shadow-card-hover: 0 1px 0 rgba(255, 255, 255, 0.06) inset, 0 14px 32px -14px rgba(0, 0, 0, 0.48);
 
   // Custom variables mapping to SCSS globals
-  --bg-global: #101012;
-  --bg-primary: #101012;
-  --bg-secondary: #161618;
-  --bg-card-raised: linear-gradient(145deg, #1A1A1D, #161618);
-  --bg-card-pressed: linear-gradient(145deg, #111113, #151517);
-  --border-dark-soft: #222225;
-  --border-light: rgba(255, 255, 255, 0.08);
-  --border-color-rgba: rgba(255, 255, 255, 0.08);
-  --accent-primary: #00E676;
-  --text-primary: #FFFFFF;
-  --text-secondary: #AAAAAA;
-  --accent-booking: #00E676;
-  --accent-highlight: #FFD700;
-  --shadow-neomorphic-raised: 5px 5px 15px #0a0a0b, -5px -5px 15px #161619;
-  --shadow-neomorphic-pressed: inset 2px 2px 5px #0a0a0b, inset -2px -2px 5px #161619;
-  --bg-input-search: #202024;
-  --header-bg: #101012;
-  --header-border: rgba(255, 255, 255, 0.05);
-  --header-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+  --bg-global: #15171a;
+  --bg-primary: #1c1f23;
+  --bg-secondary: #23272c;
+  --bg-card-raised: #1c1f23;
+  --bg-card-pressed: #181a1e;
+  --border-dark-soft: rgba(255, 255, 255, 0.085);
+  --border-light: rgba(255, 255, 255, 0.075);
+  --border-color-rgba: rgba(255, 255, 255, 0.085);
+  --border-hairline: rgba(255, 255, 255, 0.09);
+  --accent-primary: #3fb282;
+  --text-primary: #eae7e0;
+  --text-secondary: #a0a5ad;
+  --accent-booking: #3fb282;
+  --accent-highlight: #d49638;
+  --shadow-neomorphic-raised: var(--shadow);
+  --shadow-neomorphic-pressed: inset 0 1px 2px rgba(0, 0, 0, 0.25);
+  --bg-input-search: #202328;
+  --header-bg: rgba(24, 26, 30, 0.88);
+  --header-bg-stuck: rgba(21, 23, 26, 0.94);
+  --header-border: rgba(255, 255, 255, 0.085);
+  --header-shadow: 0 8px 24px -12px rgba(0, 0, 0, 0.38);
 }
 
 /* ========== BASE OVERRIDES ========== */
@@ -291,7 +322,7 @@ body {
   }
 
   ::selection {
-    background: rgba(0, 230, 118, 0.2);
+    background: rgba(45, 138, 100, 0.2);
     color: $text-primary;
   }
 
@@ -319,22 +350,11 @@ body {
 
   h1 {
     font-size: clamp(2rem, 3.5vw, 3.5rem);
-    text-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
   }
 
   h2 {
     font-size: clamp(1.5rem, 2.2vw, 2rem);
     position: relative;
-
-    &::after {
-      content: '';
-      display: block;
-      width: 40px;
-      height: 3px;
-      background: $accent-booking;
-      border-radius: 99px;
-      margin-top: 8px;
-    }
   }
 
   h3,
@@ -391,18 +411,17 @@ body {
   }
 
   &::-webkit-scrollbar-thumb {
-    background: linear-gradient(180deg, rgba(16, 185, 129, 0.4) 0%, rgba(6, 182, 212, 0.4) 100%);
+    background: rgba(100, 116, 139, 0.35);
     border-radius: 9999px;
     border: none;
-    transition: all 0.25s ease-in-out;
+    transition: all 0.35s ease;
 
     &:hover {
-      background: linear-gradient(180deg, rgba(16, 185, 129, 0.8) 0%, rgba(6, 182, 212, 0.8) 100%);
-      box-shadow: 0 0 10px rgba(16, 185, 129, 0.5);
+      background: rgba(100, 116, 139, 0.55);
     }
 
     &:active {
-      background: linear-gradient(180deg, #10b981 0%, #06b6d4 100%);
+      background: rgba(45, 138, 100, 0.65);
     }
   }
 }
@@ -411,8 +430,8 @@ body {
 header,
 nav {
   background: var(--header-bg) !important;
-  backdrop-filter: blur(20px);
-  -webkit-backdrop-filter: blur(20px);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
   border-bottom: 1px solid var(--header-border) !important;
   box-shadow: var(--header-shadow) !important;
 }
@@ -457,36 +476,35 @@ nav {
 }
 
 
-/* ========== SEARCH BAR - NEOMORPHIC PRESSED TROUGH ========== */
+/* ========== SEARCH BAR - CALM RECESSED TROUGH ========== */
 .hero-section form {
   .flex-1.w-full.flex {
-    background: rgba(0, 0, 0, 0.45) !important;
+    background: rgba(21, 23, 26, 0.54) !important;
     backdrop-filter: blur(8px) !important;
     -webkit-backdrop-filter: blur(8px) !important;
-    box-shadow: 0 4px 30px rgba(0, 0, 0, 0.15) !important;
-    border: 1px solid rgba(255, 255, 255, 0.18) !important;
+    box-shadow: 0 4px 24px rgba(0, 0, 0, 0.14) !important;
+    border: 1px solid rgba(255, 255, 255, 0.16) !important;
     border-radius: 12px !important;
     padding: 6px 4px !important;
     transition: $transition-smooth;
 
     input {
-      color: #ffffff !important;
-      caret-color: #00E676 !important;
+      color: #eae7e0 !important;
+      caret-color: #3fb282 !important;
       font-size: 15px !important;
 
       &::placeholder {
-        color: rgba(255, 255, 255, 0.6) !important;
+        color: rgba(234, 231, 224, 0.62) !important;
       }
     }
 
     svg {
-      color: #00E676 !important;
-      filter: drop-shadow(0 0 5px rgba(0, 230, 118, 0.4));
+      color: #3fb282 !important;
     }
 
     &:focus-within {
-      border-color: rgba(255, 255, 255, 0.45) !important;
-      background: rgba(0, 0, 0, 0.55) !important;
+      border-color: rgba(255, 255, 255, 0.36) !important;
+      background: rgba(21, 23, 26, 0.68) !important;
     }
   }
 }
@@ -516,31 +534,30 @@ header.transparent-header {
 .homepage-grid {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: 32px;
+  gap: 64px;
   max-width: 1280px;
   margin: 0 auto;
-  padding: 32px 24px;
+  padding: 52px 28px 72px;
 
   @include mq-down("sm") {
-    padding: 20px 16px;
-    gap: 24px;
+    padding: 28px 16px 44px;
+    gap: 36px;
   }
 }
 
-/* ========== STAT CARD PREMIUM NEOMORPHISM ========== */
+/* ========== STAT CARD REFINED HAIRLINE SURFACE ========== */
 .stat-card {
-  background: $bg-card-pressed !important;
-  box-shadow: $shadow-neomorphic-pressed !important;
-  border: 1px solid rgba(255, 255, 255, 0.02) !important;
-  border-radius: 12px !important;
-  padding: 16px 20px !important;
+  background: $bg-primary !important;
+  box-shadow: $shadow-neomorphic-raised !important;
+  border: 1px solid var(--border-color-rgba) !important;
+  border-radius: 16px !important;
+  padding: 20px 24px !important;
   transition: $transition-smooth;
 
   .text-4xl,
   .text-3xl {
     color: $text-primary !important;
-    font-weight: 800 !important;
-    text-shadow: 0 4px 10px rgba(0, 0, 0, 0.3);
+    font-weight: 700 !important;
   }
 
   .text-sm {
@@ -548,48 +565,38 @@ header.transparent-header {
     font-weight: 500 !important;
     text-transform: uppercase;
     font-size: 11px !important;
-    letter-spacing: 0.5px;
+    letter-spacing: 0.06em;
     margin-top: 4px;
   }
 
   &:hover {
     transform: translateY(-2px);
-    border-color: rgba(0, 230, 118, 0.15) !important;
+    border-color: rgba(45, 138, 100, 0.25) !important;
   }
 }
 
-/* ========== 3D ISOMETRIC CATEGORY CARDS & FLIP ========== */
+/* ========== MINIMALIST HAIRLINE CATEGORY CARDS ========== */
 .category-card {
   background: $bg-card-raised !important;
   box-shadow: $shadow-neomorphic-raised !important;
-  border: 1px solid $border-dark-soft !important;
+  border: 1px solid var(--border-color-rgba) !important;
   border-radius: 16px !important;
-  padding: 20px !important;
-  transition: $transition-bounce !important;
-  transform-style: preserve-3d;
-  perspective: 1000px;
-
-  // Subtle 3D starting tilt
-  transform: rotateX(8deg) rotateY(-8deg) rotateZ(0deg);
+  padding: 22px !important;
+  transition: $transition-smooth !important;
 
   .flex.h-10.w-10 {
-    background: $bg-card-pressed !important;
-    box-shadow: $shadow-neomorphic-pressed !important;
-    border: 1px solid rgba(255, 255, 255, 0.02) !important;
+    background: $bg-secondary !important;
+    box-shadow: none !important;
+    border: 1px solid var(--border-color-rgba) !important;
     border-radius: 12px !important;
     color: $accent-booking !important;
-    transition: transform 0.6s cubic-bezier(0.34, 1.56, 0.64, 1);
-    transform-style: preserve-3d;
-
-    svg {
-      filter: drop-shadow(0 0 4px rgba(0, 230, 118, 0.3));
-    }
+    transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.4s ease;
   }
 
   h3 {
     color: $text-primary !important;
-    font-weight: 700 !important;
-    margin-top: 8px;
+    font-weight: 600 !important;
+    margin-top: 10px;
   }
 
   p {
@@ -598,127 +605,112 @@ header.transparent-header {
   }
 
   &:hover {
-    transform: rotateX(0deg) rotateY(0deg) rotateZ(0deg) translateY(-8px) !important;
-    box-shadow: 10px 20px 30px rgba(0, 0, 0, 0.5), -5px -5px 15px rgba(255, 255, 255, 0.01) !important;
-    border-color: rgba(255, 255, 255, 0.08) !important;
+    transform: translateY(-3px) !important;
+    box-shadow: var(--shadow-card-hover) !important;
+    border-color: rgba(45, 138, 100, 0.28) !important;
 
     .flex.h-10.w-10 {
-      transform: rotateY(180deg) translateZ(10px);
-      color: $accent-highlight !important;
-
-      svg {
-        filter: drop-shadow(0 0 4px rgba(255, 215, 0, 0.4));
-      }
+      transform: scale(1.04);
     }
   }
 }
 
-/* ========== NEOMORPHIC LISTING CARDS WITH 3D TILT ========== */
+/* ========== HAIRLINE EDITORIAL LISTING CARDS ========== */
 .feature-card,
 .card {
   background: $bg-card-raised !important;
   box-shadow: $shadow-neomorphic-raised !important;
-  border: 1px solid $border-dark-soft !important;
-  border-radius: 16px !important;
+  border: 1px solid var(--border-color-rgba) !important;
+  border-radius: 18px !important;
   padding: 24px !important;
   transition: $transition-smooth !important;
-  transform-style: preserve-3d;
-  perspective: 1000px;
 
-  // Layout and text rules
   h3:not(.text-sm) {
-    font-size: 22px; // Business Name (22px, Font-Weight: 700)
+    font-size: 20px;
   }
 
   h3 {
-    font-weight: 700 !important;
+    font-weight: 600 !important;
     color: $text-primary !important;
-    letter-spacing: -0.01em;
+    letter-spacing: -0.015em;
   }
 
   p {
     color: $text-secondary !important;
   }
 
-  // Image border-radius and soft edges
   img {
     border-radius: 12px !important;
-    border: 1px solid rgba(255, 255, 255, 0.03) !important;
+    border: 1px solid var(--border-color-rgba) !important;
   }
 
-  // Stars and rating styling
   .stars svg,
   svg.fill-amber-400,
   svg.text-amber-400 {
     fill: $accent-highlight !important;
     stroke: $accent-highlight !important;
-    filter: drop-shadow(0 0 3px rgba(255, 215, 0, 0.3));
   }
 
   .reviewCount,
   .text-amber-400 {
     color: $accent-highlight !important;
-    font-weight: 700 !important;
+    font-weight: 600 !important;
   }
 
-  // Outlined Neomorphic Tag Pills
   .tag,
   .tagsRow span {
-    background: $bg-card-pressed !important;
-    box-shadow: $shadow-neomorphic-pressed !important;
-    border: 1px solid rgba(255, 255, 255, 0.04) !important;
+    background: $bg-secondary !important;
+    box-shadow: none !important;
+    border: 1px solid var(--border-color-rgba) !important;
     color: $text-secondary !important;
-    border-radius: 99px !important; // pill shape
-    padding: 4px 14px !important;
+    border-radius: 99px !important;
+    padding: 4px 12px !important;
     font-size: 11px !important;
-    font-weight: 600 !important;
-    letter-spacing: 0.3px;
+    font-weight: 500 !important;
+    letter-spacing: 0.02em;
     line-height: 1.2 !important;
   }
 
-  // Subtle 3D Tilt animation on hover
   &:hover {
-    transform: perspective(1000px) rotateX(4deg) rotateY(-4deg) translateY(-6px);
-    box-shadow: 10px 20px 30px rgba(0, 0, 0, 0.6), -5px -5px 20px rgba(255, 255, 255, 0.01) !important;
-    border-color: rgba(255, 255, 255, 0.1) !important;
+    transform: translateY(-3px);
+    box-shadow: var(--shadow-card-hover) !important;
+    border-color: rgba(45, 138, 100, 0.28) !important;
   }
 }
 
-/* ========== ACTIVE NEON BOOKING BUTTONS ========== */
+/* ========== CALM ACTION BUTTONS ========== */
 .btn-primary,
-.actionButton,
-button[type='submit'] {
+.actionButton {
   background: $accent-booking !important;
-  color: #101012 !important;
-  font-weight: 700 !important;
-  border-radius: 8px !important;
-  box-shadow: 0 0 10px rgba(0, 230, 118, 0.15) !important;
-  transition: $transition-bounce !important;
-  border: none !important;
+  color: #fcfbf8 !important;
+  font-weight: 600 !important;
+  border-radius: 12px !important;
+  box-shadow: 0 4px 14px -4px rgba(45, 138, 100, 0.25) !important;
+  transition: $transition-smooth !important;
+  border: 1px solid rgba(255, 255, 255, 0.08) !important;
   cursor: pointer;
 
   &:hover {
-    box-shadow: 0 0 20px rgba(0, 230, 118, 0.45) !important;
-    transform: scale(1.04) translateZ(10px) !important;
+    box-shadow: 0 8px 20px -6px rgba(45, 138, 100, 0.32) !important;
+    transform: translateY(-1px) !important;
   }
 
   &:active {
-    transform: scale(0.96) !important;
-    box-shadow: 0 0 5px rgba(0, 230, 118, 0.1) !important;
+    transform: translateY(0) !important;
   }
 }
 
 /* Secondary Button Custom Overrides */
 .btn-secondary {
   background: $bg-card-raised !important;
-  box-shadow: $shadow-neomorphic-raised !important;
-  border: 1px solid $border-dark-soft !important;
+  box-shadow: none !important;
+  border: 1px solid var(--border-color-rgba) !important;
   color: $text-primary !important;
+  transition: $transition-smooth !important;
 
   &:hover {
     background: $bg-card-pressed !important;
-    box-shadow: $shadow-neomorphic-pressed !important;
-    border-color: rgba(255, 255, 255, 0.05) !important;
+    border-color: rgba(45, 138, 100, 0.25) !important;
   }
 }
 
@@ -738,7 +730,7 @@ section:has(.relative.rounded-2xl.overflow-hidden.group) {
   }
 }
 
-/* ========== STORIES OVERHAUL & FLOATING GLASS PILL STICKY ========== */
+/* ========== STORIES OVERHAUL & FLOATING PILL STICKY ========== */
 .stories-section-container {
   position: sticky;
   top: 88px; // 16px navbar top + 62px navbar height + 10px breathing gap
@@ -748,19 +740,17 @@ section:has(.relative.rounded-2xl.overflow-hidden.group) {
   margin: 14px auto 0;
   padding: 8px 0;
   border-radius: 28px;
-  background: rgba(255, 255, 255, 0.86) !important;
-  -webkit-backdrop-filter: blur(18px) saturate(170%);
-  backdrop-filter: blur(18px) saturate(170%);
-  border: 1px solid rgba(15, 23, 42, 0.08) !important;
-  box-shadow:
-    0 12px 28px -10px rgba(0, 0, 0, 0.08),
-    0 2px 8px rgba(0, 0, 0, 0.03);
+  background: var(--header-bg) !important;
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+  border: 1px solid var(--header-border) !important;
+  box-shadow: var(--header-shadow);
   transition:
-    border-radius 0.35s cubic-bezier(0.16, 1, 0.3, 1),
-    padding 0.3s cubic-bezier(0.16, 1, 0.3, 1),
+    border-radius 0.35s cubic-bezier(0.22, 1, 0.36, 1),
+    padding 0.3s cubic-bezier(0.22, 1, 0.36, 1),
     background-color 0.3s ease,
-    box-shadow 0.35s cubic-bezier(0.16, 1, 0.3, 1),
-    transform 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+    box-shadow 0.35s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.3s cubic-bezier(0.22, 1, 0.36, 1);
 
   @include mq-down("md") {
     top: 72px; // 10px mobile navbar top + 54px height + 8px gap
@@ -770,33 +760,15 @@ section:has(.relative.rounded-2xl.overflow-hidden.group) {
     border-radius: 24px;
   }
 
-  .dark & {
-    background: rgba(14, 14, 16, 0.78) !important;
-    border-color: rgba(255, 255, 255, 0.1) !important;
-    box-shadow:
-      0 16px 38px -10px rgba(0, 0, 0, 0.75),
-      0 2px 10px rgba(0, 0, 0, 0.5);
-  }
-
-  // Matches Navbar pill shape and frosted liquid-glass glow while scrolled
+  // Matches Navbar pill shape while scrolled
   &.is-stuck {
     border-radius: 9999px;
     padding: 6px 0;
-    background: rgba(242, 245, 250, 0.72) !important;
-    -webkit-backdrop-filter: blur(22px) saturate(185%);
-    backdrop-filter: blur(22px) saturate(185%);
-    border-color: rgba(255, 255, 255, 0.65) !important;
-    box-shadow:
-      0 18px 40px -10px rgba(0, 0, 0, 0.12),
-      0 2px 12px rgba(0, 0, 0, 0.05);
-
-    .dark & {
-      background: rgba(10, 10, 12, 0.68) !important;
-      border-color: rgba(255, 255, 255, 0.11) !important;
-      box-shadow:
-        0 20px 48px -10px rgba(0, 0, 0, 0.88),
-        0 2px 10px rgba(0, 0, 0, 0.65);
-    }
+    background: var(--header-bg-stuck) !important;
+    -webkit-backdrop-filter: blur(14px);
+    backdrop-filter: blur(14px);
+    border-color: var(--header-border) !important;
+    box-shadow: var(--header-shadow);
 
     .stories-avatar-ring {
       width: 52px;
@@ -824,8 +796,8 @@ section:has(.relative.rounded-2xl.overflow-hidden.group) {
     width: 66px;
     height: 66px;
     transition:
-      width 0.3s cubic-bezier(0.16, 1, 0.3, 1),
-      height 0.3s cubic-bezier(0.16, 1, 0.3, 1),
+      width 0.3s cubic-bezier(0.22, 1, 0.36, 1),
+      height 0.3s cubic-bezier(0.22, 1, 0.36, 1),
       transform 0.25s ease;
 
     @include mq-down("md") {
@@ -838,15 +810,15 @@ section:has(.relative.rounded-2xl.overflow-hidden.group) {
     transition: gap 0.3s ease, padding 0.3s ease;
   }
 
-  // Active story rings
+  // Active story rings — warm editorial sage/champagne
   .bg-gradient-to-tr {
-    background: linear-gradient(135deg, #10b981, #14b8a6) !important;
-    box-shadow: 0 0 12px rgba(16, 185, 129, 0.3);
+    background: linear-gradient(135deg, #2d8a64, #c98a2c) !important;
+    box-shadow: none;
   }
 
   .stories-content-wrapper {
     border-radius: inherit;
-    transition: max-height 0.35s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.25s ease, transform 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+    transition: max-height 0.35s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.25s ease, transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
     max-height: 120px;
     opacity: 1;
     overflow: hidden;
@@ -859,37 +831,24 @@ section:has(.relative.rounded-2xl.overflow-hidden.group) {
     bottom: auto;
     left: 50%;
     transform: translateX(-50%) !important;
-    transition: all 0.35s cubic-bezier(0.16, 1, 0.3, 1) !important;
-    background: rgba(255, 255, 255, 0.85) !important;
-    -webkit-backdrop-filter: blur(16px);
-    backdrop-filter: blur(16px);
+    transition: all 0.35s cubic-bezier(0.22, 1, 0.36, 1) !important;
+    background: var(--header-bg-stuck) !important;
+    -webkit-backdrop-filter: blur(12px);
+    backdrop-filter: blur(12px);
     border-top: none !important;
-    border-left: 1px solid rgba(15, 23, 42, 0.08) !important;
-    border-right: 1px solid rgba(15, 23, 42, 0.08) !important;
-    border-bottom: 1px solid rgba(15, 23, 42, 0.08) !important;
+    border-left: 1px solid var(--header-border) !important;
+    border-right: 1px solid var(--header-border) !important;
+    border-bottom: 1px solid var(--header-border) !important;
     border-bottom-left-radius: 0.75rem !important;
     border-bottom-right-radius: 0.75rem !important;
     border-top-left-radius: 0 !important;
     border-top-right-radius: 0 !important;
     color: hsl(var(--foreground)) !important;
-    box-shadow: 0 8px 18px -4px rgba(0, 0, 0, 0.1) !important;
-
-    .dark & {
-      background: rgba(14, 14, 16, 0.8) !important;
-      border-left-color: rgba(255, 255, 255, 0.1) !important;
-      border-right-color: rgba(255, 255, 255, 0.1) !important;
-      border-bottom-color: rgba(255, 255, 255, 0.1) !important;
-      box-shadow: 0 10px 24px -4px rgba(0, 0, 0, 0.7) !important;
-    }
+    box-shadow: var(--header-shadow) !important;
 
     &:hover {
-      background: rgba(255, 255, 255, 0.98) !important;
-      border-color: rgba(16, 185, 129, 0.6) !important;
-
-      .dark & {
-        background: rgba(24, 24, 28, 0.92) !important;
-        border-color: rgba(16, 185, 129, 0.6) !important;
-      }
+      background: $bg-card-raised !important;
+      border-color: rgba(45, 138, 100, 0.45) !important;
     }
   }
 
@@ -919,46 +878,38 @@ section:has(.relative.rounded-2xl.overflow-hidden.group) {
         top: 0 !important;
         bottom: auto !important;
         transform: translateX(-50%) !important;
-        border-top: 1px solid rgba(15, 23, 42, 0.08) !important;
+        border-top: 1px solid var(--header-border) !important;
         border-radius: 9999px !important;
-        box-shadow: 0 8px 20px -4px rgba(0, 0, 0, 0.14) !important;
-
-        .dark & {
-          border-top-color: rgba(255, 255, 255, 0.1) !important;
-        }
+        box-shadow: var(--header-shadow) !important;
 
         &:hover {
-          border-color: rgba(16, 185, 129, 0.6) !important;
+          border-color: rgba(45, 138, 100, 0.5) !important;
         }
       }
     }
   }
 }
 
-/* ========== DISCOVER PAGE NEOMORPHIC PILLS ========== */
+/* ========== DISCOVER PAGE REFINED HAIRLINE PILLS ========== */
 [class*='categoryButton'] {
-  background-color: $bg-global !important;
-  border-bottom-color: rgba(255, 255, 255, 0.04) !important;
-}
-
-[class*='categoryButton'] {
-  background: $bg-card-raised !important;
-  box-shadow: $shadow-neomorphic-raised !important;
-  border: 1px solid $border-dark-soft !important;
+  background: $bg-primary !important;
+  box-shadow: none !important;
+  border: 1px solid var(--border-color-rgba) !important;
   color: $text-secondary !important;
   border-radius: 99px !important;
+  transition: $transition-smooth !important;
 
   &:hover {
     color: $text-primary !important;
-    border-color: rgba(255, 255, 255, 0.1) !important;
+    border-color: rgba(45, 138, 100, 0.3) !important;
   }
 
   &[class*='active'],
   &.active {
     background: $accent-booking !important;
     border-color: $accent-booking !important;
-    color: #101012 !important;
-    box-shadow: 0 0 10px rgba(0, 230, 118, 0.2) !important;
+    color: #fcfbf8 !important;
+    box-shadow: 0 4px 12px -4px rgba(45, 138, 100, 0.25) !important;
   }
 }
 

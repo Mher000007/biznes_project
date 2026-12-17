@@ -254,7 +254,7 @@ export default function AdminStaffAuditPanel({
   const handleCopyStaffPortal = () => {
     if (typeof window === "undefined") return;
     const url = `${window.location.origin}/staff-admin`;
-    navigator.clipboard.writeText(url).catch(() => {});
+    navigator.clipboard.writeText(url).catch(() => { });
     setCopiedPortalUrl(true);
     setTimeout(() => setCopiedPortalUrl(false), 2000);
   };

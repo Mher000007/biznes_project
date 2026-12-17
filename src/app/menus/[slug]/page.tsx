@@ -230,7 +230,7 @@ export default function RestaurantMenuDetailsPage() {
                 className="w-full h-full object-cover opacity-55"
               />
             ) : (
-              <div className="w-full h-full bg-gradient-to-r from-slate-950 via-emerald-950 to-slate-900" />
+              <div className="w-full h-full bg-[#18201c]" />
             )}
             <div className="absolute inset-0 bg-gradient-to-t from-[hsl(var(--card))] via-black/30 to-transparent" />
           </div>
