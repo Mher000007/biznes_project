@@ -16,6 +16,7 @@ interface CustomSelectProps {
   placeholder?: string;
   className?: string;
   id?: string;
+  maxDropdownHeight?: number;
 }
 
 interface DropdownCoords {
@@ -36,6 +37,7 @@ export default function CustomSelect({
   placeholder = "",
   className = "",
   id,
+  maxDropdownHeight = 460,
 }: CustomSelectProps) {
   const [isOpen, setIsOpen] = useState(false);
   const [coords, setCoords] = useState<DropdownCoords | null>(null);
@@ -62,14 +64,14 @@ export default function CustomSelect({
       ...(openUpward
         ? {
             bottom: window.innerHeight - rect.top + gap,
-            maxHeight: Math.min(280, Math.max(140, spaceAbove)),
+            maxHeight: Math.min(maxDropdownHeight, Math.max(140, spaceAbove)),
           }
         : {
             top: rect.bottom + gap,
-            maxHeight: Math.min(280, Math.max(140, spaceBelow)),
+            maxHeight: Math.min(maxDropdownHeight, Math.max(140, spaceBelow)),
           }),
     });
-  }, []);
+  }, [maxDropdownHeight]);
 
   useEffect(() => {
     if (!isOpen) return;

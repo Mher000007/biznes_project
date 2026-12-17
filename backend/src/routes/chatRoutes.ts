@@ -4,8 +4,8 @@ import { getConversations, getMessages, sendMessage } from '../controllers/chatC
 
 const router = express.Router();
 
-// Admin: Get all conversations
-router.get('/conversations', authenticate, authorize('admin'), getConversations);
+// Admin & Staff: Get all conversations
+router.get('/conversations', authenticate, authorize('admin', 'staff'), getConversations);
 
 // User & Admin: Get messages for a specific conversation
 router.get('/:conversationId', authenticate, requireVerified, getMessages);

@@ -67,13 +67,13 @@ export interface IBusiness extends Document {
   promotions?: Array<{
     _id?: mongoose.Types.ObjectId;
     type:
-      | 'premium_logo_slider'
-      | 'menu_dish_ad'
-      | 'menu_showcase_logo'
-      | 'recommended_restaurant'
-      | 'discover_badge_map'
-      | 'hero_banner'
-      | 'vip_package';
+    | 'premium_logo_slider'
+    | 'menu_dish_ad'
+    | 'menu_showcase_logo'
+    | 'recommended_restaurant'
+    | 'discover_badge_map'
+    | 'hero_banner'
+    | 'vip_package';
     title: string;
     targetItemId?: string;
     targetItemName?: string;
@@ -96,6 +96,9 @@ export interface IBusiness extends Document {
     isPinned?: boolean;
     pinnedPosition?: number;
     grantedByAdmin?: boolean;
+    grantedByRole?: 'admin' | 'staff';
+    grantedById?: mongoose.Types.ObjectId;
+    grantedByName?: string;
     impressions?: number;
     clicks?: number;
     status?: 'active' | 'expired' | 'cancelled';
@@ -127,6 +130,8 @@ export interface IBusiness extends Document {
     order?: number;
     isPinned?: boolean;
     pinnedPosition?: number;
+    grantedByRole?: 'admin' | 'staff';
+    grantedByName?: string;
   };
   featuredSlider?: {
     active: boolean;
@@ -138,6 +143,8 @@ export interface IBusiness extends Document {
     statusLabel?: string;
     badgeColor?: string;
     foldColor?: string;
+    grantedByRole?: 'admin' | 'staff';
+    grantedByName?: string;
   };
   menuShowcase?: {
     active: boolean;
@@ -149,6 +156,8 @@ export interface IBusiness extends Document {
     statusLabel?: string;
     badgeColor?: string;
     foldColor?: string;
+    grantedByRole?: 'admin' | 'staff';
+    grantedByName?: string;
   };
   discoverBoost?: {
     active: boolean;
@@ -160,6 +169,8 @@ export interface IBusiness extends Document {
     badgeLabel?: string;
     badgeColor?: string;
     foldColor?: string;
+    grantedByRole?: 'admin' | 'staff';
+    grantedByName?: string;
   };
   adLimits?: {
     maxMenuSpecialOffers?: number;
@@ -167,6 +178,10 @@ export interface IBusiness extends Document {
   requestedExternalPlaceId?: mongoose.Types.ObjectId;
   phoneVerified?: boolean;
   onboardingStatus?: 'awaiting_email' | 'pending_review' | 'approved' | 'rejected';
+  approvedByRole?: 'admin' | 'staff';
+  approvedByName?: string;
+  ownerActivatedAt?: Date;
+  ownerActivatedByName?: string;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -321,6 +336,9 @@ const businessSchema = new Schema<IBusiness>({
     isPinned: { type: Boolean, default: false },
     pinnedPosition: Number,
     grantedByAdmin: { type: Boolean, default: false },
+    grantedByRole: { type: String, enum: ['admin', 'staff'] },
+    grantedById: { type: Schema.Types.ObjectId, ref: 'User' },
+    grantedByName: String,
     impressions: { type: Number, default: 0 },
     clicks: { type: Number, default: 0 },
     status: {
@@ -369,6 +387,8 @@ const businessSchema = new Schema<IBusiness>({
     order: { type: Number, default: 9999 },
     isPinned: { type: Boolean, default: false },
     pinnedPosition: { type: Number },
+    grantedByRole: { type: String, enum: ['admin', 'staff'] },
+    grantedByName: { type: String },
   },
   featuredSlider: {
     active: { type: Boolean, default: false },
@@ -380,6 +400,8 @@ const businessSchema = new Schema<IBusiness>({
     statusLabel: { type: String, default: '' },
     badgeColor: { type: String, default: '' },
     foldColor: { type: String, default: '' },
+    grantedByRole: { type: String, enum: ['admin', 'staff'] },
+    grantedByName: { type: String },
   },
   menuShowcase: {
     active: { type: Boolean, default: false },
@@ -391,6 +413,8 @@ const businessSchema = new Schema<IBusiness>({
     statusLabel: { type: String, default: '' },
     badgeColor: { type: String, default: '' },
     foldColor: { type: String, default: '' },
+    grantedByRole: { type: String, enum: ['admin', 'staff'] },
+    grantedByName: { type: String },
   },
   discoverBoost: {
     active: { type: Boolean, default: false },
@@ -402,6 +426,8 @@ const businessSchema = new Schema<IBusiness>({
     badgeLabel: { type: String, default: '' },
     badgeColor: { type: String, default: '' },
     foldColor: { type: String, default: '' },
+    grantedByRole: { type: String, enum: ['admin', 'staff'] },
+    grantedByName: { type: String },
   },
   adLimits: {
     maxMenuSpecialOffers: { type: Number },
@@ -419,6 +445,13 @@ const businessSchema = new Schema<IBusiness>({
     enum: ['awaiting_email', 'pending_review', 'approved', 'rejected'],
     default: 'pending_review',
   },
+  approvedByRole: {
+    type: String,
+    enum: ['admin', 'staff'],
+  },
+  approvedByName: String,
+  ownerActivatedAt: Date,
+  ownerActivatedByName: String,
   createdAt: {
     type: Date,
     default: Date.now,

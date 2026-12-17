@@ -281,6 +281,7 @@ export const hy: Translations = {
     },
     nav: {
       overview: "Ակնարկ",
+      revenue: "Եկամուտների շարժ",
       businessProfile: "Բիզնես Պրոֆիլ",
       billing: "Վճարումներ և Փաթեթներ",
       plans: "Փաթեթներ և Բաժանորդագրություններ",

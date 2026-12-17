@@ -117,6 +117,7 @@ export default function MenuSetsManager({ mode, businessId }: MenuSetsManagerPro
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [saveMessage, setSaveMessage] = useState<string | null>(null);
+  const [activeCategory, setActiveCategory] = useState<string>("all");
 
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingIndex, setEditingIndex] = useState<number | null>(null);
@@ -267,7 +268,7 @@ export default function MenuSetsManager({ mode, businessId }: MenuSetsManagerPro
     setEditingIndex(null);
     setFormState({
       name: "",
-      category: DISH_CATEGORIES[0].id,
+      category: activeCategory !== "all" ? activeCategory : DISH_CATEGORIES[0].id,
       price: "",
       weight: "",
       weightUnit: mode === "sets" ? "kg" : "g",
@@ -407,6 +408,18 @@ export default function MenuSetsManager({ mode, businessId }: MenuSetsManagerPro
   }
 
   const items = mode === "dishes" ? dishes : sets;
+  const indexedItems = items.map((item: any, index: number) => ({ item, index }));
+  const visibleItems =
+    mode === "dishes" && activeCategory !== "all"
+      ? indexedItems.filter(({ item }) => (item.category || "").trim() === activeCategory)
+      : indexedItems;
+  const categoryCounts = new Map<string, number>();
+  if (mode === "dishes") {
+    for (const d of dishes) {
+      const key = (d.category || "").trim();
+      if (key) categoryCounts.set(key, (categoryCounts.get(key) || 0) + 1);
+    }
+  }
 
   return (
     <div className="space-y-6">
@@ -475,6 +488,42 @@ export default function MenuSetsManager({ mode, businessId }: MenuSetsManagerPro
         </div>
       </div>
 
+      {/* 12 Food Section Filter Strip (Dishes mode) */}
+      {mode === "dishes" && (
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={() => setActiveCategory("all")}
+            className={`px-3.5 py-1.5 rounded-xl text-xs font-bold border transition-all cursor-pointer ${
+              activeCategory === "all"
+                ? "bg-emerald-500 text-white border-emerald-500 shadow-sm"
+                : "bg-[hsl(var(--card))] text-[hsl(var(--muted-foreground))] border-[hsl(var(--border))] hover:text-[hsl(var(--foreground))]"
+            }`}
+          >
+            {locale === "hy" ? "Բոլորը" : locale === "ru" ? "Все" : "All"} ({dishes.length})
+          </button>
+          {DISH_CATEGORIES.map((cat) => {
+            const count = categoryCounts.get(cat.id) || 0;
+            const active = activeCategory === cat.id;
+            return (
+              <button
+                key={cat.id}
+                type="button"
+                onClick={() => setActiveCategory(cat.id)}
+                className={`px-3.5 py-1.5 rounded-xl text-xs font-bold border transition-all cursor-pointer ${
+                  active
+                    ? "bg-emerald-500 text-white border-emerald-500 shadow-sm"
+                    : "bg-[hsl(var(--card))] text-[hsl(var(--muted-foreground))] border-[hsl(var(--border))] hover:text-[hsl(var(--foreground))]"
+                }`}
+              >
+                {getDishCategoryLabel(cat.id, locale)}
+                {count > 0 ? ` (${count})` : ""}
+              </button>
+            );
+          })}
+        </div>
+      )}
+
       {/* Empty State or Cards Grid */}
       {items.length === 0 ? (
         <div className="rounded-2xl border border-dashed border-[hsl(var(--border))] p-12 text-center bg-[hsl(var(--muted))]/20">
@@ -495,8 +544,8 @@ export default function MenuSetsManager({ mode, businessId }: MenuSetsManagerPro
           <p className="text-xs text-[hsl(var(--muted-foreground))] max-w-md mx-auto mb-5">
             {mode === "dishes"
               ? locale === "hy"
-                ? "Ավելացրեք ձեր առաջին ուտեստը՝ նկարով, գնով և բաղադրությամբ, որպեսզի հաճախորդները կարողանան կազմել անհատական մենյու։"
-                : "Add your first dish with image, price, and ingredients so customers can build custom orders."
+                ? "Ավելացրեք ձեր առաջին ուտեստը՝ նշելով սննդի բաժինը, նկարը, գինը և բաղադրությունը։"
+                : "Add your first dish with category, image, price, and ingredients so customers can build custom orders."
               : locale === "hy"
               ? "Ստեղծեք սեթեր՝ նշելով կազմը, քաշը և արժեքը։"
               : "Create your first combo set with ingredients, weight, and price."}
@@ -518,9 +567,29 @@ export default function MenuSetsManager({ mode, businessId }: MenuSetsManagerPro
             </span>
           </button>
         </div>
+      ) : visibleItems.length === 0 ? (
+        <div className="rounded-2xl border border-dashed border-[hsl(var(--border))] p-10 text-center bg-[hsl(var(--muted))]/20 space-y-3">
+          <p className="text-sm font-semibold text-[hsl(var(--muted-foreground))]">
+            {locale === "hy"
+              ? `«${getDishCategoryLabel(activeCategory, locale)}» բաժնում դեռ ուտեստներ չկան։`
+              : `No dishes in "${getDishCategoryLabel(activeCategory, locale)}" yet.`}
+          </p>
+          <button
+            type="button"
+            onClick={openAdd}
+            className="btn-primary py-2 px-4 rounded-xl inline-flex items-center gap-2 text-xs font-semibold cursor-pointer"
+          >
+            <Plus className="w-3.5 h-3.5" />
+            <span>
+              {locale === "hy"
+                ? `Ավելացնել «${getDishCategoryLabel(activeCategory, locale)}» բաժնում`
+                : `Add to ${getDishCategoryLabel(activeCategory, locale)}`}
+            </span>
+          </button>
+        </div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-          {items.map((item: any, index: number) => (
+          {visibleItems.map(({ item, index }) => (
             <div
               key={item._id || index}
               className="group rounded-2xl border border-[hsl(var(--border))] bg-[hsl(var(--card))] overflow-hidden shadow-sm hover:shadow-md hover:border-emerald-500/40 transition-all flex flex-col"
@@ -730,10 +799,11 @@ export default function MenuSetsManager({ mode, businessId }: MenuSetsManagerPro
                       htmlFor="dish-category-select"
                       className="block text-xs font-bold mb-1"
                     >
-                      {locale === "hy" ? "Բաժին / Կատեգորիա" : "Category"}
+                      {locale === "hy" ? "Սննդի բաժին / Կատեգորիա *" : locale === "ru" ? "Раздел меню *" : "Food Section / Category *"}
                     </label>
                     <CustomSelect
                       id="dish-category-select"
+                      maxDropdownHeight={460}
                       value={formState.category}
                       onChange={(nextCategory) =>
                         setFormState({ ...formState, category: nextCategory })

@@ -6,6 +6,7 @@ import Business from '../models/Business.js';
 import User from '../models/User.js';
 import DailySummary from '../models/DailySummary.js';
 import { asyncHandler } from '../middleware/errorHandler.js';
+import mongoose from 'mongoose';
 import { triggerBookingWebhook } from '../utils/n8n.js';
 
 function generateVerificationCode(): string {
@@ -148,7 +149,7 @@ export const updateBookingStatus = asyncHandler(async (req: Request & { user?: a
   const { id } = req.params;
   const { status } = req.body;
 
-  if (!status || !['pending', 'confirmed', 'cancelled'].includes(status)) {
+  if (!status || !['pending', 'confirmed', 'completed', 'cancelled'].includes(status)) {
     res.status(400).json({ success: false, message: 'Please provide a valid status' });
     return;
   }
@@ -166,13 +167,110 @@ export const updateBookingStatus = asyncHandler(async (req: Request & { user?: a
     return;
   }
 
-  const previousStatus = booking.status;
   booking.status = status;
   await booking.save();
 
   res.status(200).json({
     success: true,
     message: `Booking status updated to ${status}`,
+    data: booking,
+  });
+});
+
+// Update Booking Payment / Settlement Details (For Business Owner)
+export const updateBookingSettlement = asyncHandler(async (req: Request & { user?: any }, res: Response): Promise<void> => {
+  const { id } = req.params;
+  if (!mongoose.Types.ObjectId.isValid(id)) {
+    res.status(400).json({ success: false, message: 'Invalid booking ID format' });
+    return;
+  }
+
+  const booking = await Booking.findById(id).populate('business');
+  if (!booking) {
+    res.status(404).json({ success: false, message: 'Booking not found' });
+    return;
+  }
+
+  const business = booking.business as any;
+  if (!business || business.owner.toString() !== req.user?.id) {
+    res.status(403).json({ success: false, message: 'Not authorized to update this booking' });
+    return;
+  }
+
+  const { status, paymentStatus, totalPrice, paidAmount, refundedAmount, settlementNote } = req.body as {
+    status?: 'pending' | 'confirmed' | 'completed' | 'cancelled';
+    paymentStatus?: 'unpaid' | 'deposit_paid' | 'fully_paid' | 'refunded';
+    totalPrice?: number | string;
+    paidAmount?: number | string;
+    refundedAmount?: number | string;
+    settlementNote?: string;
+  };
+
+  if (status && ['pending', 'confirmed', 'completed', 'cancelled'].includes(status)) {
+    booking.status = status;
+  }
+
+  if (totalPrice !== undefined) {
+    const parsedTotal = Number(totalPrice);
+    if (Number.isFinite(parsedTotal) && parsedTotal >= 0) {
+      booking.totalPrice = Math.round(parsedTotal);
+    }
+  }
+
+  const currentTotal = Number(booking.totalPrice) || 0;
+
+  if (paidAmount !== undefined) {
+    const parsedPaid = Number(paidAmount);
+    if (Number.isFinite(parsedPaid) && parsedPaid >= 0) {
+      booking.paidAmount = Math.round(parsedPaid);
+    }
+  }
+
+  if (paymentStatus && ['unpaid', 'deposit_paid', 'fully_paid', 'refunded'].includes(paymentStatus)) {
+    booking.paymentStatus = paymentStatus;
+    if (paymentStatus === 'fully_paid' && paidAmount === undefined) {
+      booking.paidAmount = currentTotal;
+    } else if (paymentStatus === 'unpaid' && paidAmount === undefined) {
+      booking.paidAmount = 0;
+    } else if (paymentStatus === 'refunded' && refundedAmount === undefined) {
+      booking.refundedAmount = Number(booking.paidAmount) || 0;
+    }
+  } else if (paidAmount !== undefined && booking.paymentStatus !== 'refunded') {
+    const nextPaid = Number(booking.paidAmount) || 0;
+    if (currentTotal > 0 && nextPaid >= currentTotal) {
+      booking.paymentStatus = 'fully_paid';
+    } else if (nextPaid > 0) {
+      booking.paymentStatus = 'deposit_paid';
+    } else {
+      booking.paymentStatus = 'unpaid';
+    }
+  }
+
+  if (refundedAmount !== undefined) {
+    const parsedRefund = Number(refundedAmount);
+    if (Number.isFinite(parsedRefund) && parsedRefund >= 0) {
+      booking.refundedAmount = Math.round(parsedRefund);
+    }
+  }
+
+  if (settlementNote !== undefined) {
+    booking.settlementNote = typeof settlementNote === 'string' ? settlementNote.trim().slice(0, 400) : '';
+  }
+
+  if (
+    booking.paymentStatus === 'fully_paid' ||
+    booking.paymentStatus === 'deposit_paid' ||
+    booking.paymentStatus === 'refunded' ||
+    booking.status === 'completed'
+  ) {
+    booking.settledAt = new Date();
+  }
+
+  await booking.save();
+
+  res.status(200).json({
+    success: true,
+    message: 'Booking settlement updated successfully',
     data: booking,
   });
 });

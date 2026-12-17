@@ -390,7 +390,16 @@ async function callGemini(messages: any[]): Promise<string> {
   throw lastError || new Error("All models failed");
 }
 
+// [AI_DISABLED] Set to true to restore AI Chat API endpoint (/api/ai/chat)
+const AI_CHAT_ENABLED = false;
+
 export async function POST(request: NextRequest) {
+  if (!AI_CHAT_ENABLED) {
+    return NextResponse.json(
+      { error: "AI assistant is temporarily disabled" },
+      { status: 503 }
+    );
+  }
   try {
     const body: ChatRequest = await request.json();
     const { message } = body;

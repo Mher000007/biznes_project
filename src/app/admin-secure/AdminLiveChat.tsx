@@ -13,7 +13,11 @@ const C = {
   faint: "#52525b",
 };
 
-export default function AdminLiveChat() {
+export default function AdminLiveChat({
+  authHeaders,
+}: {
+  authHeaders?: () => Record<string, string | undefined>;
+}) {
   const [conversations, setConversations] = useState<any[]>([]);
   const [selectedConv, setSelectedConv] = useState<string | null>(null);
   const [messages, setMessages] = useState<any[]>([]);
@@ -21,10 +25,13 @@ export default function AdminLiveChat() {
   const [isLoading, setIsLoading] = useState(true);
   const [isSending, setIsSending] = useState(false);
   const messagesEndRef = useRef<HTMLDivElement>(null);
+  const headersRef = useRef(authHeaders);
+  headersRef.current = authHeaders;
 
   const fetchConversations = async () => {
     try {
-      const res = await api.get("/chat/conversations");
+      const h = headersRef.current?.();
+      const res = await api.get("/chat/conversations", h ? { headers: h } : undefined);
       if (res.data?.success) {
         setConversations(res.data.data);
       }
@@ -37,7 +44,8 @@ export default function AdminLiveChat() {
 
   const fetchMessages = async (convId: string) => {
     try {
-      const res = await api.get(`/chat/${convId}`);
+      const h = headersRef.current?.();
+      const res = await api.get(`/chat/${convId}`, h ? { headers: h } : undefined);
       if (res.data?.success) {
         setMessages(res.data.data);
       }
@@ -72,10 +80,15 @@ export default function AdminLiveChat() {
 
     setIsSending(true);
     try {
-      const res = await api.post("/chat", {
-        message: newMessage,
-        conversationId: selectedConv
-      });
+      const h = headersRef.current?.();
+      const res = await api.post(
+        "/chat",
+        {
+          message: newMessage,
+          conversationId: selectedConv,
+        },
+        h ? { headers: h } : undefined
+      );
 
       if (res.data?.success) {
         setNewMessage("");
@@ -104,7 +117,7 @@ export default function AdminLiveChat() {
             Active Chats
           </h2>
         </div>
-        
+
         <div style={{ flex: 1, overflowY: "auto", padding: 10 }}>
           {isLoading ? (
             <div style={{ display: "flex", justifyContent: "center", padding: 40 }}><Loader2 className="animate-spin" color={C.muted} /></div>
@@ -112,7 +125,7 @@ export default function AdminLiveChat() {
             <p style={{ textAlign: "center", color: C.muted, fontSize: 13, marginTop: 40 }}>No active chats.</p>
           ) : (
             conversations.map(conv => (
-              <div 
+              <div
                 key={conv.conversationId}
                 onClick={() => setSelectedConv(conv.conversationId)}
                 style={{
@@ -123,9 +136,9 @@ export default function AdminLiveChat() {
                   transition: "all 0.2s"
                 }}
               >
-                <div style={{ 
-                  width: 40, height: 40, borderRadius: 20, background: C.faint, 
-                  display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 
+                <div style={{
+                  width: 40, height: 40, borderRadius: 20, background: C.faint,
+                  display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0
                 }}>
                   <UserCircle2 size={20} color={C.text} />
                 </div>

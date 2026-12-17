@@ -2,7 +2,7 @@
 import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { Eye, MessageSquare, Star, TrendingUp, TrendingDown, Minus, ArrowUpRight, Award, Gem, AlertTriangle, Lock, ShieldAlert, Sparkles, CheckCircle, Bell, MapPin, BadgeCheck, Bookmark, Building2 } from "lucide-react";
+import { Eye, MessageSquare, Star, TrendingUp, TrendingDown, Minus, ArrowUpRight, Award, Gem, AlertTriangle, Lock, ShieldAlert, Sparkles, CheckCircle, Bell, MapPin, BadgeCheck, Bookmark, Building2, Crown } from "lucide-react";
 import DashboardPublish from "./DashboardPublish";
 import ProtectedRoute from "@/components/auth/ProtectedRoute";
 import { useAuth } from "@/context/AuthContext";
@@ -14,6 +14,7 @@ import dynamic from "next/dynamic";
 import RatingChart from "@/components/dashboard/RatingChart";
 import TopBusinesses from "@/components/dashboard/TopBusinesses";
 import ActiveAdsStats from "@/components/dashboard/ActiveAdsStats";
+import RevenueOverviewCard from "@/components/dashboard/RevenueOverviewCard";
 
 const LeafletMap = dynamic(() => import("@/components/map/LeafletMap"), { ssr: false });
 
@@ -299,6 +300,13 @@ export default function DashboardPage() {
                   <BadgeCheck className="h-3 w-3" /> Partner
                 </span>
               )}
+              {(userBusinesses[0]?.ownerActivatedAt ||
+                userBusinesses[0]?.approvedByRole === "admin" ||
+                userBusinesses[0]?.promotions?.some((p: any) => p?.active && p?.grantedByAdmin && p?.grantedByRole !== "staff")) && (
+                <span className="inline-flex items-center gap-1 rounded-full bg-amber-500/15 border border-amber-500/35 px-2.5 py-0.5 text-[0.65rem] font-extrabold text-amber-700 dark:text-amber-300 shadow-sm">
+                  <Crown className="h-3 w-3 text-amber-500" /> Հիմնական Ադմինի կողմից ակտիվացված
+                </span>
+              )}
             </div>
             <p className="text-sm text-[hsl(var(--muted-foreground))]">
               {t.dashboard.welcome ? t.dashboard.welcome.replace("{name}", displayName) : `Welcome back, ${displayName}! Here's your business overview.`}
@@ -398,6 +406,10 @@ export default function DashboardPage() {
         )}
 
         {!loading && (
+          <RevenueOverviewCard businessId={businessId} />
+        )}
+
+        {!loading && (
           <ActiveAdsStats
             business={userBusinesses[0] || null}
             onBusinessUpdated={(updatedBiz) => {
@@ -449,11 +461,10 @@ export default function DashboardPage() {
                 return (
                   <div
                     key={loc._id}
-                    className={`rounded-xl border p-3.5 flex flex-col justify-between gap-2 ${
-                      needsAttention
-                        ? "border-amber-500/40 bg-amber-500/5"
-                        : "border-[hsl(var(--border))] bg-[hsl(var(--background))]/50"
-                    }`}
+                    className={`rounded-xl border p-3.5 flex flex-col justify-between gap-2 ${needsAttention
+                      ? "border-amber-500/40 bg-amber-500/5"
+                      : "border-[hsl(var(--border))] bg-[hsl(var(--background))]/50"
+                      }`}
                   >
                     <div className="flex items-start justify-between gap-2">
                       <div className="min-w-0">

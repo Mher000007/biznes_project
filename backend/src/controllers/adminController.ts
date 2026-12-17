@@ -27,6 +27,11 @@ import {
   getActivePromotions,
 } from '../utils/promotionSort.js';
 import { runPromotionExpiryMaintenance } from '../utils/accountLifecycleJob.js';
+import {
+  resolveBusinessBilling,
+  computeBookingCommissionSplit,
+} from './adminOverviewController.js';
+import { getActorAttribution, logAdminAudit } from './staffController.js';
 
 // ─── GET admin aggregate stats ───────────────────────────────────────────────
 export const getAdminStats = asyncHandler(
@@ -56,14 +61,60 @@ export const getAdminStats = asyncHandler(
         Review.countDocuments({ status: 'reported' }).catch(() => 0),
       ]);
 
-      let totalRevenue = 0;
+      if (req.user?.role === 'staff') {
+        res.status(200).json({
+          success: true,
+          data: {
+            totalBusinesses,
+            pendingBusinesses,
+            verifiedBusinesses,
+            totalBookings,
+            confirmedBookings,
+            cancelledBookings,
+            totalReviews,
+            flaggedReviews,
+          },
+        });
+        return;
+      }
+
+      let subscriptionRevenue = 0;
+      let totalCommissions = 0;
+      let expectedCommissions = 0;
+      let totalAdRevenue = 0;
       try {
-        const subRevenue = await Subscription.aggregate([
-          { $match: { status: 'active' } },
-          { $group: { _id: null, total: { $sum: '$price' } } },
+        const [allSubs, allBookings, allBusinesses] = await Promise.all([
+          Subscription.find().select('business plan price commissionRate status isGifted').lean(),
+          Booking.find().select('business totalPrice paidAmount paymentStatus status').lean(),
+          Business.find().select('promotions.pricePaid promotions.grantedByAdmin').lean(),
         ]);
-        totalRevenue = subRevenue[0]?.total || 0;
-      } catch (e) {}
+
+        const subMap = new Map<string, any>();
+        for (const s of allSubs) {
+          subMap.set(String(s.business), s);
+          if (s.status !== 'cancelled' && !s.isGifted && Number(s.price) > 0) {
+            subscriptionRevenue += Number(s.price);
+          }
+        }
+
+        for (const bk of allBookings) {
+          const { commissionRate } = resolveBusinessBilling(subMap.get(String(bk.business)));
+          const split = computeBookingCommissionSplit(bk, commissionRate);
+          totalCommissions += split.realizedCommission;
+          expectedCommissions += split.expectedCommission;
+        }
+
+        for (const biz of allBusinesses) {
+          const promos: any[] = Array.isArray((biz as any).promotions) ? (biz as any).promotions : [];
+          for (const p of promos) {
+            if (!p?.grantedByAdmin && Number(p?.pricePaid) > 0) {
+              totalAdRevenue += Number(p.pricePaid);
+            }
+          }
+        }
+      } catch (e) { }
+
+      const totalRevenue = subscriptionRevenue + totalCommissions + totalAdRevenue;
 
       res.status(200).json({
         success: true,
@@ -79,6 +130,10 @@ export const getAdminStats = asyncHandler(
           totalReviews,
           flaggedReviews,
           totalRevenue,
+          subscriptionRevenue,
+          totalCommissions,
+          expectedCommissions,
+          totalAdRevenue,
         },
       });
     } catch (err) {
@@ -266,12 +321,19 @@ export const approveBusiness = asyncHandler(
       requestedLinkId && mongoose.Types.ObjectId.isValid(String(requestedLinkId))
         ? String(requestedLinkId)
         : existing.requestedExternalPlaceId && mongoose.Types.ObjectId.isValid(String(existing.requestedExternalPlaceId))
-        ? String(existing.requestedExternalPlaceId)
-        : undefined;
+          ? String(existing.requestedExternalPlaceId)
+          : undefined;
 
+    const actorIsAdmin = req.user?.role === 'admin';
     existing.verified = true;
     existing.active = true;
     existing.onboardingStatus = 'approved';
+    existing.approvedByRole = actorIsAdmin ? 'admin' : 'staff';
+    existing.approvedByName = req.user?.name || (actorIsAdmin ? 'Հիմնական Ադմին' : 'Աշխատակից');
+    if (actorIsAdmin) {
+      existing.ownerActivatedAt = new Date();
+      existing.ownerActivatedByName = existing.approvedByName;
+    }
     if (linkPlaceId) {
       existing.requestedExternalPlaceId = new mongoose.Types.ObjectId(linkPlaceId);
     }
@@ -309,15 +371,15 @@ export const approveBusiness = asyncHandler(
       }
     }
 
-    if (req.user?.id) {
-      await AuditLog.create({
-        action: 'APPROVE_BUSINESS',
-        performedBy: req.user.id,
-        targetType: 'Business',
-        targetId: existing._id,
-        details: { linkedExternalPlaceId: linkPlaceId || null },
-      });
-    }
+    await logAdminAudit(req, {
+      action: 'APPROVE_BUSINESS',
+      category: 'business',
+      targetType: 'Business',
+      targetId: existing._id,
+      targetName: existing.name,
+      summary: `Հաստատվեց «${existing.name}» բիզնեսը${linkPlaceId ? ' (քարտեզի կապումով)' : ''}`,
+      details: { linkedExternalPlaceId: linkPlaceId || null },
+    });
 
     res.status(200).json({ success: true, data: existing });
   }
@@ -343,14 +405,14 @@ export const rejectBusiness = asyncHandler(
       { $set: { status: 'unclaimed', updatedAt: new Date() }, $unset: { claimedByBusiness: 1, claimedByLocation: 1 } }
     );
 
-    if (req.user?.id) {
-      await AuditLog.create({
-        action: 'REJECT_BUSINESS',
-        performedBy: req.user.id,
-        targetType: 'Business',
-        targetId: business._id,
-      });
-    }
+    await logAdminAudit(req, {
+      action: 'REJECT_BUSINESS',
+      category: 'business',
+      targetType: 'Business',
+      targetId: business._id,
+      targetName: business.name,
+      summary: `Կասեցվեց «${business.name}» բիզնեսը`,
+    });
 
     res.status(200).json({ success: true, data: business });
   }
@@ -376,15 +438,15 @@ export const deleteBusiness = asyncHandler(
     await Subscription.deleteOne({ business: id });
     await Business.findByIdAndDelete(id);
 
-    if (req.user?.id) {
-      await AuditLog.create({
-        action: 'DELETE_BUSINESS',
-        performedBy: req.user.id,
-        targetType: 'Business',
-        targetId: business._id,
-        details: { name: business.name },
-      });
-    }
+    await logAdminAudit(req, {
+      action: 'DELETE_BUSINESS',
+      category: 'business',
+      targetType: 'Business',
+      targetId: business._id,
+      targetName: business.name,
+      summary: `Հեռացվեց «${business.name}» բիզնեսը և դրա տվյալները`,
+      details: { name: business.name },
+    });
 
     res.status(200).json({ success: true, message: 'Business and all related data deleted' });
   }
@@ -439,15 +501,15 @@ export const updateExternalPlaceStatus = asyncHandler(
       return;
     }
 
-    if (req.user?.id) {
-      await AuditLog.create({
-        action: 'UPDATE_EXTERNAL_PLACE_STATUS',
-        performedBy: req.user.id,
-        targetType: 'ExternalPlace',
-        targetId: place._id,
-        details: { status },
-      });
-    }
+    await logAdminAudit(req, {
+      action: 'UPDATE_EXTERNAL_PLACE_STATUS',
+      category: 'business',
+      targetType: 'ExternalPlace',
+      targetId: place._id,
+      targetName: place.name,
+      summary: `Քարտեզի «${place.name}» կետի կարգավիճակը փոխվեց (${status === 'hidden' ? 'թաքցված' : 'չկապված'})`,
+      details: { status },
+    });
 
     res.status(200).json({ success: true, data: place });
   }
@@ -497,15 +559,15 @@ export const linkBranchExternalPlace = asyncHandler(
     location.updatedAt = new Date();
     await location.save();
 
-    if (req.user?.id) {
-      await AuditLog.create({
-        action: 'LINK_BRANCH_EXTERNAL_PLACE',
-        performedBy: req.user.id,
-        targetType: 'BusinessLocation',
-        targetId: location._id,
-        details: { externalPlaceId: externalPlaceId || null, businessId: location.business },
-      });
-    }
+    await logAdminAudit(req, {
+      action: 'LINK_BRANCH_EXTERNAL_PLACE',
+      category: 'business',
+      targetType: 'BusinessLocation',
+      targetId: location._id,
+      targetName: location.name,
+      summary: `Թարմացվեց մասնաճյուղ «${location.name}»-ի քարտեզի կապումը`,
+      details: { externalPlaceId: externalPlaceId || null, businessId: location.business },
+    });
 
     res.status(200).json({ success: true, data: location });
   }
@@ -514,11 +576,34 @@ export const linkBranchExternalPlace = asyncHandler(
 // ─── GET all bookings ────────────────────────────────────────────────────────
 export const getBookings = asyncHandler(
   async (req: AuthRequest, res: Response): Promise<void> => {
-    const bookings = await Booking.find()
-      .sort({ createdAt: -1 })
-      .populate('business', 'name email slug')
-      .lean();
-    res.status(200).json({ success: true, data: bookings });
+    const [bookings, subs] = await Promise.all([
+      Booking.find()
+        .sort({ createdAt: -1 })
+        .populate('business', 'name email slug')
+        .lean(),
+      Subscription.find().select('business plan commissionRate status').lean(),
+    ]);
+    const subMap = new Map<string, any>();
+    for (const s of subs) {
+      subMap.set(String(s.business), s);
+    }
+    const isStaff = req.user?.role === 'staff';
+    const enriched = bookings.map((bk: any) => {
+      if (isStaff) {
+        return bk;
+      }
+      const bizId = String(bk.business?._id || bk.business || '');
+      const { plan, commissionRate } = resolveBusinessBilling(subMap.get(bizId));
+      const split = computeBookingCommissionSplit(bk, commissionRate);
+      return {
+        ...bk,
+        businessPlan: plan,
+        commissionRate,
+        commissionEarned: split.realizedCommission,
+        commissionExpected: split.expectedCommission,
+      };
+    });
+    res.status(200).json({ success: true, data: enriched });
   }
 );
 
@@ -531,6 +616,14 @@ export const deleteBooking = asyncHandler(
       res.status(404).json({ success: false, message: 'Booking not found' });
       return;
     }
+    await logAdminAudit(req, {
+      action: 'DELETE_BOOKING',
+      category: 'booking',
+      targetType: 'Booking',
+      targetId: booking._id,
+      targetName: `${booking.customerName || 'Հաճախորդ'} (${booking.serviceName || 'Ամրագրում'})`,
+      summary: `Ջնջվեց ամրագրումը՝ ${booking.customerName || ''} (${booking.serviceName || ''})`,
+    });
     res.status(200).json({ success: true, message: 'Booking deleted' });
   }
 );
@@ -555,6 +648,13 @@ export const deleteSubscription = asyncHandler(
       res.status(404).json({ success: false, message: 'Subscription not found' });
       return;
     }
+    await logAdminAudit(req, {
+      action: 'DELETE_SUBSCRIPTION',
+      category: 'subscription',
+      targetType: 'Subscription',
+      targetId: sub._id,
+      summary: `Հեռացվեց բաժանորդագրությունը (${sub.plan})`,
+    });
     res.status(200).json({ success: true, message: 'Subscription deleted' });
   }
 );
@@ -622,6 +722,16 @@ export const resolveReportedReview = asyncHandler(
       }
     }
 
+    await logAdminAudit(req, {
+      action: action === 'delete' ? 'RESOLVE_REVIEW_DELETE' : 'RESOLVE_REVIEW_KEEP',
+      category: 'review',
+      targetType: 'Review',
+      targetId: review._id,
+      targetName: business?.name || 'Կարծիք',
+      summary: `${action === 'delete' ? 'Հեռացվեց' : 'Պահպանվեց'} «${business?.name || ''}» բիզնեսի բողոքված կարծիքը`,
+      details: { action, replyPreview: adminReply.trim().slice(0, 120) },
+    });
+
     res.status(200).json({
       success: true,
       message: `Review ${action === 'delete' ? 'deleted' : 'kept'}`,
@@ -655,6 +765,15 @@ export const deleteUser = asyncHandler(
       return;
     }
     await User.findByIdAndDelete(id);
+    await logAdminAudit(req, {
+      action: 'DELETE_USER',
+      category: 'user',
+      targetType: 'User',
+      targetId: user._id,
+      targetName: user.name,
+      summary: `Հեռացվեց օգտատեր «${user.name}» (${user.email})`,
+      details: { role: user.role, email: user.email },
+    });
     res.status(200).json({ success: true, message: 'User deleted' });
   }
 );
@@ -754,12 +873,20 @@ export const giftSubscription = asyncHandler(
     });
     await giftLog.save();
 
+    if (req.user?.role === 'admin') {
+      business.ownerActivatedAt = new Date();
+      business.ownerActivatedByName = req.user.name || 'Հիմնական Ադմին';
+      await business.save();
+    }
+
     // Log audit action
-    const audit = new AuditLog({
+    await logAdminAudit(req, {
       action: 'GIFT_SUBSCRIPTION',
-      performedBy: req.user?.id,
+      category: 'subscription',
       targetType: 'Business',
       targetId: businessId,
+      targetName: business.name,
+      summary: `Նվիրաբերվեց «${plan}» պլան «${business.name}» բիզնեսին`,
       details: {
         plan,
         durationValue,
@@ -768,7 +895,6 @@ export const giftSubscription = asyncHandler(
         giftId: giftLog._id,
       },
     });
-    await audit.save();
 
     res.status(200).json({
       success: true,
@@ -867,15 +993,15 @@ export const createPromoCode = asyncHandler(
 
     await promo.save();
 
-    // Log audit action
-    const audit = new AuditLog({
+    await logAdminAudit(req, {
       action: 'CREATE_PROMO',
-      performedBy: req.user?.id,
+      category: 'promo',
       targetType: 'PromoCode',
       targetId: promo._id,
+      targetName: uppercaseCode,
+      summary: `Ստեղծվեց պրոմո կոդ «${uppercaseCode}» (${plan})`,
       details: { code: uppercaseCode, plan, discountType },
     });
-    await audit.save();
 
     res.status(201).json({ success: true, message: 'Promo code created successfully', data: promo });
   }
@@ -895,15 +1021,15 @@ export const togglePromoCode = asyncHandler(
     promo.isActive = !promo.isActive;
     await promo.save();
 
-    // Log audit action
-    const audit = new AuditLog({
+    await logAdminAudit(req, {
       action: promo.isActive ? 'ACTIVATE_PROMO' : 'DEACTIVATE_PROMO',
-      performedBy: req.user?.id,
+      category: 'promo',
       targetType: 'PromoCode',
       targetId: promo._id,
+      targetName: promo.code,
+      summary: `${promo.isActive ? 'Ակտիվացվեց' : 'Անջատվեց'} պրոմո կոդ «${promo.code}»-ը`,
       details: { code: promo.code },
     });
-    await audit.save();
 
     res.status(200).json({ success: true, message: `Promo code ${promo.isActive ? 'activated' : 'deactivated'}`, data: promo });
   }
@@ -922,15 +1048,15 @@ export const deletePromoCode = asyncHandler(
 
     await PromoCode.findByIdAndDelete(id);
 
-    // Log audit action
-    const audit = new AuditLog({
+    await logAdminAudit(req, {
       action: 'DELETE_PROMO',
-      performedBy: req.user?.id,
+      category: 'promo',
       targetType: 'PromoCode',
       targetId: id as any,
+      targetName: promo.code,
+      summary: `Ջնջվեց պրոմո կոդ «${promo.code}»-ը`,
       details: { code: promo.code },
     });
-    await audit.save();
 
     res.status(200).json({ success: true, message: 'Promo code deleted successfully' });
   }
@@ -947,7 +1073,7 @@ export const sendNotification = asyncHandler(
     }
 
     const isBroadcast = userIds.includes('all');
-    
+
     const notification = new Notification({
       title,
       message,
@@ -958,14 +1084,15 @@ export const sendNotification = asyncHandler(
 
     await notification.save();
 
-    const audit = new AuditLog({
+    await logAdminAudit(req, {
       action: 'SEND_NOTIFICATION',
-      performedBy: req.user?.id,
+      category: 'notification',
       targetType: 'Notification',
       targetId: notification._id,
+      targetName: title,
+      summary: `Ուղարկվեց ծանուցում «${title}» (${isBroadcast ? 'բոլորին' : `${userIds.length} ստացող`})`,
       details: { title, broadcast: isBroadcast, recipientCount: isBroadcast ? 'all' : userIds.length },
     });
-    await audit.save();
 
     res.status(201).json({ success: true, message: 'Notification sent successfully', data: notification });
   }
@@ -1002,15 +1129,15 @@ export const topUpUserCoins = asyncHandler(
     user.treeoCoins = currentCoins;
     await user.save();
 
-    // Log audit action
-    const audit = new AuditLog({
+    await logAdminAudit(req, {
       action: 'TOP_UP_COINS',
-      performedBy: req.user?.id,
+      category: 'user',
       targetType: 'User',
       targetId: user._id,
+      targetName: user.name,
+      summary: `Փոփոխվեցին «${user.name}» օգտատիրոջ միավորները (${action}: ${numAmount}, նորը՝ ${currentCoins})`,
       details: { amount: numAmount, action, newTotal: currentCoins },
     });
-    await audit.save();
 
     res.status(200).json({
       success: true,
@@ -1111,6 +1238,15 @@ export const uploadHeroMedia = asyncHandler(
       };
     });
 
+    await logAdminAudit(req, {
+      action: 'UPLOAD_HERO_MEDIA',
+      category: 'hero',
+      targetType: 'HeroMedia',
+      targetName: `${data.length} մեդիա ֆայլ`,
+      summary: `Վերբեռնվեց ${data.length} Hero մեդիա ֆայլ`,
+      details: { files: data.map((d) => ({ url: d.url, mediaType: d.mediaType })) },
+    });
+
     res.status(201).json({ success: true, data });
   }
 );
@@ -1165,11 +1301,20 @@ export const updateHeroImages = asyncHandler(
         if (cleanFileName && cleanFileName !== '.' && cleanFileName !== '..') {
           const targetPath = path.join(HERO_UPLOAD_DIR, cleanFileName);
           if (targetPath.startsWith(HERO_UPLOAD_DIR)) {
-            fs.promises.unlink(targetPath).catch(() => {});
+            fs.promises.unlink(targetPath).catch(() => { });
           }
         }
       }
     }
+
+    await logAdminAudit(req, {
+      action: 'UPDATE_HERO_MEDIA',
+      category: 'hero',
+      targetType: 'HeroMedia',
+      targetName: `${capped.length} սլայդ`,
+      summary: `Թարմացվեց գլխավոր էջի Hero կառուսելը (${capped.length} տարր)`,
+      details: { count: capped.length, items: capped },
+    });
 
     res.status(200).json({ success: true, data: capped });
   }
@@ -1200,6 +1345,7 @@ export const updatePremiumSlider = asyncHandler(
       }
     }
 
+    const attr = getActorAttribution(req);
     business.premiumSlider = {
       ...(business.premiumSlider || {}),
       active: Boolean(active),
@@ -1212,9 +1358,28 @@ export const updatePremiumSlider = asyncHandler(
           : active
             ? business.premiumSlider?.pinnedPosition
             : undefined,
+      ...(active
+        ? { grantedByRole: attr.grantedByRole, grantedByName: attr.grantedByName }
+        : {}),
     };
+    if (active && attr.isOwnerAdmin) {
+      business.ownerActivatedAt = new Date();
+      business.ownerActivatedByName = attr.grantedByName;
+    }
     syncBusinessPromotionFlags(business);
     await business.save();
+
+    await logAdminAudit(req, {
+      action: active ? 'ACTIVATE_PREMIUM_SLIDER' : 'DEACTIVATE_PREMIUM_SLIDER',
+      category: 'ads',
+      targetType: 'Business',
+      targetId: business._id,
+      targetName: business.name,
+      summary: active
+        ? `Ակտիվացվեց Պրեմիում Սլայդերը «${business.name}» բիզնեսի համար (${durationInDays === -1 ? 'Անժամկետ' : `${durationInDays || 30} օր`})`
+        : `Անջատվեց Պրեմիում Սլայդերը «${business.name}» բիզնեսի համար`,
+      details: { active: Boolean(active), durationInDays },
+    });
 
     res.status(200).json({ success: true, data: business });
   }
@@ -1241,6 +1406,14 @@ export const reorderPremiumSlider = asyncHandler(
     if (bulkOps.length > 0) {
       await Business.bulkWrite(bulkOps);
     }
+
+    await logAdminAudit(req, {
+      action: 'REORDER_PREMIUM_SLIDER',
+      category: 'ads',
+      targetType: 'Slider',
+      targetName: 'Պրեմիում Սլայդեր',
+      summary: `Թարմացվեց Պրեմիում Սլայդերի հերթականությունը (${orderedIds.length} բիզնես)`,
+    });
 
     res.status(200).json({ success: true });
   }
@@ -1274,6 +1447,16 @@ export const updateFeaturedSlider = asyncHandler(
       };
       syncBusinessPromotionFlags(business);
       await business.save();
+
+      await logAdminAudit(req, {
+        action: 'DEACTIVATE_FEATURED_SLIDER',
+        category: 'ads',
+        targetType: 'Business',
+        targetId: business._id,
+        targetName: business.name,
+        summary: `Հեռացվեց «Առաջարկվող բիզնեսներ» ստատուսը «${business.name}»-ից`,
+      });
+
       res.status(200).json({ success: true, data: business });
       return;
     }
@@ -1289,6 +1472,7 @@ export const updateFeaturedSlider = asyncHandler(
       }
     }
 
+    const attr = getActorAttribution(req);
     business.featuredSlider = {
       active: true,
       expiresAt,
@@ -1302,9 +1486,25 @@ export const updateFeaturedSlider = asyncHandler(
       statusLabel: statusLabel !== undefined ? statusLabel : (business.featuredSlider?.statusLabel || ''),
       badgeColor: badgeColor !== undefined ? badgeColor : (business.featuredSlider?.badgeColor || ''),
       foldColor: foldColor !== undefined ? foldColor : (business.featuredSlider?.foldColor || ''),
+      grantedByRole: attr.grantedByRole,
+      grantedByName: attr.grantedByName,
     };
+    if (attr.isOwnerAdmin) {
+      business.ownerActivatedAt = new Date();
+      business.ownerActivatedByName = attr.grantedByName;
+    }
     syncBusinessPromotionFlags(business);
     await business.save();
+
+    await logAdminAudit(req, {
+      action: 'ACTIVATE_FEATURED_SLIDER',
+      category: 'ads',
+      targetType: 'Business',
+      targetId: business._id,
+      targetName: business.name,
+      summary: `Ակտիվացվեց «Առաջարկվող» կարգավիճակ «${business.name}»-ի համար (${business.featuredSlider.statusLabel || business.featuredSlider.status || 'featured'})`,
+      details: { status: business.featuredSlider.status, statusLabel: business.featuredSlider.statusLabel, durationInDays },
+    });
 
     res.status(200).json({ success: true, data: business });
   }
@@ -1331,6 +1531,14 @@ export const reorderFeaturedSlider = asyncHandler(
     if (bulkOps.length > 0) {
       await Business.bulkWrite(bulkOps);
     }
+
+    await logAdminAudit(req, {
+      action: 'REORDER_FEATURED_SLIDER',
+      category: 'ads',
+      targetType: 'Slider',
+      targetName: 'Առաջարկվող Բիզնեսներ',
+      summary: `Թարմացվեց «Առաջարկվող բիզնեսներ»-ի հերթականությունը (${orderedIds.length} բիզնես)`,
+    });
 
     res.status(200).json({ success: true });
   }
@@ -1423,6 +1631,8 @@ export const grantAdminAd = asyncHandler(
       business.promotions = [];
     }
 
+    const attr = getActorAttribution(req);
+
     if (section === 'premium_logo_slider') {
       business.premiumSlider = {
         ...(business.premiumSlider || {}),
@@ -1431,6 +1641,8 @@ export const grantAdminAd = asyncHandler(
         order: parsedPinnedPos ?? business.premiumSlider?.order ?? 9999,
         isPinned: Boolean(isPinned),
         pinnedPosition: Boolean(isPinned) ? parsedPinnedPos ?? 0 : undefined,
+        grantedByRole: attr.grantedByRole,
+        grantedByName: attr.grantedByName,
       };
     } else if (section === 'recommended_restaurant') {
       business.featured = true;
@@ -1445,6 +1657,8 @@ export const grantAdminAd = asyncHandler(
         statusLabel: statusLabel !== undefined ? statusLabel : business.featuredSlider?.statusLabel || '',
         badgeColor: badgeColor !== undefined ? badgeColor : business.featuredSlider?.badgeColor || '',
         foldColor: foldColor !== undefined ? foldColor : business.featuredSlider?.foldColor || '',
+        grantedByRole: attr.grantedByRole,
+        grantedByName: attr.grantedByName,
       };
     } else if (section === 'menu_showcase_logo') {
       business.menuShowcase = {
@@ -1458,6 +1672,8 @@ export const grantAdminAd = asyncHandler(
         statusLabel: statusLabel !== undefined ? statusLabel : business.menuShowcase?.statusLabel || '',
         badgeColor: badgeColor !== undefined ? badgeColor : business.menuShowcase?.badgeColor || '',
         foldColor: foldColor !== undefined ? foldColor : business.menuShowcase?.foldColor || '',
+        grantedByRole: attr.grantedByRole,
+        grantedByName: attr.grantedByName,
       };
     } else if (section === 'discover_badge_map') {
       business.featured = true;
@@ -1469,6 +1685,8 @@ export const grantAdminAd = asyncHandler(
         isPinned: Boolean(isPinned),
         pinnedPosition: Boolean(isPinned) ? parsedPinnedPos ?? 0 : undefined,
         badgeLabel: badgeLabel || statusLabel || business.discoverBoost?.badgeLabel || '',
+        grantedByRole: attr.grantedByRole,
+        grantedByName: attr.grantedByName,
       };
     } else if (section === 'hero_banner') {
       business.featured = true;
@@ -1479,6 +1697,8 @@ export const grantAdminAd = asyncHandler(
         order: parsedPinnedPos ?? business.premiumSlider?.order ?? 9999,
         isPinned: Boolean(isPinned),
         pinnedPosition: Boolean(isPinned) ? parsedPinnedPos ?? 0 : undefined,
+        grantedByRole: attr.grantedByRole,
+        grantedByName: attr.grantedByName,
       };
       business.featuredSlider = {
         ...(business.featuredSlider || {}),
@@ -1491,6 +1711,8 @@ export const grantAdminAd = asyncHandler(
         statusLabel: statusLabel || '',
         badgeColor: badgeColor || '',
         foldColor: foldColor || '',
+        grantedByRole: attr.grantedByRole,
+        grantedByName: attr.grantedByName,
       };
     }
 
@@ -1539,6 +1761,9 @@ export const grantAdminAd = asyncHandler(
           isPinned: Boolean(isPinned),
           pinnedPosition: Boolean(isPinned) ? parsedPinnedPos ?? 0 : undefined,
           grantedByAdmin: true,
+          grantedByRole: attr.grantedByRole,
+          grantedById: attr.grantedById,
+          grantedByName: attr.grantedByName,
           impressions: existingIdx >= 0 ? business.promotions[existingIdx].impressions || 0 : 0,
           clicks: existingIdx >= 0 ? business.promotions[existingIdx].clicks || 0 : 0,
         };
@@ -1588,6 +1813,9 @@ export const grantAdminAd = asyncHandler(
         isPinned: Boolean(isPinned),
         pinnedPosition: Boolean(isPinned) ? parsedPinnedPos ?? 0 : undefined,
         grantedByAdmin: true,
+        grantedByRole: attr.grantedByRole,
+        grantedById: attr.grantedById,
+        grantedByName: attr.grantedByName,
         impressions: existingIdx >= 0 ? business.promotions[existingIdx].impressions || 0 : 0,
         clicks: existingIdx >= 0 ? business.promotions[existingIdx].clicks || 0 : 0,
       };
@@ -1601,8 +1829,27 @@ export const grantAdminAd = asyncHandler(
       }
     }
 
+    if (attr.isOwnerAdmin) {
+      business.ownerActivatedAt = new Date();
+      business.ownerActivatedByName = attr.grantedByName;
+    }
+
     syncBusinessPromotionFlags(business, now);
     await business.save();
+
+    await logAdminAudit(req, {
+      action: 'GRANT_ADMIN_AD',
+      category: 'ads',
+      targetType: 'Business',
+      targetId: business._id,
+      targetName: business.name,
+      summary: `Ակտիվացվեց «${SECTION_DEFAULT_TITLES[section as AdminAdSection] || section}» գովազդը «${business.name}» բիզնեսի համար (${durationInDays === -1 ? 'Անժամկետ' : `${resolvedDays} օր`})`,
+      details: {
+        section,
+        durationInDays: durationInDays === -1 ? -1 : resolvedDays,
+        isPinned: Boolean(isPinned),
+      },
+    });
 
     res.status(200).json({ success: true, data: business });
   }
@@ -1699,6 +1946,15 @@ export const reorderSectionAds = asyncHandler(
       }
     }
 
+    await logAdminAudit(req, {
+      action: 'REORDER_SECTION_ADS',
+      category: 'ads',
+      targetType: 'AdSection',
+      targetName: SECTION_DEFAULT_TITLES[section as AdminAdSection] || section,
+      summary: `Թարմացվեց «${SECTION_DEFAULT_TITLES[section as AdminAdSection] || section}» բաժնի դիրքերն ու ֆիկսումները (${items.length} տարր)`,
+      details: { section, itemsCount: items.length },
+    });
+
     res.status(200).json({ success: true });
   }
 );
@@ -1727,6 +1983,16 @@ export const updateBusinessAdLimits = asyncHandler(
       maxMenuSpecialOffers: parsedLimit,
     };
     await business.save();
+
+    await logAdminAudit(req, {
+      action: 'UPDATE_AD_LIMITS',
+      category: 'ads',
+      targetType: 'Business',
+      targetId: business._id,
+      targetName: business.name,
+      summary: `Փոխվեց «${business.name}» բիզնեսի հատուկ առաջարկների սահմանաչափը (${parsedLimit ?? 'ստանդարտ'})`,
+      details: { maxMenuSpecialOffers: parsedLimit ?? null },
+    });
 
     res.status(200).json({ success: true, data: business });
   }
@@ -1815,6 +2081,16 @@ export const revokeAdminAd = asyncHandler(
 
     syncBusinessPromotionFlags(business, now);
     await business.save();
+
+    await logAdminAudit(req, {
+      action: 'REVOKE_ADMIN_AD',
+      category: 'ads',
+      targetType: 'Business',
+      targetId: business._id,
+      targetName: business.name,
+      summary: `Դադարեցվեց գովազդը «${business.name}» բիզնեսի համար (${section ? SECTION_DEFAULT_TITLES[section as AdminAdSection] || section : 'տեղադրում'})`,
+      details: { section: section || null, promoId: promoId || null },
+    });
 
     res.status(200).json({ success: true, data: business });
   }

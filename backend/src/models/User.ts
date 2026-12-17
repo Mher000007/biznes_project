@@ -17,7 +17,14 @@ export interface IUser extends Document {
   accountType?: 'personal' | 'business';
   location?: string;
   verified: boolean;
-  role: 'user' | 'business_owner' | 'admin';
+  role: 'user' | 'business_owner' | 'staff' | 'admin';
+  staffTitle?: string;
+  staffAccessEnabled?: boolean;
+  tokenVersion?: number;
+  lastLoginAt?: Date;
+  lastLoginIp?: string;
+  lastLoginUserAgent?: string;
+  createdByAdmin?: mongoose.Types.ObjectId;
   treeoCoins?: number;
   inviteBonusClaimed?: boolean;
   accountStatus?: 'active' | 'frozen' | 'pending_deletion';
@@ -67,7 +74,7 @@ const userSchema = new Schema<IUser>({
   },
   password: {
     type: String,
-    required: function(this: IUser) {
+    required: function (this: IUser) {
       return !this.googleId && !this.facebookId && (!this.oauthProviders || this.oauthProviders.length === 0);
     },
     minlength: [8, 'Password must be at least 8 characters long'],
@@ -94,8 +101,27 @@ const userSchema = new Schema<IUser>({
   },
   role: {
     type: String,
-    enum: ['user', 'business_owner', 'admin'],
+    enum: ['user', 'business_owner', 'staff', 'admin'],
     default: 'user',
+  },
+  staffTitle: {
+    type: String,
+    trim: true,
+  },
+  staffAccessEnabled: {
+    type: Boolean,
+    default: true,
+  },
+  tokenVersion: {
+    type: Number,
+    default: 0,
+  },
+  lastLoginAt: Date,
+  lastLoginIp: String,
+  lastLoginUserAgent: String,
+  createdByAdmin: {
+    type: Schema.Types.ObjectId,
+    ref: 'User',
   },
   treeoCoins: {
     type: Number,

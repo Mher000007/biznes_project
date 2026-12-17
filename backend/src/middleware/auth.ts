@@ -57,9 +57,32 @@ export const authenticate = async (req: AuthRequest, res: Response, next: NextFu
       return;
     }
 
-    const userDoc = await User.findById(decoded.id).select('role verified accountStatus autoUnfreezeAt');
+    const userDoc = await User.findById(decoded.id).select(
+      'role verified accountStatus autoUnfreezeAt staffAccessEnabled tokenVersion name email staffTitle'
+    );
     if (!userDoc) {
       res.status(401).json({ success: false, message: 'User no longer exists' });
+      return;
+    }
+
+    if (
+      typeof (decoded as any).tokenVersion === 'number' &&
+      (userDoc.tokenVersion || 0) !== (decoded as any).tokenVersion
+    ) {
+      res.status(401).json({
+        success: false,
+        code: 'SESSION_REVOKED',
+        message: 'Your session was revoked by an administrator. Please login again.',
+      });
+      return;
+    }
+
+    if (userDoc.role === 'staff' && (userDoc as any).staffAccessEnabled === false) {
+      res.status(403).json({
+        success: false,
+        code: 'STAFF_ACCESS_DISABLED',
+        message: 'Ձեր աշխատակցային մուտքը արգելափակված է կամ կասեցված է հիմնական ադմինի կողմից։',
+      });
       return;
     }
 
@@ -92,8 +115,13 @@ export const authenticate = async (req: AuthRequest, res: Response, next: NextFu
 
     req.user = {
       ...decoded,
+      id: String(userDoc._id),
+      name: userDoc.name,
+      email: userDoc.email,
       role: userDoc.role,
       verified: userDoc.verified,
+      staffTitle: (userDoc as any).staffTitle,
+      staffAccessEnabled: (userDoc as any).staffAccessEnabled !== false,
     };
     next();
   } catch {

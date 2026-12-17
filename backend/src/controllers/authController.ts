@@ -53,7 +53,15 @@ function validatePasswordPolicy(password: string): { valid: boolean; message?: s
 
 function signAccessToken(user: IUser) {
   return jwt.sign(
-    { id: user._id, name: user.name, email: user.email, role: user.role, verified: user.verified },
+    {
+      id: user._id,
+      name: user.name,
+      email: user.email,
+      role: user.role,
+      verified: user.verified,
+      tokenVersion: user.tokenVersion || 0,
+      staffTitle: user.staffTitle,
+    },
     getJwtSecret(),
     { expiresIn: '15m' }
   );
@@ -113,6 +121,9 @@ export function userPayload(user: IUser) {
     username: user.username,
     email: user.email,
     role: user.role,
+    staffTitle: user.staffTitle,
+    staffAccessEnabled: user.staffAccessEnabled !== false,
+    lastLoginAt: user.lastLoginAt,
     accountType: user.accountType,
     avatar: user.avatar,
     phone: user.phone,
@@ -335,6 +346,16 @@ export const login = asyncHandler(async (req: Request, res: Response): Promise<v
     user.lockUntil = undefined;
   }
 
+  // Block suspended/disabled staff logins explicitly
+  if (user.role === 'staff' && user.staffAccessEnabled === false) {
+    res.status(403).json({
+      success: false,
+      code: 'STAFF_ACCESS_DISABLED',
+      message: 'Ձեր աշխատակցային մուտքը արգելափակված է կամ կասեցված է հիմնական ադմինի կողմից։',
+    });
+    return;
+  }
+
   // Lifecycle checks: frozen & pending_deletion
   if (user.accountStatus === 'frozen') {
     if (user.autoUnfreezeAt && user.autoUnfreezeAt <= now) {
@@ -376,7 +397,39 @@ export const login = asyncHandler(async (req: Request, res: Response): Promise<v
     });
     return;
   } else {
+    if (user.role === 'staff' || user.role === 'admin') {
+      const loginIp = req.ip ? String(req.ip).slice(0, 64) : undefined;
+      const loginUa = req.headers['user-agent'] ? String(req.headers['user-agent']).slice(0, 220) : undefined;
+      user.lastLoginAt = new Date();
+      if (loginIp) user.lastLoginIp = loginIp;
+      if (loginUa) user.lastLoginUserAgent = loginUa;
+    }
     await user.save();
+  }
+
+  if (user.role === 'staff' || user.role === 'admin') {
+    const loginIp = req.ip ? String(req.ip).slice(0, 64) : undefined;
+    const loginUa = req.headers['user-agent'] ? String(req.headers['user-agent']).slice(0, 220) : undefined;
+    await AuditLog.create({
+      action: user.role === 'staff' ? 'STAFF_LOGIN' : 'ADMIN_LOGIN',
+      category: 'auth',
+      performedBy: user._id,
+      performedByName: user.name,
+      performedByEmail: user.email,
+      performedByRole: user.role,
+      targetType: 'User',
+      targetId: user._id,
+      targetName: user.name,
+      summary:
+        user.role === 'staff'
+          ? `Աշխատակից «${user.name}»-ը մուտք գործեց աշխատակիցների վահանակ`
+          : `Հիմնական ադմին «${user.name}»-ը մուտք գործեց վահանակ`,
+      ipAddress: loginIp,
+      userAgent: loginUa,
+      details: {
+        staffTitle: user.staffTitle || undefined,
+      },
+    }).catch(() => {});
   }
 
   const accessToken = await createAndSetTokens(res, user, req);
@@ -427,7 +480,12 @@ export const refreshTokenHandler = asyncHandler(async (req: Request, res: Respon
   await existingToken.save();
 
   const user = await User.findById(existingToken.user);
-  if (!user || user.accountStatus === 'frozen' || user.accountStatus === 'pending_deletion') {
+  if (
+    !user ||
+    user.accountStatus === 'frozen' ||
+    user.accountStatus === 'pending_deletion' ||
+    (user.role === 'staff' && user.staffAccessEnabled === false)
+  ) {
     clearAuthCookies(res);
     res.status(401).json({ success: false, message: 'Account unavailable or inactive' });
     return;

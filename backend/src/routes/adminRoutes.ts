@@ -37,66 +37,71 @@ import {
   updateBusinessAdLimits,
   revokeAdminAd,
 } from '../controllers/adminController.js';
+import {
+  getStaffMembers,
+  createStaffMember,
+  updateStaffMember,
+  forceLogoutStaff,
+  deleteStaffMember,
+  getAuditLogs,
+  getStaffRecipients,
+} from '../controllers/staffController.js';
+import { getAdminPlatformOverview } from '../controllers/adminOverviewController.js';
 import { authenticate, authorize } from '../middleware/auth.js';
 
 const router = Router();
 
-// All admin routes require valid JWT + admin role
-router.use(authenticate, authorize('admin'));
+// All routes require valid authenticated session (role-checked per route below)
+router.use(authenticate);
 
-// Stats
-router.get('/stats', getAdminStats);
+// ── CONFIDENTIAL OWNER-ONLY ROUTES (`admin` role ONLY) ────────────────────────
+router.get('/platform-overview', authorize('admin'), getAdminPlatformOverview);
+router.delete('/businesses/:id', authorize('admin'), deleteBusiness);
+router.delete('/bookings/:id', authorize('admin'), deleteBooking);
+router.get('/subscriptions', authorize('admin'), getSubscriptions);
+router.delete('/subscriptions/:id', authorize('admin'), deleteSubscription);
+router.get('/users', authorize('admin'), getUsers);
+router.delete('/users/:id', authorize('admin'), deleteUser);
+router.post('/users/:id/coins', authorize('admin'), topUpUserCoins);
+router.post('/businesses/:id/gift', authorize('admin'), giftSubscription);
+router.get('/gifts', authorize('admin'), getSubscriptionGifts);
+router.delete('/promos/:id', authorize('admin'), deletePromoCode);
 
-// Businesses
-router.get('/businesses', getBusinesses);
-router.put('/businesses/:id/approve', approveBusiness);
-router.put('/businesses/:id/reject', rejectBusiness);
-router.get('/external-places', getExternalPlacesAdmin);
-router.patch('/external-places/:id/status', updateExternalPlaceStatus);
-router.put('/locations/:locationId/link', linkBranchExternalPlace);
-router.put('/businesses/premium-slider/reorder', reorderPremiumSlider);
-router.put('/businesses/:id/premium-slider', updatePremiumSlider);
-router.put('/businesses/featured-slider/reorder', reorderFeaturedSlider);
-router.put('/businesses/:id/featured-slider', updateFeaturedSlider);
-router.post('/ads/grant', grantAdminAd);
-router.put('/ads/section-reorder', reorderSectionAds);
-router.put('/ads/business/:businessId/limits', updateBusinessAdLimits);
-router.delete('/ads/revoke', revokeAdminAd);
-router.delete('/businesses/:id', deleteBusiness);
+// ── STAFF MANAGEMENT & AUDIT LOGS (`admin` role ONLY) ─────────────────────────
+router.get('/staff', authorize('admin'), getStaffMembers);
+router.post('/staff', authorize('admin'), createStaffMember);
+router.patch('/staff/:id', authorize('admin'), updateStaffMember);
+router.post('/staff/:id/force-logout', authorize('admin'), forceLogoutStaff);
+router.delete('/staff/:id', authorize('admin'), deleteStaffMember);
+router.get('/audit-logs', authorize('admin'), getAuditLogs);
 
-// Bookings
-router.get('/bookings', getBookings);
-router.delete('/bookings/:id', deleteBooking);
-
-// Subscriptions
-router.get('/subscriptions', getSubscriptions);
-router.delete('/subscriptions/:id', deleteSubscription);
-
-// Review moderation
-router.get('/reports', getReportedReviews);
-router.put('/reports/:reviewId/resolve', resolveReportedReview);
-
-// Users
-router.get('/users', getUsers);
-router.delete('/users/:id', deleteUser);
-router.post('/users/:id/coins', topUpUserCoins);
-
-// Gift Subscription
-router.post('/businesses/:id/gift', giftSubscription);
-router.get('/gifts', getSubscriptionGifts);
-
-// Promo Codes
-router.get('/promos', getPromoCodes);
-router.post('/promos', createPromoCode);
-router.put('/promos/:id/toggle', togglePromoCode);
-router.delete('/promos/:id', deletePromoCode);
-
-// Notifications
-router.post('/notifications/send', sendNotification);
-
-// Hero carousel media (images & videos)
-router.post('/hero-media/upload', heroMediaUploadMiddleware, uploadHeroMedia);
-router.put('/hero-images', updateHeroImages);
-router.get('/hero-images', getHeroImages);
+// ── OPERATIONAL ROUTES (`admin` + authorized `staff`) ─────────────────────────
+// Note: `/stats` & `/bookings` internally strip financial/commission fields for `staff`
+router.get('/stats', authorize('admin', 'staff'), getAdminStats);
+router.get('/businesses', authorize('admin', 'staff'), getBusinesses);
+router.put('/businesses/:id/approve', authorize('admin', 'staff'), approveBusiness);
+router.put('/businesses/:id/reject', authorize('admin', 'staff'), rejectBusiness);
+router.get('/external-places', authorize('admin', 'staff'), getExternalPlacesAdmin);
+router.patch('/external-places/:id/status', authorize('admin', 'staff'), updateExternalPlaceStatus);
+router.put('/locations/:locationId/link', authorize('admin', 'staff'), linkBranchExternalPlace);
+router.put('/businesses/premium-slider/reorder', authorize('admin', 'staff'), reorderPremiumSlider);
+router.put('/businesses/:id/premium-slider', authorize('admin', 'staff'), updatePremiumSlider);
+router.put('/businesses/featured-slider/reorder', authorize('admin', 'staff'), reorderFeaturedSlider);
+router.put('/businesses/:id/featured-slider', authorize('admin', 'staff'), updateFeaturedSlider);
+router.post('/ads/grant', authorize('admin', 'staff'), grantAdminAd);
+router.put('/ads/section-reorder', authorize('admin', 'staff'), reorderSectionAds);
+router.put('/ads/business/:businessId/limits', authorize('admin', 'staff'), updateBusinessAdLimits);
+router.delete('/ads/revoke', authorize('admin', 'staff'), revokeAdminAd);
+router.get('/bookings', authorize('admin', 'staff'), getBookings);
+router.get('/reports', authorize('admin', 'staff'), getReportedReviews);
+router.put('/reports/:reviewId/resolve', authorize('admin', 'staff'), resolveReportedReview);
+router.get('/promos', authorize('admin', 'staff'), getPromoCodes);
+router.post('/promos', authorize('admin', 'staff'), createPromoCode);
+router.put('/promos/:id/toggle', authorize('admin', 'staff'), togglePromoCode);
+router.post('/notifications/send', authorize('admin', 'staff'), sendNotification);
+router.get('/staff/recipients', authorize('admin', 'staff'), getStaffRecipients);
+router.post('/hero-media/upload', authorize('admin', 'staff'), heroMediaUploadMiddleware, uploadHeroMedia);
+router.put('/hero-images', authorize('admin', 'staff'), updateHeroImages);
+router.get('/hero-images', authorize('admin', 'staff'), getHeroImages);
 
 export default router;

@@ -8,7 +8,8 @@ import "./globals.scss";
 import StoreProvider from "@/store/provider";
 import Navbar from "@/components/layout/Navbar";
 import Footer from "@/components/layout/Footer";
-import ChatWidget from "@/components/chat/ChatWidget";
+// [AI_DISABLED] Uncomment to restore AI ChatWidget
+// import ChatWidget from "@/components/chat/ChatWidget";
 import { I18nProvider } from "@/i18n";
 import { AuthProvider } from "@/context/AuthContext";
 import { ToastProvider } from "@/context/ToastContext";
@@ -130,7 +131,9 @@ export default async function RootLayout({
                     <Footer />
                     <CookieConsentBanner />
                     <GoogleAnalyticsGate />
+                    {/* [AI_DISABLED] Uncomment to restore AI ChatWidget:
                     <ChatWidget />
+                    */}
                   </AlertProvider>
                 </ToastProvider>
               </I18nProvider>

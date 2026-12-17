@@ -397,7 +397,7 @@ export default function Navbar() {
     };
   }, [isOpen]);
 
-  if (pathname.startsWith("/admin-secure")) {
+  if (pathname.startsWith("/admin-secure") || pathname.startsWith("/staff-admin")) {
     return null;
   }
 
@@ -497,9 +497,11 @@ export default function Navbar() {
     }
   }, [isDashboardPage]);
 
-  const isChatOpen = useSelector((state: RootState) => state.chat.isOpen);
-  const dimNavbarPages = ["/", "/discover", "/about", "/exchange"];
-  const isDimmed = isChatOpen && dimNavbarPages.some(page => page === "/" ? pathname === "/" : pathname.startsWith(page));
+  // [AI_DISABLED] Uncomment to restore navbar dimming when AI Chat is open:
+  // const isChatOpen = useSelector((state: RootState) => state.chat.isOpen);
+  // const dimNavbarPages = ["/", "/discover", "/about", "/exchange"];
+  // const isDimmed = isChatOpen && dimNavbarPages.some(page => page === "/" ? pathname === "/" : pathname.startsWith(page));
+  const isDimmed = false;
 
   return (
     <>

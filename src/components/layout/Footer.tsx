@@ -10,7 +10,7 @@ export default function Footer() {
   const pathname = usePathname();
   const { t, locale } = useI18n();
 
-  if (pathname.startsWith("/admin-secure") || pathname.startsWith("/dashboard")) {
+  if (pathname.startsWith("/admin-secure") || pathname.startsWith("/staff-admin") || pathname.startsWith("/dashboard")) {
     return null;
   }
 
@@ -82,8 +82,8 @@ export default function Footer() {
             {locale === "hy"
               ? "Cookie կարգավորումներ"
               : locale === "ru"
-              ? "Настройки Cookie"
-              : "Cookie Settings"}
+                ? "Настройки Cookie"
+                : "Cookie Settings"}
           </button>
         </div>
       </div>

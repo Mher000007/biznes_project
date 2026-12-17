@@ -19,6 +19,7 @@ import { useAlert } from "@/context/AlertContext";
 import { InternationalPhoneInput } from "@/components/ui/InternationalPhoneInput";
 import { isValidInternationalPhone, parseInternationalPhone } from "@/lib/phone";
 import StatusRibbon from "@/components/common/StatusRibbon";
+import { DISH_CATEGORIES, getDishCategoryLabel } from "@/lib/dishCategories";
 import {
   Utensils,
   Layers,
@@ -125,8 +126,35 @@ export default function MenuAndCustomOrderSection({
   }, [business]);
 
   const [activeTab, setActiveTab] = useState<"all" | "dishes" | "sets">("all");
+  const [activeDishCategory, setActiveDishCategory] = useState<string>("all");
   const setsScrollRef = useRef<HTMLDivElement>(null);
   const dishesScrollRef = useRef<HTMLDivElement>(null);
+
+  const dishCategoryOptions = useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const d of dishes) {
+      const cat = typeof d.category === "string" ? d.category.trim() : "";
+      if (cat) counts.set(cat, (counts.get(cat) || 0) + 1);
+    }
+    const ordered: Array<{ id: string; label: string; count: number }> = [];
+    for (const c of DISH_CATEGORIES) {
+      const count = counts.get(c.id) || 0;
+      if (count > 0) {
+        ordered.push({ id: c.id, label: getDishCategoryLabel(c.id, locale), count });
+        counts.delete(c.id);
+      }
+    }
+    for (const [extraId, count] of counts.entries()) {
+      ordered.push({ id: extraId, label: extraId, count });
+    }
+    return ordered;
+  }, [dishes, locale]);
+
+  const visibleDishes = useMemo(() => {
+    const indexed = dishes.map((item: any, idx: number) => ({ item, idx }));
+    if (activeDishCategory === "all") return indexed;
+    return indexed.filter(({ item }) => (item.category || "").trim() === activeDishCategory);
+  }, [dishes, activeDishCategory]);
 
   const scrollCarousel = (ref: React.RefObject<HTMLDivElement | null>, dir: "prev" | "next") => {
     const el = ref.current;
@@ -258,7 +286,8 @@ export default function MenuAndCustomOrderSection({
       ingredients: String(d.ingredients || d.description || ""),
       weight: d.weight ? String(d.weight) : undefined,
       pax: undefined,
-      category: d.category ? String(d.category) : "",
+      category: d.category ? getDishCategoryLabel(String(d.category), locale) : "",
+      rawCategory: d.category ? String(d.category) : "",
       image: d.image ? String(d.image) : undefined,
     }));
     return [...mappedSets, ...mappedDishes];
@@ -268,10 +297,11 @@ export default function MenuAndCustomOrderSection({
     const q = menuPickerQuery.trim().toLowerCase();
     if (!q) return selectableCatalog;
     return selectableCatalog.filter(
-      (item) =>
+      (item: any) =>
         item.name.toLowerCase().includes(q) ||
         item.ingredients.toLowerCase().includes(q) ||
-        item.category.toLowerCase().includes(q)
+        item.category.toLowerCase().includes(q) ||
+        String(item.rawCategory || "").toLowerCase().includes(q)
     );
   }, [selectableCatalog, menuPickerQuery]);
 
@@ -762,7 +792,7 @@ export default function MenuAndCustomOrderSection({
                   <Utensils className="w-4 h-4 text-emerald-500" />
                   <span>{locale === "hy" ? "Ուտեստներ" : locale === "ru" ? "Блюда" : "Menu Dishes"}</span>
                 </h3>
-                {dishes.length > 3 && (
+                {visibleDishes.length > 3 && (
                   <div className="flex items-center gap-1.5">
                     <button
                       type="button"
@@ -784,15 +814,45 @@ export default function MenuAndCustomOrderSection({
                 )}
               </div>
 
+              {dishCategoryOptions.length > 0 && (
+                <div className="flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setActiveDishCategory("all")}
+                    className={`px-3 py-1.5 rounded-xl text-xs font-bold border transition-all cursor-pointer ${
+                      activeDishCategory === "all"
+                        ? "bg-emerald-500 text-white border-emerald-500 shadow-sm"
+                        : "bg-[hsl(var(--card))] text-[hsl(var(--muted-foreground))] border-[hsl(var(--border))] hover:text-[hsl(var(--foreground))]"
+                    }`}
+                  >
+                    {locale === "hy" ? "Բոլորը" : locale === "ru" ? "Все" : "All"} ({dishes.length})
+                  </button>
+                  {dishCategoryOptions.map((cat) => (
+                    <button
+                      key={cat.id}
+                      type="button"
+                      onClick={() => setActiveDishCategory(cat.id)}
+                      className={`px-3 py-1.5 rounded-xl text-xs font-bold border transition-all cursor-pointer ${
+                        activeDishCategory === cat.id
+                          ? "bg-emerald-500 text-white border-emerald-500 shadow-sm"
+                          : "bg-[hsl(var(--card))] text-[hsl(var(--muted-foreground))] border-[hsl(var(--border))] hover:text-[hsl(var(--foreground))]"
+                      }`}
+                    >
+                      {cat.label} ({cat.count})
+                    </button>
+                  ))}
+                </div>
+              )}
+
               <div
                 ref={dishesScrollRef}
                 className={
-                  dishes.length > 3
+                  visibleDishes.length > 3
                     ? "flex gap-5 overflow-x-auto snap-x snap-mandatory pt-1 pb-2 px-3 -mx-3 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
                     : "grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5"
                 }
               >
-                {dishes.map((d: any, idx: number) => {
+                {visibleDishes.map(({ item: d, idx }) => {
                   const key = `dish:${d._id || d.id || idx}`;
                   const qty = cart[key]?.quantity || 0;
                   const dishRibbonLabel = getMenuItemRibbonLabel(d, false);
@@ -800,7 +860,7 @@ export default function MenuAndCustomOrderSection({
                     <div
                       key={key}
                       className={`relative rounded-2xl border bg-[hsl(var(--card))] transition-all flex flex-col justify-between ${
-                        dishes.length > 3 ? "shrink-0 w-[265px] sm:w-[300px] snap-start " : ""
+                        visibleDishes.length > 3 ? "shrink-0 w-[265px] sm:w-[300px] snap-start " : ""
                       }${
                         qty > 0
                           ? "border-emerald-500 ring-1 ring-emerald-500/30 shadow-lg"
@@ -819,7 +879,7 @@ export default function MenuAndCustomOrderSection({
                           )}
                           {d.category && (
                             <span className="absolute bottom-2.5 left-2.5 px-2 py-0.5 rounded-lg bg-black/65 backdrop-blur-md text-white text-[10px] font-semibold">
-                              {d.category}
+                              {getDishCategoryLabel(d.category, locale)}
                             </span>
                           )}
                         </div>

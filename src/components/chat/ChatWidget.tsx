@@ -239,16 +239,16 @@ const GalleryCard = memo(function GalleryCard({
       {/* Photo Gallery Grid */}
       <div className="space-y-1.5">
         {/* Main Hero Photo */}
-        <div 
+        <div
           onClick={() => setActivePhotoIdx(0)}
           className="relative h-44 w-full rounded-xl overflow-hidden cursor-pointer group/hero shadow-xs"
         >
-          <img 
-            src={heroPhoto} 
-            alt="Hall photo" 
+          <img
+            src={heroPhoto}
+            alt="Hall photo"
             loading="lazy"
             decoding="async"
-            className="h-full w-full object-cover transition-transform duration-500 group-hover/hero:scale-105" 
+            className="h-full w-full object-cover transition-transform duration-500 group-hover/hero:scale-105"
           />
           <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent opacity-0 group-hover/hero:opacity-100 transition-opacity flex items-end p-2.5">
             <span className="text-[11px] font-medium text-white flex items-center gap-1">
@@ -311,7 +311,7 @@ const GalleryCard = memo(function GalleryCard({
 
       {/* Fullscreen Modal Lightbox */}
       {activePhotoIdx !== null && photos[activePhotoIdx] && (
-        <div 
+        <div
           onClick={() => setActivePhotoIdx(null)}
           className="fixed inset-0 z-[100] bg-black/90 backdrop-blur-md flex items-center justify-center p-4 animate-fade-in"
         >
@@ -320,7 +320,7 @@ const GalleryCard = memo(function GalleryCard({
               <span className="text-xs font-semibold bg-white/10 px-3 py-1 rounded-full border border-white/10">
                 🖼️ {biz.name} — Ինտերիեր և Լուսանկարներ ({activePhotoIdx + 1} / {photos.length})
               </span>
-              <button 
+              <button
                 onClick={() => setActivePhotoIdx(null)}
                 className="text-white/80 hover:text-white bg-white/10 hover:bg-white/20 p-1.5 rounded-full transition-all cursor-pointer"
               >
@@ -329,10 +329,10 @@ const GalleryCard = memo(function GalleryCard({
             </div>
 
             <div className="relative w-full flex items-center justify-center">
-              <img 
-                src={photos[activePhotoIdx]} 
-                alt={`${biz.name} Photo ${activePhotoIdx + 1}`} 
-                className="max-h-[75vh] w-full object-contain rounded-2xl shadow-2xl border border-white/10" 
+              <img
+                src={photos[activePhotoIdx]}
+                alt={`${biz.name} Photo ${activePhotoIdx + 1}`}
+                className="max-h-[75vh] w-full object-contain rounded-2xl shadow-2xl border border-white/10"
               />
               {photos.length > 1 && (
                 <>
@@ -360,18 +360,18 @@ const GalleryCard = memo(function GalleryCard({
   );
 });
 
-const BusinessCard = memo(function BusinessCard({ 
-  biz, 
-  onSelect, 
-  onBook, 
+const BusinessCard = memo(function BusinessCard({
+  biz,
+  onSelect,
+  onBook,
   onViewPhotos,
-  isBusinessUser 
-}: { 
-  biz: BusinessSuggestion; 
-  onSelect?: (biz: BusinessSuggestion) => void; 
-  onBook?: (bizId: string) => void; 
+  isBusinessUser
+}: {
+  biz: BusinessSuggestion;
+  onSelect?: (biz: BusinessSuggestion) => void;
+  onBook?: (bizId: string) => void;
   onViewPhotos?: (biz: BusinessSuggestion) => void;
-  isBusinessUser?: boolean 
+  isBusinessUser?: boolean
 }) {
   const [imgError, setImgError] = useState(false);
   const logo = resolveBusinessLogo(biz);
@@ -702,7 +702,7 @@ const BookingSuccessCard = memo(function BookingSuccessCard({ item }: { item: an
         </div>
 
         {/* QR Code thumbnail */}
-        <div 
+        <div
           onClick={() => setShowQrModal(true)}
           className="p-1.5 rounded-xl bg-white dark:bg-white border border-slate-200 dark:border-slate-700 shadow-sm cursor-pointer hover:scale-105 transition-transform"
           title="Սեղմեք՝ QR կոդը մեծացնելու համար"
@@ -732,15 +732,15 @@ const BookingSuccessCard = memo(function BookingSuccessCard({ item }: { item: an
 
       {/* QR Lightbox Modal */}
       {showQrModal && (
-        <div 
+        <div
           className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/80 backdrop-blur-md p-4 animate-fade-in"
           onClick={() => setShowQrModal(false)}
         >
-          <div 
+          <div
             className="relative bg-white dark:bg-slate-900 rounded-3xl p-6 max-w-xs w-full text-center shadow-2xl border border-white/20 space-y-4 animate-scale-in"
             onClick={e => e.stopPropagation()}
           >
-            <button 
+            <button
               onClick={() => setShowQrModal(false)}
               className="absolute top-3 right-3 p-1.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-500 hover:text-slate-900 dark:hover:text-white cursor-pointer"
             >
@@ -1420,8 +1420,8 @@ export default function ChatWidget() {
     setInput("");
     setSelectedImage(null);
 
-    const isBookingAction = text.toLowerCase().startsWith("book id:") || 
-      text.toLowerCase().includes("confirm_booking") || 
+    const isBookingAction = text.toLowerCase().startsWith("book id:") ||
+      text.toLowerCase().includes("confirm_booking") ||
       text.toLowerCase().includes("հաստատել ամրագրումը");
 
     if (isBusinessUser && isBookingAction) {
@@ -1517,7 +1517,7 @@ export default function ChatWidget() {
     dispatch(setLoading(false));
   };
 
-  if (pathname.startsWith("/admin-secure")) {
+  if (pathname.startsWith("/admin-secure") || pathname.startsWith("/staff-admin")) {
     return null;
   }
 
@@ -1627,8 +1627,8 @@ export default function ChatWidget() {
                     </div>
                   </div>
                 )}
-                <form 
-                  onSubmit={(e) => { e.preventDefault(); sendMessage(); }} 
+                <form
+                  onSubmit={(e) => { e.preventDefault(); sendMessage(); }}
                   className="flex items-center gap-2 bg-white/95 dark:bg-slate-900/95 border border-slate-200 dark:border-white/10 rounded-full pl-4 pr-2 py-2.5 shadow-[0_8px_30px_rgb(0,0,0,0.12)] dark:shadow-[0_8px_30px_rgb(0,0,0,0.4)] transition-all duration-200 focus-within:ring-2 focus-within:ring-emerald-500/50 group transform-gpu"
                 >
 

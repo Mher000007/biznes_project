@@ -134,6 +134,7 @@ function DashboardLayoutInner({ children }: { children: React.ReactNode }) {
 
   const links = [
     { href: "/dashboard", label: navT.overview || "Overview", icon: LayoutDashboard },
+    { href: "/dashboard/revenue", label: navT.revenue || (locale === "hy" ? "Եկամուտների շարժ" : locale === "ru" ? "Движение доходов" : "Revenue & Cashflow"), icon: Wallet },
     { href: "/dashboard/profile", label: navT.businessProfile || "Business Profile", icon: Building2 },
     { href: "/dashboard/offers", label: navT.menusOffers || "Menus & Offers", icon: Utensils },
     { href: "/dashboard/ads", label: navT.adsBoost || (locale === "hy" ? "Գովազդներ և Բուսթ" : locale === "ru" ? "Реклама и Буст" : "Ads & Boost"), icon: Megaphone },

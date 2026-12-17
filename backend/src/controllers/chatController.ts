@@ -21,8 +21,8 @@ export const sendMessage = async (req: AuthRequest, res: Response): Promise<void
       return;
     }
 
-    const isAdmin = req.user.role === 'admin';
-    const targetConversationId = isAdmin ? conversationId : req.user.id;
+    const isSupportTeam = req.user.role === 'admin' || req.user.role === 'staff';
+    const targetConversationId = isSupportTeam ? conversationId : req.user.id;
 
     if (!targetConversationId) {
       res.status(400).json({ success: false, message: 'Conversation ID is required' });
@@ -32,7 +32,12 @@ export const sendMessage = async (req: AuthRequest, res: Response): Promise<void
     const newMessage = new ChatMessage({
       conversationId: targetConversationId,
       sender: req.user.id,
-      senderName: isAdmin ? 'Admin' : req.user.name,
+      senderName:
+        req.user.role === 'admin'
+          ? 'Admin'
+          : req.user.role === 'staff'
+            ? `${req.user.name || 'Աշխատակից'} (Աջակցություն)`
+            : req.user.name,
       message: message || '',
       attachments: attachments || [],
       read: false,
@@ -60,8 +65,8 @@ export const getMessages = async (req: AuthRequest, res: Response): Promise<void
       return;
     }
 
-    const isAdmin = req.user.role === 'admin';
-    const conversationId = isAdmin ? req.params.conversationId : req.user.id;
+    const isSupportTeam = req.user.role === 'admin' || req.user.role === 'staff';
+    const conversationId = isSupportTeam ? req.params.conversationId : req.user.id;
 
     if (!conversationId) {
       res.status(400).json({ success: false, message: 'Conversation ID is required' });
@@ -95,7 +100,7 @@ export const getMessages = async (req: AuthRequest, res: Response): Promise<void
  */
 export const getConversations = async (req: AuthRequest, res: Response): Promise<void> => {
   try {
-    if (!req.user || req.user.role !== 'admin') {
+    if (!req.user || !['admin', 'staff'].includes(req.user.role)) {
       res.status(403).json({ success: false, message: 'Not authorized' });
       return;
     }

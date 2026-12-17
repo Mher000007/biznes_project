@@ -8,9 +8,10 @@ import { useI18n } from "@/i18n";
 import { getApiUrl } from "@/lib/utils";
 import api from "@/lib/api";
 import { useAlert } from "@/context/AlertContext";
-import { useDispatch, useSelector } from "react-redux";
-import { RootState } from "@/store/store";
-import { toggleWidgetVisibility } from "@/store/slices/chatSlice";
+// [AI_DISABLED] Uncomment to restore AI ChatWidget toggle in Profile Dashboard
+// import { useDispatch, useSelector } from "react-redux";
+// import { RootState } from "@/store/store";
+// import { toggleWidgetVisibility } from "@/store/slices/chatSlice";
 import { QRCodeSVG } from "qrcode.react";
 import axios from "axios";
 import { compressImageFile } from "@/lib/imageUtils";
@@ -54,9 +55,10 @@ import {
   QrCode,
   X,
   Check,
-  Copy,
-  Bot,
-  BotOff
+  Copy
+  // [AI_DISABLED] Uncomment to restore AI ChatWidget toggle icons
+  // Bot,
+  // BotOff
 } from "lucide-react";
 
 function formatRelativeTime(iso?: string, locale: string = "hy"): string {
@@ -110,8 +112,9 @@ export default function UserProfileDashboard() {
   const { showAlert } = useAlert();
   const { t, locale } = useI18n();
   const searchParams = useSearchParams();
-  const dispatch = useDispatch();
-  const isWidgetVisible = useSelector((state: RootState) => state.chat.isWidgetVisible);
+  // [AI_DISABLED] Uncomment to restore AI ChatWidget visibility toggle
+  // const dispatch = useDispatch();
+  // const isWidgetVisible = useSelector((state: RootState) => state.chat.isWidgetVisible);
 
   const [activeTab, setActiveTab] = useState<"profile" | "favorites" | "bookings" | "reviews" | "security" | "transfer" | "invite" | "offers" | "business">("profile");
 
@@ -1223,12 +1226,15 @@ export default function UserProfileDashboard() {
   const displayName = currentUser?.name || currentUser?.username || "User";
   const userInitial = displayName.charAt(0).toUpperCase();
 
-  // Calculate Treeo Coins (from user-specific storage key or DB profile or 1% of total bookings value fallback)
+  // Calculate Treeo Coins (prefer live backend balance for authenticated accounts)
   const uKeyForCoins = currentUser?.username || currentUser?.email || (currentUser as any)?.id || "";
   const savedCoinsStr = uKeyForCoins && typeof localStorage !== "undefined" ? localStorage.getItem(`armbiz_user_coins_${uKeyForCoins}`) : null;
-  const treeoCoins = savedCoinsStr !== null && !isNaN(Number(savedCoinsStr))
-    ? Number(savedCoinsStr)
-    : (currentUser?.treeoCoins !== undefined ? currentUser.treeoCoins : Math.floor(userBookings.reduce((sum, b) => sum + ((Number(b.totalPrice) || 0) * 0.01), 0)));
+  const dbCoins = typeof currentUser?.treeoCoins === "number" ? currentUser.treeoCoins : null;
+  const treeoCoins = dbCoins !== null
+    ? dbCoins
+    : (savedCoinsStr !== null && !isNaN(Number(savedCoinsStr))
+        ? Number(savedCoinsStr)
+        : Math.floor(userBookings.reduce((sum, b) => sum + ((Number(b.totalPrice) || 0) * 0.01), 0)));
 
   return (
     <div className="min-h-screen bg-[hsl(var(--background))] text-[hsl(var(--foreground))] py-8 px-4 sm:px-6 lg:px-8 overflow-x-hidden">
@@ -1323,6 +1329,7 @@ export default function UserProfileDashboard() {
 
             {/* 2. Action Buttons */}
             <div className="flex flex-col sm:flex-row lg:flex-col items-stretch sm:items-center lg:items-end justify-center gap-2.5 w-full sm:w-auto shrink-0 mt-2 sm:mt-4 lg:mt-0">
+              {/* [AI_DISABLED] Uncomment to restore AI Chat toggle button in profile:
               <button
                 onClick={() => dispatch(toggleWidgetVisibility())}
                 className={`h-10 sm:h-11 px-4 sm:px-5 rounded-xl text-[13px] font-bold transition-all flex items-center justify-center gap-2 w-full sm:w-auto lg:w-full shadow-sm hover:shadow-md active:scale-[0.98] ${isWidgetVisible ? 'bg-slate-900 text-white hover:bg-slate-800 dark:bg-white dark:text-slate-950 dark:hover:bg-slate-200' : 'bg-[hsl(var(--card))] text-[hsl(var(--foreground))] border border-[hsl(var(--border))] hover:bg-[hsl(var(--muted))]'}`}
@@ -1332,6 +1339,7 @@ export default function UserProfileDashboard() {
                   ? (locale === "hy" ? "Անջատել AI Չատը" : "Disable AI Chat")
                   : (locale === "hy" ? "Միացնել AI Չատը" : "Enable AI Chat")}
               </button>
+              */}
               
               <button
                 onClick={() => setActiveTab("security")}

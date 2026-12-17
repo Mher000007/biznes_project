@@ -22,6 +22,12 @@ import {
   trackPromotionEvents,
 } from '../controllers/businessController.js';
 import {
+  getBusinessRevenue,
+  createRevenueEntry,
+  deleteRevenueEntry,
+  giftCoinsToCustomer,
+} from '../controllers/revenueController.js';
+import {
   getLocations,
   addLocation,
   updateLocation,
@@ -56,6 +62,10 @@ router.patch('/:id/promotions/:promoId/dismiss', authenticate, requireVerified, 
 router.patch('/:id/promotions/:promoId', authenticate, requireVerified, updatePromotion);
 router.delete('/:id/promotions/:promoId', authenticate, requireVerified, deactivatePromotion);
 router.get('/:id/analytics', authenticate, requireVerified, getBusinessAnalytics);
+router.get('/:id/revenue', authenticate, requireVerified, getBusinessRevenue);
+router.post('/:id/revenue/entries', authenticate, requireVerified, createRevenueEntry);
+router.delete('/:id/revenue/entries/:entryId', authenticate, requireVerified, deleteRevenueEntry);
+router.post('/:id/customers/gift-coins', authenticate, requireVerified, giftCoinsToCustomer);
 router.get('/:id/calendar', authenticate, requireVerified, getCalendarSummaries);
 router.post('/:id/calendar/:date', authenticate, requireVerified, updateDailySummary);
 

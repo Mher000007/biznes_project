@@ -289,6 +289,7 @@ export const en = {
     },
     nav: {
       overview: "Overview",
+      revenue: "Revenue & Cashflow",
       businessProfile: "Business Profile",
       billing: "Billing & Plans",
       plans: "Plans & Subscriptions",

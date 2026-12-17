@@ -3,6 +3,7 @@ import {
   createBooking,
   getBookingsByBusiness,
   updateBookingStatus,
+  updateBookingSettlement,
   getUserBookings,
   verifyBookingQr,
   deleteBooking,
@@ -17,6 +18,7 @@ router.post('/', createBooking);
 // Protected routes for business owners
 router.get('/business/:businessId', authenticate, requireVerified, getBookingsByBusiness);
 router.put('/:id/status', authenticate, requireVerified, updateBookingStatus);
+router.patch('/:id/settlement', authenticate, requireVerified, updateBookingSettlement);
 router.delete('/:id', authenticate, requireVerified, deleteBooking);
 router.post('/verify-qr', authenticate, requireVerified, verifyBookingQr);
 

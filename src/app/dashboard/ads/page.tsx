@@ -26,6 +26,7 @@ import {
   Eye,
   MousePointerClick,
   SlidersHorizontal,
+  Crown,
 } from "lucide-react";
 import PromotionSettingsModal from "@/components/dashboard/PromotionSettingsModal";
 import { formatRemainingDuration } from "@/lib/promotionUtils";
@@ -629,8 +630,8 @@ export default function DashboardAdsPage() {
     locale === "hy"
       ? "Հատուկ առաջարկ մեր մենյուից"
       : locale === "ru"
-      ? "Спецпредложение из меню"
-      : "Special menu offer";
+        ? "Спецпредложение из меню"
+        : "Special menu offer";
 
   useEffect(() => {
     if (!adTagline) {
@@ -640,7 +641,7 @@ export default function DashboardAdsPage() {
 
   const maxMenuOffersLimit =
     typeof business?.adLimits?.maxMenuSpecialOffers === "number" &&
-    business.adLimits.maxMenuSpecialOffers > 0
+      business.adLimits.maxMenuSpecialOffers > 0
       ? business.adLimits.maxMenuSpecialOffers
       : null;
 
@@ -785,8 +786,8 @@ export default function DashboardAdsPage() {
               ? locale === "hy"
                 ? "Առաջարկվող"
                 : locale === "ru"
-                ? "Рекомендуем"
-                : "Featured"
+                  ? "Рекомендуем"
+                  : "Featured"
               : undefined,
           tagline: undefined,
           durationDays,
@@ -870,8 +871,8 @@ export default function DashboardAdsPage() {
                 promo.specialPrice && Number(promo.specialPrice) > 0
                   ? String(promo.specialPrice)
                   : matchedOpt.price > 0
-                  ? String(computeSuggestedOfferPrice(matchedOpt.price))
-                  : "",
+                    ? String(computeSuggestedOfferPrice(matchedOpt.price))
+                    : "",
               tagline: promo.tagline || defaultOfferTagline,
               weight: matchedOpt.weight,
               category: matchedOpt.category,
@@ -900,8 +901,8 @@ export default function DashboardAdsPage() {
           {locale === "hy"
             ? "Գովազդներ միացնելու համար նախ ստեղծեք ձեր բիզնես էջը:"
             : locale === "ru"
-            ? "Для запуска рекламы сначала создайте профиль заведения."
-            : "Please create your business profile first before launching promotions."}
+              ? "Для запуска рекламы сначала создайте профиль заведения."
+              : "Please create your business profile first before launching promotions."}
         </p>
         <Link
           href="/dashboard/profile"
@@ -973,24 +974,23 @@ export default function DashboardAdsPage() {
             {locale === "hy"
               ? "Գովազդ և առաջխաղացում"
               : locale === "ru"
-              ? "Реклама и продвижение"
-              : "Promotions & visibility"}
+                ? "Реклама и продвижение"
+                : "Promotions & visibility"}
           </h1>
           <p className="text-sm text-[hsl(var(--muted-foreground))]">
             {locale === "hy"
               ? "Նշեք կայքի այն հատվածները, որտեղ ուզում եք երևալ, և ընտրեք օրերի քանակը։"
               : locale === "ru"
-              ? "Выберите нужные позиции на сайте и укажите срок показа."
-              : "Select the site placements you want and set your campaign duration."}
+                ? "Выберите нужные позиции на сайте и укажите срок показа."
+                : "Select the site placements you want and set your campaign duration."}
           </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2 shrink-0">
           <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg border border-[hsl(var(--border))] bg-[hsl(var(--card))] text-xs font-medium w-fit">
             <span
-              className={`w-2 h-2 rounded-full ${
-                activePromos.length > 0 ? "bg-emerald-500" : "bg-[hsl(var(--muted-foreground))]/40"
-              }`}
+              className={`w-2 h-2 rounded-full ${activePromos.length > 0 ? "bg-emerald-500" : "bg-[hsl(var(--muted-foreground))]/40"
+                }`}
             />
             <span className="text-[hsl(var(--muted-foreground))]">
               {locale === "hy" ? "Ակտիվ՝" : locale === "ru" ? "Активно:" : "Active:"}
@@ -1018,19 +1018,19 @@ export default function DashboardAdsPage() {
                 ? locale === "hy"
                   ? "Գովազդային տեղադրումներ (Ակտիվ և ավարտված)"
                   : locale === "ru"
-                  ? "Рекламные размещения (Активные и завершённые)"
-                  : "Ad placements (Active & expired)"
+                    ? "Рекламные размещения (Активные и завершённые)"
+                    : "Ad placements (Active & expired)"
                 : activePromos.length > 0
-                ? locale === "hy"
-                  ? "Ներկայումս ակտիվ տեղադրումներ"
-                  : locale === "ru"
-                  ? "Активные размещения"
-                  : "Active placements"
-                : locale === "hy"
-                ? "Ավարտված գովազդներ (Անջատված)"
-                : locale === "ru"
-                ? "Завершённые объявления (Отключены)"
-                : "Expired placements (Deactivated)"}
+                  ? locale === "hy"
+                    ? "Ներկայումս ակտիվ տեղադրումներ"
+                    : locale === "ru"
+                      ? "Активные размещения"
+                      : "Active placements"
+                  : locale === "hy"
+                    ? "Ավարտված գովազդներ (Անջատված)"
+                    : locale === "ru"
+                      ? "Завершённые объявления (Отключены)"
+                      : "Expired placements (Deactivated)"}
             </h2>
             {expiredPromos.length > 1 && (
               <button
@@ -1041,8 +1041,8 @@ export default function DashboardAdsPage() {
                 {locale === "hy"
                   ? "Մաքրել ավարտվածները"
                   : locale === "ru"
-                  ? "Скрыть завершённые"
-                  : "Dismiss expired"}
+                    ? "Скрыть завершённые"
+                    : "Dismiss expired"}
               </button>
             )}
           </div>
@@ -1076,9 +1076,26 @@ export default function DashboardAdsPage() {
                           </span>
                         ) : null}
                         {promo.grantedByAdmin ? (
-                          <span className="px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 text-[10px] font-bold shrink-0">
-                            {locale === "hy" ? "Անվճար (Ադմին)" : "Admin Free"}
-                          </span>
+                          promo.grantedByRole === "staff" ? (
+                            <span className="px-2 py-0.5 rounded-full bg-indigo-500/12 text-indigo-700 dark:text-indigo-300 border border-indigo-500/25 text-[10px] font-bold shrink-0">
+                              {locale === "hy"
+                                ? `Աշխատակից${promo.grantedByName ? ` · ${promo.grantedByName}` : ""}`
+                                : locale === "ru"
+                                  ? `Сотрудник${promo.grantedByName ? ` · ${promo.grantedByName}` : ""}`
+                                  : `Staff${promo.grantedByName ? ` · ${promo.grantedByName}` : ""}`}
+                            </span>
+                          ) : (
+                            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/35 text-[10px] font-extrabold shrink-0">
+                              <Crown className="w-3 h-3 text-amber-500 shrink-0" />
+                              <span>
+                                {locale === "hy"
+                                  ? "Հիմնական Ադմին • Անվճար"
+                                  : locale === "ru"
+                                    ? "Главный Админ • Бесплатно"
+                                    : "Main Admin • Free"}
+                              </span>
+                            </span>
+                          )
                         ) : null}
                       </div>
                       <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs text-[hsl(var(--muted-foreground))] mt-0.5">
@@ -1164,8 +1181,8 @@ export default function DashboardAdsPage() {
                         {locale === "hy"
                           ? "Ժամանակը սպառվել է · Անջատված է"
                           : locale === "ru"
-                          ? "Срок истёк · Отключена"
-                          : "Expired · Turned off"}
+                            ? "Срок истёк · Отключена"
+                            : "Expired · Turned off"}
                       </span>
                     </div>
                     <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs text-[hsl(var(--muted-foreground))] mt-0.5">
@@ -1177,8 +1194,8 @@ export default function DashboardAdsPage() {
                         {locale === "hy"
                           ? `Ավարտվել է ${new Date(promo.expiresAt).toLocaleDateString()} · Ցուցադրումը դադարեցված է`
                           : locale === "ru"
-                          ? `Завершена ${new Date(promo.expiresAt).toLocaleDateString()} · Показ остановлен`
-                          : `Ended ${new Date(promo.expiresAt).toLocaleDateString()} · Ad stopped`}
+                            ? `Завершена ${new Date(promo.expiresAt).toLocaleDateString()} · Показ остановлен`
+                            : `Ended ${new Date(promo.expiresAt).toLocaleDateString()} · Ad stopped`}
                       </span>
                       <span className="tabular-nums font-medium text-[hsl(var(--foreground))]/80">
                         {promo.grantedByAdmin && Number(promo.pricePaid || 0) === 0
@@ -1248,8 +1265,8 @@ export default function DashboardAdsPage() {
               {locale === "hy"
                 ? "Ցուցադրման տևողություն"
                 : locale === "ru"
-                ? "Срок размещения"
-                : "Campaign duration"}
+                  ? "Срок размещения"
+                  : "Campaign duration"}
             </h2>
           </div>
           <span className="text-xs text-[hsl(var(--muted-foreground))] tabular-nums">
@@ -1266,8 +1283,8 @@ export default function DashboardAdsPage() {
                   {locale === "hy"
                     ? "Քանի օր ցուցադրել ընտրված հատվածները"
                     : locale === "ru"
-                    ? "Выберите количество дней показа"
-                    : "Choose how many days to run selected placements"}
+                      ? "Выберите количество дней показа"
+                      : "Choose how many days to run selected placements"}
                 </span>
                 <span className="text-lg font-bold tabular-nums shrink-0 text-[hsl(var(--foreground))]">
                   <AnimatedNumber value={durationDays} duration={160} />{" "}
@@ -1305,11 +1322,10 @@ export default function DashboardAdsPage() {
                       key={preset}
                       type="button"
                       onClick={() => setDurationDays(preset)}
-                      className={`py-1.5 px-1.5 rounded-lg text-xs transition-all cursor-pointer tabular-nums ${
-                        active
-                          ? "bg-[hsl(var(--card))] text-[hsl(var(--foreground))] font-semibold shadow-sm"
-                          : "text-[hsl(var(--muted-foreground))] hover:text-[hsl(var(--foreground))]"
-                      }`}
+                      className={`py-1.5 px-1.5 rounded-lg text-xs transition-all cursor-pointer tabular-nums ${active
+                        ? "bg-[hsl(var(--card))] text-[hsl(var(--foreground))] font-semibold shadow-sm"
+                        : "text-[hsl(var(--muted-foreground))] hover:text-[hsl(var(--foreground))]"
+                        }`}
                     >
                       <div>
                         {preset}
@@ -1330,15 +1346,14 @@ export default function DashboardAdsPage() {
                   {locale === "hy"
                     ? "Տևողության զեղչ"
                     : locale === "ru"
-                    ? "Скидка за срок"
-                    : "Term discount"}
+                      ? "Скидка за срок"
+                      : "Term discount"}
                 </span>
                 <span
-                  className={`font-semibold tabular-nums ${
-                    pricing.durationDiscountRate > 0
-                      ? "text-emerald-600 dark:text-emerald-400"
-                      : "text-[hsl(var(--muted-foreground))]"
-                  }`}
+                  className={`font-semibold tabular-nums ${pricing.durationDiscountRate > 0
+                    ? "text-emerald-600 dark:text-emerald-400"
+                    : "text-[hsl(var(--muted-foreground))]"
+                    }`}
                 >
                   {pricing.durationDiscountRate > 0 ? (
                     <AnimatedNumber
@@ -1361,442 +1376,437 @@ export default function DashboardAdsPage() {
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         {/* Step 2: Stacked Placements List */}
         <section className="lg:col-span-7 xl:col-span-8 space-y-3">
-        <div className="flex items-center justify-between gap-2">
-          <div className="flex items-center gap-2">
-            <span className="text-[11px] font-mono text-[hsl(var(--muted-foreground))]">02</span>
-            <h2 className="text-sm font-semibold text-[hsl(var(--foreground))]">
-              {locale === "hy"
-                ? "Տեղադրումները կայքում"
-                : locale === "ru"
-                ? "Рекламные позиции"
-                : "Available placements"}
-            </h2>
-            <span className="text-xs text-[hsl(var(--muted-foreground))] tabular-nums">
-              (<AnimatedNumber value={selectedIds.length} duration={160} />/{AD_PLACEMENTS.length})
-            </span>
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <span className="text-[11px] font-mono text-[hsl(var(--muted-foreground))]">02</span>
+              <h2 className="text-sm font-semibold text-[hsl(var(--foreground))]">
+                {locale === "hy"
+                  ? "Տեղադրումները կայքում"
+                  : locale === "ru"
+                    ? "Рекламные позиции"
+                    : "Available placements"}
+              </h2>
+              <span className="text-xs text-[hsl(var(--muted-foreground))] tabular-nums">
+                (<AnimatedNumber value={selectedIds.length} duration={160} />/{AD_PLACEMENTS.length})
+              </span>
+            </div>
+            {selectedIds.length < AD_PLACEMENTS.length ? (
+              <button
+                type="button"
+                onClick={() => setSelectedIds(AD_PLACEMENTS.map((p) => p.id))}
+                className="text-xs font-medium text-emerald-600 dark:text-emerald-400 hover:underline cursor-pointer"
+              >
+                {locale === "hy"
+                  ? "Ընտրել բոլորը (-25%)"
+                  : locale === "ru"
+                    ? "Выбрать все (-25%)"
+                    : "Select all (-25%)"}
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={() => setSelectedIds([])}
+                className="text-xs font-medium text-[hsl(var(--muted-foreground))] hover:text-[hsl(var(--foreground))] cursor-pointer"
+              >
+                {locale === "hy" ? "Մաքրել ընտրությունը" : locale === "ru" ? "Снять все" : "Clear all"}
+              </button>
+            )}
           </div>
-          {selectedIds.length < AD_PLACEMENTS.length ? (
-            <button
-              type="button"
-              onClick={() => setSelectedIds(AD_PLACEMENTS.map((p) => p.id))}
-              className="text-xs font-medium text-emerald-600 dark:text-emerald-400 hover:underline cursor-pointer"
-            >
-              {locale === "hy"
-                ? "Ընտրել բոլորը (-25%)"
-                : locale === "ru"
-                ? "Выбрать все (-25%)"
-                : "Select all (-25%)"}
-            </button>
-          ) : (
-            <button
-              type="button"
-              onClick={() => setSelectedIds([])}
-              className="text-xs font-medium text-[hsl(var(--muted-foreground))] hover:text-[hsl(var(--foreground))] cursor-pointer"
-            >
-              {locale === "hy" ? "Մաքրել ընտրությունը" : locale === "ru" ? "Снять все" : "Clear all"}
-            </button>
-          )}
-        </div>
 
-        <div className="rounded-2xl border border-[hsl(var(--border))] bg-[hsl(var(--card))] divide-y divide-[hsl(var(--border))] overflow-hidden">
-          {AD_PLACEMENTS.map((placement) => {
-            const isSelected = selectedIds.includes(placement.id);
-            const isAlreadyLive = activeTypeSet.has(placement.id);
-            const rowDailyBase =
-              placement.id === "menu_dish_ad"
-                ? placement.dailyRate + getExtraSpecialOfferDailyCost(selectedOffers.length)
-                : placement.dailyRate;
-            const discountedDaily = Math.round(
-              rowDailyBase *
+          <div className="rounded-2xl border border-[hsl(var(--border))] bg-[hsl(var(--card))] divide-y divide-[hsl(var(--border))] overflow-hidden">
+            {AD_PLACEMENTS.map((placement) => {
+              const isSelected = selectedIds.includes(placement.id);
+              const isAlreadyLive = activeTypeSet.has(placement.id);
+              const rowDailyBase =
+                placement.id === "menu_dish_ad"
+                  ? placement.dailyRate + getExtraSpecialOfferDailyCost(selectedOffers.length)
+                  : placement.dailyRate;
+              const discountedDaily = Math.round(
+                rowDailyBase *
                 (1 - pricing.durationDiscountRate) *
                 (isSelected ? 1 - pricing.comboDiscountRate : 1)
-            );
-            const termSubtotal = discountedDaily * durationDays;
+              );
+              const termSubtotal = discountedDaily * durationDays;
 
-            return (
-              <div
-                key={placement.id}
-                onClick={() => togglePlacement(placement.id)}
-                className={`p-4 sm:p-5 transition-colors cursor-pointer select-none ${
-                  isSelected ? "bg-emerald-500/[0.04]" : "hover:bg-[hsl(var(--muted))]/25"
-                }`}
-              >
-                <div className="flex items-start gap-3.5 sm:gap-4">
-                  {/* Checkbox */}
-                  <button
-                    type="button"
-                    aria-pressed={isSelected}
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      togglePlacement(placement.id);
-                    }}
-                    className={`mt-0.5 w-5 h-5 rounded-md border flex items-center justify-center shrink-0 transition-colors cursor-pointer ${
-                      isSelected
+              return (
+                <div
+                  key={placement.id}
+                  onClick={() => togglePlacement(placement.id)}
+                  className={`p-4 sm:p-5 transition-colors cursor-pointer select-none ${isSelected ? "bg-emerald-500/[0.04]" : "hover:bg-[hsl(var(--muted))]/25"
+                    }`}
+                >
+                  <div className="flex items-start gap-3.5 sm:gap-4">
+                    {/* Checkbox */}
+                    <button
+                      type="button"
+                      aria-pressed={isSelected}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        togglePlacement(placement.id);
+                      }}
+                      className={`mt-0.5 w-5 h-5 rounded-md border flex items-center justify-center shrink-0 transition-colors cursor-pointer ${isSelected
                         ? "bg-emerald-600 border-emerald-600 text-white"
                         : "border-[hsl(var(--muted-foreground))]/40 bg-transparent hover:border-[hsl(var(--foreground))]"
-                    }`}
-                  >
-                    {isSelected && <Check className="w-3.5 h-3.5 stroke-[2.5]" />}
-                  </button>
+                        }`}
+                    >
+                      {isSelected && <Check className="w-3.5 h-3.5 stroke-[2.5]" />}
+                    </button>
 
-                  {/* Minimal Neutral Icon */}
-                  <div
-                    className={`mt-0.5 w-9 h-9 rounded-xl flex items-center justify-center shrink-0 border ${
-                      isSelected
+                    {/* Minimal Neutral Icon */}
+                    <div
+                      className={`mt-0.5 w-9 h-9 rounded-xl flex items-center justify-center shrink-0 border ${isSelected
                         ? "bg-emerald-500/10 border-emerald-500/30 text-emerald-600 dark:text-emerald-400"
                         : "bg-[hsl(var(--muted))]/40 border-[hsl(var(--border))] text-[hsl(var(--muted-foreground))]"
-                    }`}
-                  >
-                    {placement.iconName === "layers" && <Layers className="w-4 h-4" />}
-                    {placement.iconName === "star" && <Star className="w-4 h-4" />}
-                    {placement.iconName === "award" && <Award className="w-4 h-4" />}
-                    {placement.iconName === "map" && <MapPin className="w-4 h-4" />}
-                    {placement.iconName === "utensils" && <Utensils className="w-4 h-4" />}
-                  </div>
-
-                  {/* Text & Price Row */}
-                  <div className="flex-1 min-w-0">
-                    <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-2 sm:gap-6">
-                      <div className="min-w-0 flex-1">
-                        <div className="flex items-center gap-2 flex-wrap">
-                          <h3 className="text-sm sm:text-[15px] font-semibold text-[hsl(var(--foreground))]">
-                            {placement.title[langKey]}
-                          </h3>
-                          {isAlreadyLive && (
-                            <span className="inline-flex items-center gap-1 text-[11px] font-medium text-emerald-600 dark:text-emerald-400">
-                              <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
-                              {locale === "hy" ? "Ակտիվ է" : "Live"}
-                            </span>
-                          )}
-                        </div>
-                        <p className="text-xs text-[hsl(var(--muted-foreground))] mt-0.5">
-                          {placement.locationHint[langKey]}
-                        </p>
-                        <p className="text-xs text-[hsl(var(--muted-foreground))] mt-2 leading-relaxed">
-                          {placement.desc[langKey]}
-                        </p>
-                        <p className="text-[11px] text-[hsl(var(--muted-foreground))] mt-1.5 opacity-85">
-                          {placement.valueNote[langKey]}
-                        </p>
-                      </div>
-
-                      <div className="sm:text-right shrink-0 sm:min-w-[148px] pt-1 sm:pt-0">
-                        <div className="flex items-baseline sm:justify-end gap-1.5 tabular-nums">
-                          {(pricing.durationDiscountRate > 0 ||
-                            (isSelected && pricing.comboDiscountRate > 0)) && (
-                            <span className="text-xs line-through text-[hsl(var(--muted-foreground))]">
-                              {rowDailyBase.toLocaleString()}
-                            </span>
-                          )}
-                          <span className="text-sm sm:text-base font-bold text-[hsl(var(--foreground))]">
-                            <AnimatedNumber value={discountedDaily} duration={240} suffix=" ֏" />
-                          </span>
-                          <span className="text-xs text-[hsl(var(--muted-foreground))]">
-                            /{locale === "hy" ? "օր" : locale === "ru" ? "дн" : "d"}
-                          </span>
-                        </div>
-                        <div
-                          className={`text-[11px] mt-0.5 tabular-nums ${
-                            isSelected
-                              ? "text-emerald-600 dark:text-emerald-400 font-medium"
-                              : "text-[hsl(var(--muted-foreground))]"
-                          }`}
-                        >
-                          <AnimatedNumber value={termSubtotal} duration={260} suffix=" ֏" /> ·{" "}
-                          {durationDays} {locale === "hy" ? "օր" : locale === "ru" ? "дн" : "d"}
-                        </div>
-                        {placement.id === "menu_dish_ad" && extraSpecialOfferDaily > 0 && (
-                          <div className="mt-1 inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-emerald-500/12 text-emerald-700 dark:text-emerald-300 text-[10px] font-semibold tabular-nums">
-                            <span>
-                              +<AnimatedNumber value={extraSpecialOfferDaily * durationDays} duration={220} suffix=" ֏" />
-                            </span>
-                            <span className="opacity-80">
-                              ({selectedOffers.length} {locale === "hy" ? "ուտեստ" : "dishes"})
-                            </span>
-                          </div>
-                        )}
-                      </div>
+                        }`}
+                    >
+                      {placement.iconName === "layers" && <Layers className="w-4 h-4" />}
+                      {placement.iconName === "star" && <Star className="w-4 h-4" />}
+                      {placement.iconName === "award" && <Award className="w-4 h-4" />}
+                      {placement.iconName === "map" && <MapPin className="w-4 h-4" />}
+                      {placement.iconName === "utensils" && <Utensils className="w-4 h-4" />}
                     </div>
 
-                    {/* Multi-Dish Special Offer Builder when Menu Dish Ad is selected */}
-                    {placement.id === "menu_dish_ad" && isSelected && (
-                      <div
-                        onClick={(e) => e.stopPropagation()}
-                        className="mt-4 pt-3.5 border-t border-[hsl(var(--border))] space-y-3.5 cursor-default"
-                      >
-                        <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-                          <div className="flex items-center gap-2 font-semibold text-[hsl(var(--foreground))]">
-                            <Tag className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
-                            <span>
-                              {locale === "hy"
-                                ? "Նշեք ուտեստները՝ որպես «Հատուկ առաջարկ» և սահմանեք հատուկ գին"
-                                : locale === "ru"
-                                ? "Выберите блюда для «Спецпредложения» и укажите особую цену"
-                                : "Pick dishes for Special Offers & set special pricing"}
-                            </span>
-                          </div>
-                          <span className="text-[11px] text-[hsl(var(--muted-foreground))] tabular-nums">
-                            {selectedOffers.length}
-                            {maxMenuOffersLimit ? ` / ${maxMenuOffersLimit}` : ""}{" "}
-                            {locale === "hy" ? "առաջարկ" : "selected"}
-                            {extraSpecialOfferDaily > 0 && (
-                              <span className="ml-1.5 text-emerald-600 dark:text-emerald-400 font-semibold">
-                                (+<AnimatedNumber value={extraSpecialOfferDaily} duration={200} suffix=" ֏" />/
-                                {locale === "hy" ? "օր" : "d"})
+                    {/* Text & Price Row */}
+                    <div className="flex-1 min-w-0">
+                      <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-2 sm:gap-6">
+                        <div className="min-w-0 flex-1">
+                          <div className="flex items-center gap-2 flex-wrap">
+                            <h3 className="text-sm sm:text-[15px] font-semibold text-[hsl(var(--foreground))]">
+                              {placement.title[langKey]}
+                            </h3>
+                            {isAlreadyLive && (
+                              <span className="inline-flex items-center gap-1 text-[11px] font-medium text-emerald-600 dark:text-emerald-400">
+                                <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
+                                {locale === "hy" ? "Ակտիվ է" : "Live"}
                               </span>
                             )}
-                          </span>
+                          </div>
+                          <p className="text-xs text-[hsl(var(--muted-foreground))] mt-0.5">
+                            {placement.locationHint[langKey]}
+                          </p>
+                          <p className="text-xs text-[hsl(var(--muted-foreground))] mt-2 leading-relaxed">
+                            {placement.desc[langKey]}
+                          </p>
+                          <p className="text-[11px] text-[hsl(var(--muted-foreground))] mt-1.5 opacity-85">
+                            {placement.valueNote[langKey]}
+                          </p>
                         </div>
 
-                        {errorMsg && (
-                          <p className="text-xs text-red-500 font-medium">{errorMsg}</p>
-                        )}
+                        <div className="sm:text-right shrink-0 sm:min-w-[148px] pt-1 sm:pt-0">
+                          <div className="flex items-baseline sm:justify-end gap-1.5 tabular-nums">
+                            {(pricing.durationDiscountRate > 0 ||
+                              (isSelected && pricing.comboDiscountRate > 0)) && (
+                                <span className="text-xs line-through text-[hsl(var(--muted-foreground))]">
+                                  {rowDailyBase.toLocaleString()}
+                                </span>
+                              )}
+                            <span className="text-sm sm:text-base font-bold text-[hsl(var(--foreground))]">
+                              <AnimatedNumber value={discountedDaily} duration={240} suffix=" ֏" />
+                            </span>
+                            <span className="text-xs text-[hsl(var(--muted-foreground))]">
+                              /{locale === "hy" ? "օր" : locale === "ru" ? "дн" : "d"}
+                            </span>
+                          </div>
+                          <div
+                            className={`text-[11px] mt-0.5 tabular-nums ${isSelected
+                              ? "text-emerald-600 dark:text-emerald-400 font-medium"
+                              : "text-[hsl(var(--muted-foreground))]"
+                              }`}
+                          >
+                            <AnimatedNumber value={termSubtotal} duration={260} suffix=" ֏" /> ·{" "}
+                            {durationDays} {locale === "hy" ? "օր" : locale === "ru" ? "дн" : "d"}
+                          </div>
+                          {placement.id === "menu_dish_ad" && extraSpecialOfferDaily > 0 && (
+                            <div className="mt-1 inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-emerald-500/12 text-emerald-700 dark:text-emerald-300 text-[10px] font-semibold tabular-nums">
+                              <span>
+                                +<AnimatedNumber value={extraSpecialOfferDaily * durationDays} duration={220} suffix=" ֏" />
+                              </span>
+                              <span className="opacity-80">
+                                ({selectedOffers.length} {locale === "hy" ? "ուտեստ" : "dishes"})
+                              </span>
+                            </div>
+                          )}
+                        </div>
+                      </div>
 
-                        {catalogOptions.length > 0 ? (
-                          <>
-                            {/* Quick clickable menu dish & set chips */}
-                            <div className="flex flex-wrap gap-2">
-                              {catalogOptions.map((opt) => {
-                                const picked = selectedOffers.some((s) => s.key === opt.key);
-                                const nextFee = getNextOfferIncrementRate(selectedOffers.length);
-                                return (
-                                  <button
-                                    key={opt.key}
-                                    type="button"
-                                    onClick={() => toggleSpecialOfferDish(opt)}
-                                    className={`inline-flex items-center gap-2 px-2.5 py-1.5 rounded-xl border text-xs transition-colors cursor-pointer ${
-                                      picked
+                      {/* Multi-Dish Special Offer Builder when Menu Dish Ad is selected */}
+                      {placement.id === "menu_dish_ad" && isSelected && (
+                        <div
+                          onClick={(e) => e.stopPropagation()}
+                          className="mt-4 pt-3.5 border-t border-[hsl(var(--border))] space-y-3.5 cursor-default"
+                        >
+                          <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                            <div className="flex items-center gap-2 font-semibold text-[hsl(var(--foreground))]">
+                              <Tag className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
+                              <span>
+                                {locale === "hy"
+                                  ? "Նշեք ուտեստները՝ որպես «Հատուկ առաջարկ» և սահմանեք հատուկ գին"
+                                  : locale === "ru"
+                                    ? "Выберите блюда для «Спецпредложения» и укажите особую цену"
+                                    : "Pick dishes for Special Offers & set special pricing"}
+                              </span>
+                            </div>
+                            <span className="text-[11px] text-[hsl(var(--muted-foreground))] tabular-nums">
+                              {selectedOffers.length}
+                              {maxMenuOffersLimit ? ` / ${maxMenuOffersLimit}` : ""}{" "}
+                              {locale === "hy" ? "առաջարկ" : "selected"}
+                              {extraSpecialOfferDaily > 0 && (
+                                <span className="ml-1.5 text-emerald-600 dark:text-emerald-400 font-semibold">
+                                  (+<AnimatedNumber value={extraSpecialOfferDaily} duration={200} suffix=" ֏" />/
+                                  {locale === "hy" ? "օր" : "d"})
+                                </span>
+                              )}
+                            </span>
+                          </div>
+
+                          {errorMsg && (
+                            <p className="text-xs text-red-500 font-medium">{errorMsg}</p>
+                          )}
+
+                          {catalogOptions.length > 0 ? (
+                            <>
+                              {/* Quick clickable menu dish & set chips */}
+                              <div className="flex flex-wrap gap-2">
+                                {catalogOptions.map((opt) => {
+                                  const picked = selectedOffers.some((s) => s.key === opt.key);
+                                  const nextFee = getNextOfferIncrementRate(selectedOffers.length);
+                                  return (
+                                    <button
+                                      key={opt.key}
+                                      type="button"
+                                      onClick={() => toggleSpecialOfferDish(opt)}
+                                      className={`inline-flex items-center gap-2 px-2.5 py-1.5 rounded-xl border text-xs transition-colors cursor-pointer ${picked
                                         ? "border-emerald-500 bg-emerald-500/10 text-[hsl(var(--foreground))] font-semibold"
                                         : "border-[hsl(var(--border))] bg-[hsl(var(--background))] text-[hsl(var(--muted-foreground))] hover:text-[hsl(var(--foreground))]"
-                                    }`}
-                                  >
-                                    {opt.image ? (
-                                      <img
-                                        src={opt.image}
-                                        alt={opt.name}
-                                        className="w-5 h-5 rounded-md object-cover shrink-0"
-                                      />
-                                    ) : (
-                                      <Utensils className="w-3.5 h-3.5 shrink-0 opacity-60" />
-                                    )}
-                                    <span className="truncate max-w-[160px]">{opt.name}</span>
-                                    <span className="text-[11px] opacity-75 tabular-nums">
-                                      {opt.price.toLocaleString()} ֏
-                                    </span>
-                                    {!picked ? (
-                                      <span className="text-[10px] text-emerald-600 dark:text-emerald-400 font-medium tabular-nums">
-                                        +{nextFee} ֏
-                                      </span>
-                                    ) : (
-                                      <span
-                                        className="inline-flex items-center gap-1 text-[10px] text-emerald-600 dark:text-emerald-400 font-semibold"
-                                        title={locale === "hy" ? "Սեղմեք՝ անջատելու համար" : "Click to unselect"}
-                                      >
-                                        <Check className="w-3.5 h-3.5 shrink-0" />
-                                      </span>
-                                    )}
-                                  </button>
-                                );
-                              })}
-                            </div>
-
-                            {selectedOffers.length === 0 && (
-                              <div className="rounded-xl border border-dashed border-[hsl(var(--border))] bg-[hsl(var(--background))]/70 px-3 py-2.5 text-xs text-[hsl(var(--muted-foreground))]">
-                                {locale === "hy"
-                                  ? "Ուտեստ նշված չէ (+0 ֏)․ ակտիվացնելու դեպքում միայն ձեր բիզնեսի քարտը կունենա տարբերանշան մենյուների ցուցակում։ Սեղմեք վերևի ուտեստի վրա՝ այն «Հատուկ առաջարկ» դարձնելու համար։"
-                                  : locale === "ru"
-                                  ? "Блюдо не выбрано (+0 ֏): активируется только бейдж вашего заведения в списке меню. Нажмите на блюдо выше, чтобы сделать его спецпредложением."
-                                  : "No dish selected (+0 AMD): activates business badge only inside Menus. Click any dish above to highlight it as a Special Offer."}
-                              </div>
-                            )}
-
-                            {/* Auto-filled selected offer cards */}
-                            {selectedOffers.length > 0 && (
-                              <div className="space-y-2.5">
-                                {selectedOffers.map((offer, offerIdx) => {
-                                  const sp = Number(offer.specialPrice);
-                                  const discountPct =
-                                    offer.originalPrice > 0 && sp > 0 && sp < offer.originalPrice
-                                      ? Math.round(((offer.originalPrice - sp) / offer.originalPrice) * 100)
-                                      : 0;
-                                  const itemFee = offerIdx < 2 ? 100 : 50;
-
-                                  return (
-                                    <div
-                                      key={offer.key}
-                                      className="rounded-xl border border-[hsl(var(--border))] bg-[hsl(var(--background))] p-3 space-y-2.5"
+                                        }`}
                                     >
-                                      <div className="flex items-start justify-between gap-3">
-                                        <div className="flex items-center gap-2.5 min-w-0">
-                                          {offer.image ? (
-                                            <img
-                                              src={offer.image}
-                                              alt={offer.name}
-                                              className="w-10 h-10 rounded-lg object-cover border border-[hsl(var(--border))] shrink-0"
-                                            />
-                                          ) : (
-                                            <div className="w-10 h-10 rounded-lg border border-[hsl(var(--border))] bg-[hsl(var(--muted))]/40 flex items-center justify-center shrink-0">
-                                              <Utensils className="w-4 h-4 text-[hsl(var(--muted-foreground))]" />
-                                            </div>
-                                          )}
-                                          <div className="min-w-0">
-                                            <div className="flex items-center gap-2 flex-wrap">
-                                              <span className="text-xs font-semibold truncate">
-                                                {offer.name}
-                                              </span>
-                                              <span className="px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-600 dark:text-amber-400 text-[10px] font-bold">
-                                                {locale === "hy" ? "Հատուկ առաջարկ" : "Special Offer"}
-                                              </span>
-                                              {discountPct > 0 && (
-                                                <span className="px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 text-[10px] font-bold tabular-nums">
-                                                  -{discountPct}%
-                                                </span>
-                                              )}
-                                            </div>
-                                            <div className="text-[11px] text-[hsl(var(--muted-foreground))] truncate mt-0.5">
-                                              {offer.category || (offer.type === "set" ? "Set" : "Dish")}
-                                              {offer.weight ? ` · ${offer.weight}` : ""}
-                                              {offer.originalPrice > 0 &&
-                                                ` · ${locale === "hy" ? "Սովորական գին՝" : "Regular:"} ${offer.originalPrice.toLocaleString()} ֏`}
-                                            </div>
-                                          </div>
-                                        </div>
-
-                                        <div className="flex items-center gap-2 shrink-0">
-                                          <span className="text-[11px] font-semibold text-emerald-600 dark:text-emerald-400 tabular-nums">
-                                            +{itemFee} ֏/{locale === "hy" ? "օր" : "d"}
-                                          </span>
-                                          <button
-                                            type="button"
-                                            onClick={() =>
-                                              setSelectedOffers((prev) =>
-                                                prev.filter((i) => i.key !== offer.key)
-                                              )
-                                            }
-                                            className="p-1 rounded-md text-[hsl(var(--muted-foreground))] hover:text-red-500 hover:bg-red-500/10 cursor-pointer"
-                                            title={locale === "hy" ? "Հեռացնել" : "Remove"}
-                                          >
-                                            <X className="w-3.5 h-3.5" />
-                                          </button>
-                                        </div>
-                                      </div>
-
-                                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                                        <div>
-                                          <label className="block text-[11px] font-medium text-[hsl(var(--muted-foreground))] mb-1">
-                                            {locale === "hy"
-                                              ? "Առաջարկվող հատուկ գին (֏)"
-                                              : locale === "ru"
-                                              ? "Специальная цена (֏)"
-                                              : "Special offer price (AMD)"}
-                                          </label>
-                                          <input
-                                            type="number"
-                                            min={0}
-                                            step={50}
-                                            value={offer.specialPrice}
-                                            onChange={(e) =>
-                                              updateSelectedOfferField(
-                                                offer.key,
-                                                "specialPrice",
-                                                e.target.value
-                                              )
-                                            }
-                                            placeholder={
-                                              offer.originalPrice > 0
-                                                ? String(computeSuggestedOfferPrice(offer.originalPrice))
-                                                : "3500"
-                                            }
-                                            className="w-full rounded-lg border border-[hsl(var(--border))] bg-[hsl(var(--card))] px-2.5 py-1.5 text-xs font-semibold tabular-nums outline-none focus:border-emerald-500"
-                                          />
-                                        </div>
-                                        <div>
-                                          <label className="block text-[11px] font-medium text-[hsl(var(--muted-foreground))] mb-1">
-                                            {locale === "hy"
-                                              ? "Կարճ տեքստ տարբերանշանի կողքին"
-                                              : locale === "ru"
-                                              ? "Короткая подпись"
-                                              : "Short offer tagline"}
-                                          </label>
-                                          <input
-                                            type="text"
-                                            value={offer.tagline}
-                                            onChange={(e) =>
-                                              updateSelectedOfferField(offer.key, "tagline", e.target.value)
-                                            }
-                                            placeholder={
-                                              locale === "hy"
-                                                ? "օր. Միայն այս շաբաթ -20%"
-                                                : "e.g. Limited time offer"
-                                            }
-                                            className="w-full rounded-lg border border-[hsl(var(--border))] bg-[hsl(var(--card))] px-2.5 py-1.5 text-xs outline-none focus:border-emerald-500"
-                                          />
-                                        </div>
-                                      </div>
-                                    </div>
+                                      {opt.image ? (
+                                        <img
+                                          src={opt.image}
+                                          alt={opt.name}
+                                          className="w-5 h-5 rounded-md object-cover shrink-0"
+                                        />
+                                      ) : (
+                                        <Utensils className="w-3.5 h-3.5 shrink-0 opacity-60" />
+                                      )}
+                                      <span className="truncate max-w-[160px]">{opt.name}</span>
+                                      <span className="text-[11px] opacity-75 tabular-nums">
+                                        {opt.price.toLocaleString()} ֏
+                                      </span>
+                                      {!picked ? (
+                                        <span className="text-[10px] text-emerald-600 dark:text-emerald-400 font-medium tabular-nums">
+                                          +{nextFee} ֏
+                                        </span>
+                                      ) : (
+                                        <span
+                                          className="inline-flex items-center gap-1 text-[10px] text-emerald-600 dark:text-emerald-400 font-semibold"
+                                          title={locale === "hy" ? "Սեղմեք՝ անջատելու համար" : "Click to unselect"}
+                                        >
+                                          <Check className="w-3.5 h-3.5 shrink-0" />
+                                        </span>
+                                      )}
+                                    </button>
                                   );
                                 })}
                               </div>
-                            )}
-                          </>
-                        ) : (
-                          <div className="rounded-xl border border-dashed border-[hsl(var(--border))] p-3 flex flex-wrap items-center justify-between gap-2 text-xs">
-                            <span className="text-[hsl(var(--muted-foreground))]">
-                              {locale === "hy"
-                                ? "Ուտեստ կամ սեթ ավելացրեք մենյուում՝ այն «Հատուկ առաջարկ» դարձնելու համար։"
-                                : "Add dishes or sets in Menu first to mark them as Special Offers."}
-                            </span>
-                            <Link
-                              href="/dashboard/offers"
-                              className="text-emerald-600 dark:text-emerald-400 font-semibold hover:underline"
-                            >
-                              {locale === "hy" ? "Ավելացնել ուտեստներ →" : "Add dishes →"}
-                            </Link>
-                          </div>
-                        )}
-                      </div>
-                    )}
+
+                              {selectedOffers.length === 0 && (
+                                <div className="rounded-xl border border-dashed border-[hsl(var(--border))] bg-[hsl(var(--background))]/70 px-3 py-2.5 text-xs text-[hsl(var(--muted-foreground))]">
+                                  {locale === "hy"
+                                    ? "Ուտեստ նշված չէ (+0 ֏)․ ակտիվացնելու դեպքում միայն ձեր բիզնեսի քարտը կունենա տարբերանշան մենյուների ցուցակում։ Սեղմեք վերևի ուտեստի վրա՝ այն «Հատուկ առաջարկ» դարձնելու համար։"
+                                    : locale === "ru"
+                                      ? "Блюдо не выбрано (+0 ֏): активируется только бейдж вашего заведения в списке меню. Нажмите на блюдо выше, чтобы сделать его спецпредложением."
+                                      : "No dish selected (+0 AMD): activates business badge only inside Menus. Click any dish above to highlight it as a Special Offer."}
+                                </div>
+                              )}
+
+                              {/* Auto-filled selected offer cards */}
+                              {selectedOffers.length > 0 && (
+                                <div className="space-y-2.5">
+                                  {selectedOffers.map((offer, offerIdx) => {
+                                    const sp = Number(offer.specialPrice);
+                                    const discountPct =
+                                      offer.originalPrice > 0 && sp > 0 && sp < offer.originalPrice
+                                        ? Math.round(((offer.originalPrice - sp) / offer.originalPrice) * 100)
+                                        : 0;
+                                    const itemFee = offerIdx < 2 ? 100 : 50;
+
+                                    return (
+                                      <div
+                                        key={offer.key}
+                                        className="rounded-xl border border-[hsl(var(--border))] bg-[hsl(var(--background))] p-3 space-y-2.5"
+                                      >
+                                        <div className="flex items-start justify-between gap-3">
+                                          <div className="flex items-center gap-2.5 min-w-0">
+                                            {offer.image ? (
+                                              <img
+                                                src={offer.image}
+                                                alt={offer.name}
+                                                className="w-10 h-10 rounded-lg object-cover border border-[hsl(var(--border))] shrink-0"
+                                              />
+                                            ) : (
+                                              <div className="w-10 h-10 rounded-lg border border-[hsl(var(--border))] bg-[hsl(var(--muted))]/40 flex items-center justify-center shrink-0">
+                                                <Utensils className="w-4 h-4 text-[hsl(var(--muted-foreground))]" />
+                                              </div>
+                                            )}
+                                            <div className="min-w-0">
+                                              <div className="flex items-center gap-2 flex-wrap">
+                                                <span className="text-xs font-semibold truncate">
+                                                  {offer.name}
+                                                </span>
+                                                <span className="px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-600 dark:text-amber-400 text-[10px] font-bold">
+                                                  {locale === "hy" ? "Հատուկ առաջարկ" : "Special Offer"}
+                                                </span>
+                                                {discountPct > 0 && (
+                                                  <span className="px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 text-[10px] font-bold tabular-nums">
+                                                    -{discountPct}%
+                                                  </span>
+                                                )}
+                                              </div>
+                                              <div className="text-[11px] text-[hsl(var(--muted-foreground))] truncate mt-0.5">
+                                                {offer.category || (offer.type === "set" ? "Set" : "Dish")}
+                                                {offer.weight ? ` · ${offer.weight}` : ""}
+                                                {offer.originalPrice > 0 &&
+                                                  ` · ${locale === "hy" ? "Սովորական գին՝" : "Regular:"} ${offer.originalPrice.toLocaleString()} ֏`}
+                                              </div>
+                                            </div>
+                                          </div>
+
+                                          <div className="flex items-center gap-2 shrink-0">
+                                            <span className="text-[11px] font-semibold text-emerald-600 dark:text-emerald-400 tabular-nums">
+                                              +{itemFee} ֏/{locale === "hy" ? "օր" : "d"}
+                                            </span>
+                                            <button
+                                              type="button"
+                                              onClick={() =>
+                                                setSelectedOffers((prev) =>
+                                                  prev.filter((i) => i.key !== offer.key)
+                                                )
+                                              }
+                                              className="p-1 rounded-md text-[hsl(var(--muted-foreground))] hover:text-red-500 hover:bg-red-500/10 cursor-pointer"
+                                              title={locale === "hy" ? "Հեռացնել" : "Remove"}
+                                            >
+                                              <X className="w-3.5 h-3.5" />
+                                            </button>
+                                          </div>
+                                        </div>
+
+                                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                                          <div>
+                                            <label className="block text-[11px] font-medium text-[hsl(var(--muted-foreground))] mb-1">
+                                              {locale === "hy"
+                                                ? "Առաջարկվող հատուկ գին (֏)"
+                                                : locale === "ru"
+                                                  ? "Специальная цена (֏)"
+                                                  : "Special offer price (AMD)"}
+                                            </label>
+                                            <input
+                                              type="number"
+                                              min={0}
+                                              step={50}
+                                              value={offer.specialPrice}
+                                              onChange={(e) =>
+                                                updateSelectedOfferField(
+                                                  offer.key,
+                                                  "specialPrice",
+                                                  e.target.value
+                                                )
+                                              }
+                                              placeholder={
+                                                offer.originalPrice > 0
+                                                  ? String(computeSuggestedOfferPrice(offer.originalPrice))
+                                                  : "3500"
+                                              }
+                                              className="w-full rounded-lg border border-[hsl(var(--border))] bg-[hsl(var(--card))] px-2.5 py-1.5 text-xs font-semibold tabular-nums outline-none focus:border-emerald-500"
+                                            />
+                                          </div>
+                                          <div>
+                                            <label className="block text-[11px] font-medium text-[hsl(var(--muted-foreground))] mb-1">
+                                              {locale === "hy"
+                                                ? "Կարճ տեքստ տարբերանշանի կողքին"
+                                                : locale === "ru"
+                                                  ? "Короткая подпись"
+                                                  : "Short offer tagline"}
+                                            </label>
+                                            <input
+                                              type="text"
+                                              value={offer.tagline}
+                                              onChange={(e) =>
+                                                updateSelectedOfferField(offer.key, "tagline", e.target.value)
+                                              }
+                                              placeholder={
+                                                locale === "hy"
+                                                  ? "օր. Միայն այս շաբաթ -20%"
+                                                  : "e.g. Limited time offer"
+                                              }
+                                              className="w-full rounded-lg border border-[hsl(var(--border))] bg-[hsl(var(--card))] px-2.5 py-1.5 text-xs outline-none focus:border-emerald-500"
+                                            />
+                                          </div>
+                                        </div>
+                                      </div>
+                                    );
+                                  })}
+                                </div>
+                              )}
+                            </>
+                          ) : (
+                            <div className="rounded-xl border border-dashed border-[hsl(var(--border))] p-3 flex flex-wrap items-center justify-between gap-2 text-xs">
+                              <span className="text-[hsl(var(--muted-foreground))]">
+                                {locale === "hy"
+                                  ? "Ուտեստ կամ սեթ ավելացրեք մենյուում՝ այն «Հատուկ առաջարկ» դարձնելու համար։"
+                                  : "Add dishes or sets in Menu first to mark them as Special Offers."}
+                              </span>
+                              <Link
+                                href="/dashboard/offers"
+                                className="text-emerald-600 dark:text-emerald-400 font-semibold hover:underline"
+                              >
+                                {locale === "hy" ? "Ավելացնել ուտեստներ →" : "Add dishes →"}
+                              </Link>
+                            </div>
+                          )}
+                        </div>
+                      )}
+                    </div>
                   </div>
                 </div>
-              </div>
-            );
-          })}
-        </div>
-
-        {/* Quiet Editorial Recommendation */}
-        {smartSuggestion && (
-          <div className="rounded-xl border border-[hsl(var(--border))] bg-[hsl(var(--muted))]/25 px-4 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-            <div className="space-y-1 max-w-2xl">
-              <div className="text-[11px] font-semibold text-emerald-600 dark:text-emerald-400">
-                {locale === "hy"
-                  ? "Խորհուրդ տրվող համադրություն"
-                  : locale === "ru"
-                  ? "Рекомендуемое дополнение"
-                  : "Suggested pairing"}
-              </div>
-              <div className="text-sm font-semibold">{smartSuggestion.headline[langKey]}</div>
-              <p className="text-xs text-[hsl(var(--muted-foreground))] leading-relaxed">
-                {smartSuggestion.reason[langKey]}
-              </p>
-            </div>
-
-            <button
-              type="button"
-              onClick={() => togglePlacement(smartSuggestion.recommendedId)}
-              className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl border border-[hsl(var(--border))] bg-[hsl(var(--card))] hover:border-emerald-500/60 text-xs font-semibold cursor-pointer transition-colors shrink-0"
-            >
-              <Plus className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
-              <span className="tabular-nums">
-                <AnimatedNumber
-                  value={smartSuggestion.marginalPerDay}
-                  duration={260}
-                  prefix="+"
-                  suffix={` ֏/${locale === "hy" ? "օր" : "d"}`}
-                />
-              </span>
-            </button>
+              );
+            })}
           </div>
-        )}
+
+          {/* Quiet Editorial Recommendation */}
+          {smartSuggestion && (
+            <div className="rounded-xl border border-[hsl(var(--border))] bg-[hsl(var(--muted))]/25 px-4 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div className="space-y-1 max-w-2xl">
+                <div className="text-[11px] font-semibold text-emerald-600 dark:text-emerald-400">
+                  {locale === "hy"
+                    ? "Խորհուրդ տրվող համադրություն"
+                    : locale === "ru"
+                      ? "Рекомендуемое дополнение"
+                      : "Suggested pairing"}
+                </div>
+                <div className="text-sm font-semibold">{smartSuggestion.headline[langKey]}</div>
+                <p className="text-xs text-[hsl(var(--muted-foreground))] leading-relaxed">
+                  {smartSuggestion.reason[langKey]}
+                </p>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => togglePlacement(smartSuggestion.recommendedId)}
+                className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl border border-[hsl(var(--border))] bg-[hsl(var(--card))] hover:border-emerald-500/60 text-xs font-semibold cursor-pointer transition-colors shrink-0"
+              >
+                <Plus className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
+                <span className="tabular-nums">
+                  <AnimatedNumber
+                    value={smartSuggestion.marginalPerDay}
+                    duration={260}
+                    prefix="+"
+                    suffix={` ֏/${locale === "hy" ? "օր" : "d"}`}
+                  />
+                </span>
+              </button>
+            </div>
+          )}
         </section>
 
         {/* Step 3: Sticky Campaign Summary & Activation */}
@@ -1807,8 +1817,8 @@ export default function DashboardAdsPage() {
               {locale === "hy"
                 ? "Հաշվարկ և ակտիվացում"
                 : locale === "ru"
-                ? "Итоговый расчёт и запуск"
-                : "Summary & activation"}
+                  ? "Итоговый расчёт и запуск"
+                  : "Summary & activation"}
             </h2>
           </div>
 
@@ -1820,8 +1830,8 @@ export default function DashboardAdsPage() {
                   {locale === "hy"
                     ? "Ընտրված ծառայություններ"
                     : locale === "ru"
-                    ? "Выбранные позиции"
-                    : "Selected placements"}
+                      ? "Выбранные позиции"
+                      : "Selected placements"}
                 </span>
                 <span className="tabular-nums font-medium text-[hsl(var(--foreground))]">
                   {pricing.count} · {durationDays}{" "}
@@ -1834,8 +1844,8 @@ export default function DashboardAdsPage() {
                   {locale === "hy"
                     ? "Արշավը հաշվարկելու համար նշեք առնվազն մեկ տեղադրում։"
                     : locale === "ru"
-                    ? "Выберите хотя бы одну позицию для расчёта."
-                    : "Select at least one placement to calculate pricing."}
+                      ? "Выберите хотя бы одну позицию для расчёта."
+                      : "Select at least one placement to calculate pricing."}
                 </p>
               ) : (
                 <div className="space-y-2.5">
@@ -1863,8 +1873,8 @@ export default function DashboardAdsPage() {
                               + {locale === "hy"
                                 ? `Հատուկ առաջարկ ուտեստներ (${selectedOffers.length})`
                                 : locale === "ru"
-                                ? `Спецпредложения блюд (${selectedOffers.length})`
-                                : `Dish special offers (${selectedOffers.length})`}
+                                  ? `Спецпредложения блюд (${selectedOffers.length})`
+                                  : `Dish special offers (${selectedOffers.length})`}
                             </span>
                             <span className="tabular-nums shrink-0">
                               <AnimatedNumber
@@ -2010,8 +2020,8 @@ export default function DashboardAdsPage() {
                   {locale === "hy"
                     ? "Ակտիվանում է միանգամից • Կանգնեցվում է ցանկացած պահի"
                     : locale === "ru"
-                    ? "Запускается сразу • Можно остановить в любой момент"
-                    : "Goes live immediately • Cancel anytime"}
+                      ? "Запускается сразу • Можно остановить в любой момент"
+                      : "Goes live immediately • Cancel anytime"}
                 </p>
               </div>
             </div>
@@ -2162,8 +2172,8 @@ export default function DashboardAdsPage() {
                         ? "Մշակվում է..."
                         : "Processing..."
                       : locale === "hy"
-                      ? `Վճարել ${pricing.finalTotal.toLocaleString()} ֏`
-                      : `Pay ${pricing.finalTotal.toLocaleString()} AMD`}
+                        ? `Վճարել ${pricing.finalTotal.toLocaleString()} ֏`
+                        : `Pay ${pricing.finalTotal.toLocaleString()} AMD`}
                   </span>
                 </button>
               </form>

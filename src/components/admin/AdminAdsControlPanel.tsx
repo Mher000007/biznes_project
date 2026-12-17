@@ -13,6 +13,7 @@ import {
   ArrowDown,
   ArrowUp,
   Check,
+  Crown,
   GripVertical,
   Layers,
   Lock,
@@ -109,6 +110,8 @@ interface QueueEntry {
   isPinned: boolean;
   pinnedPosition?: number;
   grantedByAdmin?: boolean;
+  grantedByRole?: "admin" | "staff";
+  grantedByName?: string;
   pricePaid?: number;
   specialPrice?: number;
   originalPrice?: number;
@@ -230,6 +233,8 @@ export default function AdminAdsControlPanel({
             isPinned: Boolean(sec?.isPinned),
             pinnedPosition: sec?.pinnedPosition,
             grantedByAdmin: promo?.grantedByAdmin ?? !promo,
+            grantedByRole: promo?.grantedByRole ?? sec?.grantedByRole ?? ((promo?.grantedByAdmin ?? !promo) ? "admin" : undefined),
+            grantedByName: promo?.grantedByName ?? sec?.grantedByName,
             pricePaid: promo?.pricePaid ?? 0,
             badgeInfo: sec,
             maxMenuSpecialOffers: b.adLimits?.maxMenuSpecialOffers,
@@ -251,6 +256,8 @@ export default function AdminAdsControlPanel({
             isPinned: Boolean(sec.isPinned),
             pinnedPosition: sec.pinnedPosition,
             grantedByAdmin: promo?.grantedByAdmin ?? !promo,
+            grantedByRole: promo?.grantedByRole ?? sec?.grantedByRole ?? ((promo?.grantedByAdmin ?? !promo) ? "admin" : undefined),
+            grantedByName: promo?.grantedByName ?? sec?.grantedByName,
             pricePaid: promo?.pricePaid ?? 0,
             badgeInfo: sec,
           });
@@ -271,6 +278,8 @@ export default function AdminAdsControlPanel({
             isPinned: Boolean(sec.isPinned),
             pinnedPosition: sec.pinnedPosition,
             grantedByAdmin: promo?.grantedByAdmin ?? !promo,
+            grantedByRole: promo?.grantedByRole ?? sec?.grantedByRole ?? ((promo?.grantedByAdmin ?? !promo) ? "admin" : undefined),
+            grantedByName: promo?.grantedByName ?? sec?.grantedByName,
             pricePaid: promo?.pricePaid ?? 0,
           });
         }
@@ -290,6 +299,8 @@ export default function AdminAdsControlPanel({
             isPinned: Boolean(sec?.isPinned),
             pinnedPosition: sec?.pinnedPosition,
             grantedByAdmin: promo?.grantedByAdmin ?? !promo,
+            grantedByRole: promo?.grantedByRole ?? sec?.grantedByRole ?? ((promo?.grantedByAdmin ?? !promo) ? "admin" : undefined),
+            grantedByName: promo?.grantedByName ?? sec?.grantedByName,
             pricePaid: promo?.pricePaid ?? 0,
             badgeInfo: sec?.badgeLabel
               ? { active: true, status: "custom", statusLabel: sec.badgeLabel, badgeColor: "#d97706", foldColor: "#78350f" }
@@ -312,6 +323,8 @@ export default function AdminAdsControlPanel({
             isPinned: Boolean(promo.isPinned),
             pinnedPosition: promo.pinnedPosition,
             grantedByAdmin: Boolean(promo.grantedByAdmin),
+            grantedByRole: promo.grantedByRole ?? (promo.grantedByAdmin ? "admin" : undefined),
+            grantedByName: promo.grantedByName,
             pricePaid: promo.pricePaid ?? 0,
             specialPrice: promo.specialPrice,
             originalPrice: promo.originalPrice,
@@ -478,12 +491,12 @@ export default function AdminAdsControlPanel({
         activeSection === "menu_showcase_logo"
           ? biz.menuShowcase
           : activeSection === "recommended_restaurant"
-          ? biz.featuredSlider
-          : activeSection === "premium_logo_slider"
-          ? biz.premiumSlider
-          : activeSection === "discover_badge_map"
-          ? biz.discoverBoost
-          : null;
+            ? biz.featuredSlider
+            : activeSection === "premium_logo_slider"
+              ? biz.premiumSlider
+              : activeSection === "discover_badge_map"
+                ? biz.discoverBoost
+                : null;
       setIsPinnedModal(Boolean(sec?.isPinned));
       setPinnedPosModal(
         typeof sec?.pinnedPosition === "number" ? String(sec.pinnedPosition + 1) : "1"
@@ -562,14 +575,14 @@ export default function AdminAdsControlPanel({
           offerItems:
             activeSection === "menu_dish_ad"
               ? selectedDishOffers.map((o) => ({
-                  targetItemId: o.targetItemId,
-                  targetItemName: o.targetItemName,
-                  targetItemType: o.targetItemType,
-                  targetItemImage: o.targetItemImage,
-                  originalPrice: o.originalPrice,
-                  specialPrice: Number(o.specialPrice) > 0 ? Number(o.specialPrice) : undefined,
-                  tagline: o.tagline.trim(),
-                }))
+                targetItemId: o.targetItemId,
+                targetItemName: o.targetItemName,
+                targetItemType: o.targetItemType,
+                targetItemImage: o.targetItemImage,
+                originalPrice: o.originalPrice,
+                specialPrice: Number(o.specialPrice) > 0 ? Number(o.specialPrice) : undefined,
+                tagline: o.tagline.trim(),
+              }))
               : undefined,
         },
         { headers: authHeaders() }
@@ -782,8 +795,8 @@ export default function AdminAdsControlPanel({
                       dragOverUid === entry.uid
                         ? `2px dashed ${C.violet}`
                         : entry.isPinned
-                        ? "1px solid rgba(16,185,129,0.38)"
-                        : `1px solid ${C.border}`,
+                          ? "1px solid rgba(16,185,129,0.38)"
+                          : `1px solid ${C.border}`,
                     borderRadius: 12,
                     padding: "12px 14px",
                     display: "flex",
@@ -926,16 +939,33 @@ export default function AdminAdsControlPanel({
 
                       <span
                         style={{
+                          display: "inline-flex",
+                          alignItems: "center",
+                          gap: 4,
                           padding: "2px 8px",
                           borderRadius: 99,
-                          background: entry.grantedByAdmin ? C.amberDim : "rgba(255,255,255,0.07)",
-                          color: entry.grantedByAdmin ? C.amber : C.muted,
+                          background: entry.grantedByAdmin
+                            ? entry.grantedByRole === "staff"
+                              ? C.violetDim
+                              : "rgba(251,191,36,0.18)"
+                            : "rgba(255,255,255,0.07)",
+                          color: entry.grantedByAdmin
+                            ? entry.grantedByRole === "staff"
+                              ? C.violet
+                              : C.amber
+                            : C.muted,
+                          border: entry.grantedByAdmin && entry.grantedByRole !== "staff"
+                            ? "1px solid rgba(251,191,36,0.35)"
+                            : "none",
                           fontSize: 10,
                           fontWeight: 700,
                         }}
                       >
+                        {entry.grantedByAdmin && entry.grantedByRole !== "staff" && <Crown size={10} />}
                         {entry.grantedByAdmin
-                          ? "Անվճար (Ադմին)"
+                          ? entry.grantedByRole === "staff"
+                            ? `Աշխատակից${entry.grantedByName ? `՝ ${entry.grantedByName}` : ""} • Անվճար`
+                            : "Հիմնական Ադմին • Անվճար"
                           : `${Number(entry.pricePaid || 0).toLocaleString()} ֏`}
                       </span>
                     </div>
@@ -1400,87 +1430,87 @@ export default function AdminAdsControlPanel({
             {(activeSection === "menu_showcase_logo" ||
               activeSection === "recommended_restaurant" ||
               activeSection === "discover_badge_map") && (
-              <div
-                style={{
-                  padding: 12,
-                  borderRadius: 12,
-                  background: "rgba(0,0,0,0.2)",
-                  border: `1px solid ${C.border}`,
-                  display: "flex",
-                  flexDirection: "column",
-                  gap: 10,
-                }}
-              >
-                <div style={{ fontSize: 12, fontWeight: 700, color: C.muted }}>
-                  Տարբերանշան քարտի անկյունում
-                </div>
-                <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
-                  {FEATURED_STATUS_PRESETS.map((p) => (
-                    <button
-                      key={p.key}
-                      type="button"
-                      onClick={() => {
-                        setStatusKey(p.key);
-                        setBadgeColor(p.bgColor);
-                        setFoldColor(p.foldColor);
-                        setStatusLabel("");
-                      }}
+                <div
+                  style={{
+                    padding: 12,
+                    borderRadius: 12,
+                    background: "rgba(0,0,0,0.2)",
+                    border: `1px solid ${C.border}`,
+                    display: "flex",
+                    flexDirection: "column",
+                    gap: 10,
+                  }}
+                >
+                  <div style={{ fontSize: 12, fontWeight: 700, color: C.muted }}>
+                    Տարբերանշան քարտի անկյունում
+                  </div>
+                  <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
+                    {FEATURED_STATUS_PRESETS.map((p) => (
+                      <button
+                        key={p.key}
+                        type="button"
+                        onClick={() => {
+                          setStatusKey(p.key);
+                          setBadgeColor(p.bgColor);
+                          setFoldColor(p.foldColor);
+                          setStatusLabel("");
+                        }}
+                        style={{
+                          padding: "5px 10px",
+                          borderRadius: 99,
+                          background: p.bgColor,
+                          color: "#fff",
+                          fontSize: 11,
+                          fontWeight: 800,
+                          border: statusKey === p.key ? "2px solid #fff" : "2px solid transparent",
+                          cursor: "pointer",
+                        }}
+                      >
+                        {p.adminLabel}
+                      </button>
+                    ))}
+                  </div>
+                  <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+                    <input
+                      type="text"
+                      placeholder="Կամայական գրառում (օր․ Առաջարկվող)"
+                      value={statusLabel}
+                      onChange={(e) => setStatusLabel(e.target.value)}
                       style={{
-                        padding: "5px 10px",
-                        borderRadius: 99,
-                        background: p.bgColor,
-                        color: "#fff",
-                        fontSize: 11,
-                        fontWeight: 800,
-                        border: statusKey === p.key ? "2px solid #fff" : "2px solid transparent",
-                        cursor: "pointer",
+                        flex: 1,
+                        padding: "8px 10px",
+                        borderRadius: 8,
+                        background: "rgba(0,0,0,0.28)",
+                        border: `1px solid ${C.border}`,
+                        color: C.text,
+                        fontSize: 12,
+                      }}
+                    />
+                    <div
+                      style={{
+                        position: "relative",
+                        width: 140,
+                        height: 40,
+                        borderRadius: 8,
+                        background: C.surface,
+                        border: `1px solid ${C.border}`,
+                        flexShrink: 0,
                       }}
                     >
-                      {p.adminLabel}
-                    </button>
-                  ))}
-                </div>
-                <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
-                  <input
-                    type="text"
-                    placeholder="Կամայական գրառում (օր․ Առաջարկվող)"
-                    value={statusLabel}
-                    onChange={(e) => setStatusLabel(e.target.value)}
-                    style={{
-                      flex: 1,
-                      padding: "8px 10px",
-                      borderRadius: 8,
-                      background: "rgba(0,0,0,0.28)",
-                      border: `1px solid ${C.border}`,
-                      color: C.text,
-                      fontSize: 12,
-                    }}
-                  />
-                  <div
-                    style={{
-                      position: "relative",
-                      width: 140,
-                      height: 40,
-                      borderRadius: 8,
-                      background: C.surface,
-                      border: `1px solid ${C.border}`,
-                      flexShrink: 0,
-                    }}
-                  >
-                    <StatusRibbon
-                      topClassName="top-1.5"
-                      label={
-                        statusLabel.trim() ||
-                        FEATURED_STATUS_PRESETS.find((p) => p.key === statusKey)?.labels.hy ||
-                        "Առաջարկվող"
-                      }
-                      bgColor={badgeColor}
-                      foldColor={foldColor}
-                    />
+                      <StatusRibbon
+                        topClassName="top-1.5"
+                        label={
+                          statusLabel.trim() ||
+                          FEATURED_STATUS_PRESETS.find((p) => p.key === statusKey)?.labels.hy ||
+                          "Առաջարկվող"
+                        }
+                        bgColor={badgeColor}
+                        foldColor={foldColor}
+                      />
+                    </div>
                   </div>
                 </div>
-              </div>
-            )}
+              )}
 
             {/* Multi-Dish Selector for menu_dish_ad */}
             {activeSection === "menu_dish_ad" && modalBusiness && (
@@ -1511,21 +1541,21 @@ export default function AdminAdsControlPanel({
                               picked
                                 ? prev.filter((s) => s.key !== opt.key)
                                 : [
-                                    ...prev,
-                                    {
-                                      key: opt.key,
-                                      targetItemId: opt.id,
-                                      targetItemName: opt.name,
-                                      targetItemType: opt.type,
-                                      targetItemImage: opt.image,
-                                      originalPrice: opt.price,
-                                      specialPrice:
-                                        opt.price > 0
-                                          ? String(Math.round((opt.price * 0.85) / 50) * 50)
-                                          : "",
-                                      tagline: "Հատուկ առաջարկ",
-                                    },
-                                  ]
+                                  ...prev,
+                                  {
+                                    key: opt.key,
+                                    targetItemId: opt.id,
+                                    targetItemName: opt.name,
+                                    targetItemType: opt.type,
+                                    targetItemImage: opt.image,
+                                    originalPrice: opt.price,
+                                    specialPrice:
+                                      opt.price > 0
+                                        ? String(Math.round((opt.price * 0.85) / 50) * 50)
+                                        : "",
+                                    tagline: "Հատուկ առաջարկ",
+                                  },
+                                ]
                             );
                           }}
                           style={{

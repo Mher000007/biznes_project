@@ -11,8 +11,11 @@ export interface IBooking extends Document {
   totalPrice: number;
   depositAmount?: number;
   paidAmount?: number;
-  paymentStatus?: 'unpaid' | 'deposit_paid' | 'fully_paid';
+  refundedAmount?: number;
+  paymentStatus?: 'unpaid' | 'deposit_paid' | 'fully_paid' | 'refunded';
   paymentCardLast4?: string;
+  settledAt?: Date;
+  settlementNote?: string;
   customMenuItems?: Array<{
     itemId?: string;
     name: string;
@@ -80,13 +83,24 @@ const bookingSchema = new Schema<IBooking>({
     type: Number,
     default: 0,
   },
+  refundedAmount: {
+    type: Number,
+    default: 0,
+  },
   paymentStatus: {
     type: String,
-    enum: ['unpaid', 'deposit_paid', 'fully_paid'],
+    enum: ['unpaid', 'deposit_paid', 'fully_paid', 'refunded'],
     default: 'unpaid',
   },
   paymentCardLast4: {
     type: String,
+  },
+  settledAt: {
+    type: Date,
+  },
+  settlementNote: {
+    type: String,
+    maxlength: 400,
   },
   customMenuItems: [{
     itemId: String,
