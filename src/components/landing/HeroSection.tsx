@@ -10,14 +10,6 @@ interface SlideItem {
   isVideo: boolean;
 }
 
-const EDITORIAL_HERO_FALLBACKS: SlideItem[] = [
-  {
-    src: "/images/editorial/courtyard-dining.jpg",
-    alt: "Treeo Courtyard Dining Experience in Yerevan",
-    isVideo: false,
-  },
-];
-
 export default function HeroSection() {
   const [slides, setSlides] = useState<SlideItem[]>([]);
   const [current, setCurrent] = useState(0);
@@ -27,6 +19,8 @@ export default function HeroSection() {
   const containerRef = useRef<HTMLDivElement>(null);
   const videoRefs = useRef<Record<number, HTMLVideoElement | null>>({});
   const prevSlideIndexRef = useRef<number>(-1);
+  const hasSlidesRef = useRef(false);
+  hasSlidesRef.current = slides.length > 0;
 
   useEffect(() => {
     if (activeRef.current && containerRef.current) {
@@ -86,14 +80,26 @@ export default function HeroSection() {
           });
           setSlides(loadedSlides);
         } else {
-          setSlides(EDITORIAL_HERO_FALLBACKS);
+          setSlides([]);
         }
       } catch (err: any) {
         console.log("Failed to load hero images:", err?.message || "Error");
-        setSlides(EDITORIAL_HERO_FALLBACKS);
+        setSlides([]);
       }
     };
     fetchHeroImages();
+
+    const handleOnlineOrFocus = () => {
+      if (!hasSlidesRef.current) {
+        void fetchHeroImages();
+      }
+    };
+    window.addEventListener("online", handleOnlineOrFocus);
+    window.addEventListener("focus", handleOnlineOrFocus);
+    return () => {
+      window.removeEventListener("online", handleOnlineOrFocus);
+      window.removeEventListener("focus", handleOnlineOrFocus);
+    };
   }, []);
 
   // Synchronize active/inactive HTML5 video playback cleanly with play/pause state
@@ -215,6 +221,7 @@ export default function HeroSection() {
       `}</style>
 
       {/* Yelp-style Pagination Indicators (Vertical Left) */}
+      {slides.length > 0 && (
       <div className="absolute left-6 sm:left-10 top-1/2 -translate-y-1/2 z-20 flex flex-col items-center gap-2.5">
         
         {/* Scrollable Container for Indicators */}
@@ -274,6 +281,7 @@ export default function HeroSection() {
           )}
         </button>
       </div>
+      )}
     </section>
   );
 }

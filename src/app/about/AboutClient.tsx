@@ -118,45 +118,29 @@ export default function AboutClient() {
             <p className={styles.storyText}>{t.about.story.p3}</p>
           </div>
 
-          <div className="space-y-4">
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div className="sm:col-span-2 rounded-2xl overflow-hidden border border-[hsl(var(--border))] aspect-[16/10] bg-[hsl(var(--card))]">
-                <img
-                  src="/images/editorial/courtyard-dining.jpg"
-                  alt="Treeo Courtyard Dining"
-                  className="w-full h-full object-cover transition-transform duration-700 ease-out hover:scale-[1.025]"
-                />
-              </div>
-              <div className="rounded-2xl overflow-hidden border border-[hsl(var(--border))] aspect-[16/10] bg-[hsl(var(--card))]">
-                <img
-                  src="/images/editorial/artisan-coffee.jpg"
-                  alt="Treeo Specialty Cafe"
-                  className="w-full h-full object-cover transition-transform duration-700 ease-out hover:scale-[1.025]"
-                />
-              </div>
-              <div className="rounded-2xl overflow-hidden border border-[hsl(var(--border))] aspect-[16/10] bg-[hsl(var(--card))]">
-                <img
-                  src="/images/editorial/evening-hospitality.jpg"
-                  alt="Treeo Evening Hospitality"
-                  className="w-full h-full object-cover transition-transform duration-700 ease-out hover:scale-[1.025]"
-                />
-              </div>
-            </div>
-
-            <div className="grid grid-cols-2 gap-2.5">
+          <div className="space-y-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               {storyCards.slice(0, 4).map((c) => (
                 <div
                   key={c.title}
-                  className="flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl border border-[hsl(var(--border))] bg-[hsl(var(--card))]"
+                  className="flex flex-col justify-between gap-3 p-4 rounded-2xl border border-[hsl(var(--border))] bg-[hsl(var(--card))]"
                 >
-                  <div className="flex items-center gap-2 min-w-0">
-                    <Utensils className="w-3.5 h-3.5 text-emerald-700 dark:text-emerald-400 shrink-0" strokeWidth={1.5} />
-                    <span className="text-xs font-medium text-[hsl(var(--foreground))] truncate">{c.title}</span>
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="w-9 h-9 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-emerald-700 dark:text-emerald-400 flex items-center justify-center shrink-0">
+                      <Utensils className="w-4 h-4" strokeWidth={1.5} />
+                    </span>
+                    <span className="inline-flex items-center gap-1 text-xs font-semibold text-[hsl(var(--muted-foreground))]">
+                      <Star className="w-3.5 h-3.5 text-amber-500 fill-amber-500" strokeWidth={1.5} />
+                      {c.rating}
+                    </span>
                   </div>
-                  <span className="inline-flex items-center gap-1 text-[11px] text-[hsl(var(--muted-foreground))] shrink-0">
-                    <Star className="w-3 h-3 text-amber-500 fill-amber-500" strokeWidth={1.5} />
-                    {c.rating}
-                  </span>
+                  <div className="min-w-0">
+                    <div className="text-sm font-semibold text-[hsl(var(--foreground))] truncate">{c.title}</div>
+                    <div className="flex items-center gap-1 text-xs text-[hsl(var(--muted-foreground))] mt-1 truncate">
+                      <MapPin className="w-3 h-3 shrink-0" strokeWidth={1.5} />
+                      <span>{c.location}</span>
+                    </div>
+                  </div>
                 </div>
               ))}
             </div>

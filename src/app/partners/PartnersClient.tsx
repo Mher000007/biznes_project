@@ -511,26 +511,18 @@ export default function PartnersClient() {
             </div>
           </div>
 
-          {/* Right Editorial Photography + Calm Hairline Preview Card */}
+          {/* Right Calm Hairline Preview Card */}
           <div className="lg:col-span-6">
             <div className="rounded-3xl border border-[hsl(var(--border))] bg-[hsl(var(--card))] shadow-sm overflow-hidden">
-              <div className="relative aspect-[16/10] overflow-hidden bg-[hsl(var(--muted))]">
-                <img
-                  src="/images/editorial/evening-hospitality.jpg"
-                  alt={copy.previewHeader}
-                  className="w-full h-full object-cover transition-transform duration-700 ease-out hover:scale-[1.025]"
-                />
-                <div className="absolute inset-0 bg-gradient-to-t from-black/55 via-black/10 to-transparent pointer-events-none" />
-                <div className="absolute bottom-4 left-4 right-4 flex items-center justify-between gap-3">
-                  <div className="min-w-0 text-white">
-                    <p className="text-sm font-semibold truncate">{copy.previewHeader}</p>
-                    <p className="text-[11px] text-white/80 truncate">{copy.previewVenueLabel}</p>
-                  </div>
-                  <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-black/45 backdrop-blur-md border border-white/15 text-amber-200 text-[11px] font-medium shrink-0">
-                    <ShieldCheck className="w-3.5 h-3.5" strokeWidth={1.5} />
-                    <span>{copy.previewVerifiedLabel}</span>
-                  </span>
+              <div className="px-5 sm:px-6 py-4 border-b border-[hsl(var(--border))] bg-[hsl(var(--muted))]/35 flex items-center justify-between gap-3">
+                <div className="min-w-0">
+                  <p className="text-sm font-semibold text-[hsl(var(--foreground))] truncate">{copy.previewHeader}</p>
+                  <p className="text-[11px] text-[hsl(var(--muted-foreground))] truncate">{copy.previewVenueLabel}</p>
                 </div>
+                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/20 text-emerald-700 dark:text-emerald-300 text-[11px] font-medium shrink-0">
+                  <ShieldCheck className="w-3.5 h-3.5" strokeWidth={1.5} />
+                  <span>{copy.previewVerifiedLabel}</span>
+                </span>
               </div>
 
               <div className="p-5 sm:p-6 space-y-3">
@@ -616,28 +608,26 @@ export default function PartnersClient() {
             </div>
           </div>
 
-          <div className="lg:col-span-6 grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div className="rounded-2xl border border-[hsl(var(--border))] overflow-hidden bg-[hsl(var(--card))] sm:col-span-2 aspect-[16/9]">
-              <img
-                src="/images/editorial/courtyard-dining.jpg"
-                alt="Treeo Courtyard Restaurant Hospitality"
-                className="w-full h-full object-cover transition-transform duration-700 ease-out hover:scale-[1.025]"
-              />
-            </div>
-            <div className="rounded-2xl border border-[hsl(var(--border))] overflow-hidden bg-[hsl(var(--card))] aspect-[16/10]">
-              <img
-                src="/images/editorial/artisan-coffee.jpg"
-                alt="Treeo Specialty Cafe Atmosphere"
-                className="w-full h-full object-cover transition-transform duration-700 ease-out hover:scale-[1.025]"
-              />
-            </div>
-            <div className="rounded-2xl border border-[hsl(var(--border))] overflow-hidden bg-[hsl(var(--card))] aspect-[16/10]">
-              <img
-                src="/images/editorial/evening-hospitality.jpg"
-                alt="Treeo Evening Hospitality"
-                className="w-full h-full object-cover transition-transform duration-700 ease-out hover:scale-[1.025]"
-              />
-            </div>
+          <div className="lg:col-span-6 space-y-3.5">
+            {copy.previewHighlights.map((item, idx) => {
+              const Icon = idx === 0 ? Utensils : idx === 1 ? CalendarCheck : LayoutDashboard;
+              return (
+                <div
+                  key={item.label}
+                  className="rounded-2xl border border-[hsl(var(--border))] bg-[hsl(var(--card))] p-5 flex items-start gap-4"
+                >
+                  <div className="w-10 h-10 rounded-xl border border-[hsl(var(--border))] bg-[hsl(var(--muted))]/40 text-emerald-700 dark:text-emerald-400 flex items-center justify-center shrink-0">
+                    <Icon className="w-4 h-4" strokeWidth={1.5} />
+                  </div>
+                  <div>
+                    <p className="text-sm font-semibold text-[hsl(var(--foreground))]">{item.label}</p>
+                    <p className="text-xs sm:text-sm text-[hsl(var(--muted-foreground))] mt-1 leading-relaxed">
+                      {item.value}
+                    </p>
+                  </div>
+                </div>
+              );
+            })}
           </div>
         </div>
       </section>
