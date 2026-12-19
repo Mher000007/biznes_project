@@ -76,7 +76,7 @@ export default function QrScannerPage() {
       } catch {}
 
       if (typeof window !== "undefined") {
-        const profilesStr = window.localStorage.getItem("armbiz-business-profiles");
+        const profilesStr = window.localStorage.getItem("treeo-business-profiles");
         if (profilesStr) {
           try {
             const profiles = JSON.parse(profilesStr);
@@ -95,7 +95,7 @@ export default function QrScannerPage() {
   const loadRedeemedCoupons = () => {
     if (typeof window === "undefined") return;
     try {
-      const str = localStorage.getItem("armbiz_redeemed_coupons");
+      const str = localStorage.getItem("treeo_redeemed_coupons");
       if (str) {
         setRedeemedList(JSON.parse(str));
       } else {
@@ -122,7 +122,7 @@ export default function QrScannerPage() {
         const bizId = bizRes.data.data[0]._id;
         const bRes = await axios.get(`${getApiUrl()}/bookings/business/${bizId}`, { headers: { Authorization: `Bearer ${token}` } });
         if (bRes.data?.success) {
-           const hiddenStr = localStorage.getItem("armbiz_hidden_biz_bookings");
+           const hiddenStr = localStorage.getItem("treeo_hidden_biz_bookings");
            const hidden = hiddenStr ? JSON.parse(hiddenStr) : [];
            const completedBookings = bRes.data.data.filter((b: any) => b.status === "completed" && !hidden.includes(b._id));
            setVerifiedBookings(completedBookings);
@@ -154,7 +154,7 @@ export default function QrScannerPage() {
           // Clean verified booking QR/text codes from local browser caches if present
           try {
             const verifiedId = res.data.data?._id;
-            ["armbiz_user_bookings", "armbiz-local-bookings"].forEach((storageKey) => {
+            ["treeo_user_bookings", "treeo-local-bookings"].forEach((storageKey) => {
               const raw = localStorage.getItem(storageKey);
               if (!raw) return;
               const arr = JSON.parse(raw);
@@ -228,7 +228,7 @@ export default function QrScannerPage() {
       setIsScanning(false);
       try {
         // 1. Check if already redeemed
-        const existingRedeemedStr = localStorage.getItem("armbiz_redeemed_coupons");
+        const existingRedeemedStr = localStorage.getItem("treeo_redeemed_coupons");
         const existingRedeemed: RedeemedCoupon[] = existingRedeemedStr ? JSON.parse(existingRedeemedStr) : [];
         
         const alreadyRedeemed = existingRedeemed.find((item) => item.couponCode.toUpperCase() === cleanCode);
@@ -243,7 +243,7 @@ export default function QrScannerPage() {
         }
 
         // 2. Check user's claimed offers in localStorage
-        const claimedStr = localStorage.getItem("armbiz_user_claimed_offers");
+        const claimedStr = localStorage.getItem("treeo_user_claimed_offers");
         const claimedList: any[] = claimedStr ? JSON.parse(claimedStr) : [];
         const matchedIndex = claimedList.findIndex((item) => item.couponCode && item.couponCode.toUpperCase() === cleanCode);
 
@@ -278,7 +278,7 @@ export default function QrScannerPage() {
 
           // Remove from claimed offers (so it disappears from My Purchased Offers)
           const updatedClaimedList = claimedList.filter((_, idx) => idx !== matchedIndex);
-          localStorage.setItem("armbiz_user_claimed_offers", JSON.stringify(updatedClaimedList));
+          localStorage.setItem("treeo_user_claimed_offers", JSON.stringify(updatedClaimedList));
           window.dispatchEvent(new Event("claimedOffersUpdated"));
 
           newRecord = {
@@ -329,7 +329,7 @@ export default function QrScannerPage() {
 
         // Save to redeemed history
         const updatedRedeemed = [newRecord, ...existingRedeemed];
-        localStorage.setItem("armbiz_redeemed_coupons", JSON.stringify(updatedRedeemed));
+        localStorage.setItem("treeo_redeemed_coupons", JSON.stringify(updatedRedeemed));
         setRedeemedList(updatedRedeemed);
         window.dispatchEvent(new Event("redeemedCouponsUpdated"));
 
@@ -354,13 +354,13 @@ export default function QrScannerPage() {
 
   const handleConfirmDelete = () => {
     if (deleteModal.type === "all") {
-      localStorage.removeItem("armbiz_redeemed_coupons");
+      localStorage.removeItem("treeo_redeemed_coupons");
       setRedeemedList([]);
       window.dispatchEvent(new Event("redeemedCouponsUpdated"));
     } else if (deleteModal.type === "single" && deleteModal.id) {
       try {
         const updated = redeemedList.filter((item) => item.id !== deleteModal.id);
-        localStorage.setItem("armbiz_redeemed_coupons", JSON.stringify(updated));
+        localStorage.setItem("treeo_redeemed_coupons", JSON.stringify(updated));
         setRedeemedList(updated);
         window.dispatchEvent(new Event("redeemedCouponsUpdated"));
       } catch (e) {
@@ -727,11 +727,11 @@ export default function QrScannerPage() {
                     <td className="py-3 px-3 text-right">
                       <button
                         onClick={() => {
-                          const hiddenStr = localStorage.getItem("armbiz_hidden_biz_bookings");
+                          const hiddenStr = localStorage.getItem("treeo_hidden_biz_bookings");
                           const hidden = hiddenStr ? JSON.parse(hiddenStr) : [];
                           if (!hidden.includes(item._id)) {
                             hidden.push(item._id);
-                            localStorage.setItem("armbiz_hidden_biz_bookings", JSON.stringify(hidden));
+                            localStorage.setItem("treeo_hidden_biz_bookings", JSON.stringify(hidden));
                           }
                           setVerifiedBookings((prev) => prev.filter((b) => b._id !== item._id));
                         }}

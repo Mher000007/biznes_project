@@ -54,6 +54,93 @@ function getPortalAuthHeaders(mode: PortalMode) {
   return t ? { Authorization: `Bearer ${t}` } : {};
 }
 
+function isAllowedPortalUser(user: any, mode: PortalMode): boolean {
+  if (!user) return false;
+  if (user.accountStatus === "frozen" || user.accountStatus === "pending_deletion") return false;
+  return mode === "staff"
+    ? (user.role === "staff" || user.role === "admin") && user.staffAccessEnabled !== false
+    : user.role === "admin";
+}
+
+function isExplicitPortalRevocation(err: any): boolean {
+  const status = err?.response?.status;
+  const code = err?.response?.data?.code;
+  if (
+    code === "SESSION_REVOKED" ||
+    code === "STAFF_ACCESS_DISABLED" ||
+    code === "ACCOUNT_FROZEN" ||
+    code === "ACCOUNT_PENDING_DELETION"
+  ) {
+    return true;
+  }
+  return status === 403 && code === "STAFF_ACCESS_DISABLED";
+}
+
+const portalRecoveryInFlight: Record<PortalMode, Promise<"recovered" | "revoked" | "transient"> | null> = {
+  admin: null,
+  staff: null,
+};
+
+async function recoverPortalSession(mode: PortalMode): Promise<"recovered" | "revoked" | "transient"> {
+  if (portalRecoveryInFlight[mode]) {
+    return portalRecoveryInFlight[mode]!;
+  }
+  const { tokenKey, userKey } = getPortalStorageKeys(mode);
+
+  const runRecovery = async (): Promise<"recovered" | "revoked" | "transient"> => {
+    const existingToken = getPortalToken(mode);
+    if (existingToken) {
+      try {
+        const meRes = await axios.get(`${API}/auth/me`, {
+          headers: { Authorization: `Bearer ${existingToken}` },
+        });
+        const meUser = meRes.data?.user;
+        if (isAllowedPortalUser(meUser, mode)) {
+          if (meRes.data?.token) {
+            localStorage.setItem(tokenKey, meRes.data.token);
+          }
+          localStorage.setItem(userKey, JSON.stringify(meUser));
+          return "recovered";
+        }
+        return "revoked";
+      } catch (meErr: any) {
+        if (!meErr?.response || meErr.response.status >= 500) {
+          return "transient";
+        }
+        if (isExplicitPortalRevocation(meErr)) {
+          return "revoked";
+        }
+        // Only continue to refresh cookie if this was an expired 401 token
+        if (meErr.response.status !== 401) {
+          return "revoked";
+        }
+      }
+    }
+
+    try {
+      const refreshRes = await axios.post(`${API}/auth/refresh`, {}, { withCredentials: true });
+      const refreshedUser = refreshRes.data?.user;
+      const refreshedToken = refreshRes.data?.token;
+      if (refreshRes.data?.success && refreshedToken && isAllowedPortalUser(refreshedUser, mode)) {
+        localStorage.setItem(tokenKey, refreshedToken);
+        localStorage.setItem(userKey, JSON.stringify(refreshedUser));
+        return "recovered";
+      }
+      return "revoked";
+    } catch (refreshErr: any) {
+      if (!refreshErr?.response || refreshErr.response.status >= 500) {
+        return "transient";
+      }
+      return "revoked";
+    }
+  };
+
+  portalRecoveryInFlight[mode] = runRecovery().finally(() => {
+    portalRecoveryInFlight[mode] = null;
+  });
+  return portalRecoveryInFlight[mode]!;
+}
+
 function compressImageFile(file: File, maxWidth = 2560, maxHeight = 1440, quality = 0.9): Promise<string> {
   return new Promise((resolve) => {
     const reader = new FileReader();
@@ -617,19 +704,42 @@ function AdminDashboard({ portalMode, onLogout }: { portalMode: PortalMode; onLo
 
       const results = await Promise.allSettled(requests);
 
-      const hasRevoked = results.some((r) => {
-        if (r.status !== "rejected") return false;
-        const st = (r.reason as any)?.response?.status;
-        const code = (r.reason as any)?.response?.data?.code;
-        return st === 401 || (st === 403 && code === "STAFF_ACCESS_DISABLED");
-      });
-      if (hasRevoked) {
+      const explicitRevocation = results.some(
+        (r) => r.status === "rejected" && isExplicitPortalRevocation(r.reason)
+      );
+      if (explicitRevocation) {
         if (!authExpiredRef.current) {
           authExpiredRef.current = true;
           showAlertRef.current({
             message: isStaffPortal
-              ? "Ձեր սեսիան ավարտվել է կամ մուտքը կասեցվել է հիմնական ադմինի կողմից։"
-              : "Ձեր ադմինիստրատորի սեսիան ավարտվել է: Խնդրում ենք կրկին մուտք գործել:",
+              ? "Ձեր մուտքը կասեցվել է կամ սեսիան անջատվել է հիմնական ադմինի կողմից։"
+              : "Ձեր ադմինիստրատորի սեսիան անջատվել է: Խնդրում ենք կրկին մուտք գործել:",
+            type: "error",
+          });
+          onLogoutRef.current();
+        }
+        return;
+      }
+
+      const has401 = results.some(
+        (r) => r.status === "rejected" && (r.reason as any)?.response?.status === 401
+      );
+      if (has401) {
+        const outcome = await recoverPortalSession(portalMode);
+        if (outcome === "recovered") {
+          loadInFlightRef.current = false;
+          await runLoad({ silent });
+          return;
+        }
+        if (outcome === "transient") {
+          return;
+        }
+        if (!authExpiredRef.current) {
+          authExpiredRef.current = true;
+          showAlertRef.current({
+            message: isStaffPortal
+              ? "Ձեր աշխատակցի մուտքը անվավեր է դարձել։ Խնդրում ենք կրկին մուտք գործել։"
+              : "Ձեր ադմինիստրատորի մուտքը անվավեր է դարձել։ Խնդրում ենք կրկին մուտք գործել։",
             type: "error",
           });
           onLogoutRef.current();
@@ -781,14 +891,35 @@ function AdminDashboard({ portalMode, onLogout }: { portalMode: PortalMode; onLo
     setHeroLoadingLive(false);
   };
 
-  const handleAdminActionError = (err: any, fallbackMessage: string) => {
+  const handleAdminActionError = async (err: any, fallbackMessage: string) => {
     const status = err?.response?.status;
-    const code = err?.response?.data?.code;
-    if (status === 401 || (status === 403 && code === "STAFF_ACCESS_DISABLED")) {
+    if (isExplicitPortalRevocation(err)) {
       showAlert({
         message: isStaffPortal
-          ? "Ձեր սեսիան ավարտվել է կամ մուտքը կասեցվել է հիմնական ադմինի կողմից։"
-          : "Ձեր ադմինիստրատորի սեսիան ավարտվել է: Խնդրում ենք կրկին մուտք գործել:",
+          ? "Ձեր մուտքը կասեցվել է կամ սեսիան անջատվել է հիմնական ադմինի կողմից։"
+          : "Ձեր ադմինիստրատորի սեսիան անջատվել է: Խնդրում ենք կրկին մուտք գործել:",
+        type: "error",
+      });
+      onLogout();
+      return;
+    }
+    if (status === 401) {
+      const outcome = await recoverPortalSession(portalMode);
+      if (outcome === "recovered") {
+        showAlert({
+          message: "Մուտքի թոքենը թարմացվել է․ խնդրում ենք կրկին սեղմել կոճակը։",
+          type: "info",
+        });
+        return;
+      }
+      if (outcome === "transient") {
+        showAlert({ message: fallbackMessage, type: "error" });
+        return;
+      }
+      showAlert({
+        message: isStaffPortal
+          ? "Ձեր աշխատակցի մուտքը անվավեր է դարձել։ Խնդրում ենք կրկին մուտք գործել։"
+          : "Ձեր ադմինիստրատորի մուտքը անվավեր է դարձել։ Խնդրում ենք կրկին մուտք գործել։",
         type: "error",
       });
       onLogout();
@@ -4914,29 +5045,70 @@ export default function AdminConsoleWorkspace({
   const [checking, setChecking] = useState(true);
 
   useEffect(() => {
-    const token = getPortalToken(portalMode);
-    if (!token) { setChecking(false); return; }
-    axios
-      .get(`${API}/auth/me`, { headers: { Authorization: `Bearer ${token}` } })
-      .then(res => {
+    let activeMount = true;
+
+    async function verifyPortalSession() {
+      const token = getPortalToken(portalMode);
+      if (!token) {
+        if (activeMount) setChecking(false);
+        return;
+      }
+
+      try {
+        const res = await axios.get(`${API}/auth/me`, {
+          headers: { Authorization: `Bearer ${token}` },
+        });
+        if (!activeMount) return;
         const user = res.data?.user;
-        const isAllowed =
-          portalMode === "staff"
-            ? (user?.role === "staff" || user?.role === "admin") && user?.staffAccessEnabled !== false
-            : user?.role === "admin";
-        if (isAllowed) {
+        if (isAllowedPortalUser(user, portalMode)) {
+          if (res.data?.token) {
+            localStorage.setItem(tokenKey, res.data.token);
+          }
           localStorage.setItem(userKey, JSON.stringify(user));
           setAuthed(true);
         } else {
           localStorage.removeItem(tokenKey);
           localStorage.removeItem(userKey);
         }
-      })
-      .catch(() => {
-        localStorage.removeItem(tokenKey);
-        localStorage.removeItem(userKey);
-      })
-      .finally(() => setChecking(false));
+      } catch (err: any) {
+        if (!activeMount) return;
+        // Never wipe a persistent admin/staff token on network blip, laptop wake-up, or server restart
+        if (!err?.response || err.response.status >= 500) {
+          try {
+            const cachedRaw = localStorage.getItem(userKey);
+            const cachedUser = cachedRaw ? JSON.parse(cachedRaw) : null;
+            if (isAllowedPortalUser(cachedUser, portalMode)) {
+              setAuthed(true);
+              return;
+            }
+          } catch {}
+          setAuthed(true);
+          return;
+        }
+
+        if (isExplicitPortalRevocation(err)) {
+          localStorage.removeItem(tokenKey);
+          localStorage.removeItem(userKey);
+          return;
+        }
+
+        const recovered = await recoverPortalSession(portalMode);
+        if (!activeMount) return;
+        if (recovered === "recovered" || recovered === "transient") {
+          setAuthed(true);
+        } else {
+          localStorage.removeItem(tokenKey);
+          localStorage.removeItem(userKey);
+        }
+      } finally {
+        if (activeMount) setChecking(false);
+      }
+    }
+
+    void verifyPortalSession();
+    return () => {
+      activeMount = false;
+    };
   }, [portalMode, tokenKey, userKey]);
 
   const handleLogin = () => setAuthed(true);

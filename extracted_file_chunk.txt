@@ -137,7 +137,7 @@ The following code has been modified to include a line number before every line,
 130:     if (typeof window !== "undefined") {
 131:       try {
 132:         const uKey = currentUser.username || currentUser.email || (currentUser as any).id || (currentUser as any)._id || "";
-133:         const userFavsKey = `armbiz_favorites_${uKey}`;
+133:         const userFavsKey = `treeo_favorites_${uKey}`;
 134:         const favsStr = localStorage.getItem(userFavsKey);
 135:         if (favsStr) {
 136:           const favs: string[] = JSON.parse(favsStr);
@@ -169,8 +169,8 @@ The following code has been modified to include a line number before every line,
 162:     try {
 163:       const uKey = currentUser.username || currentUser.email || (currentUser as any).id || (currentUser as any)._id || "";
 164:       if (!uKey) return;
-165:       const userFavsKey = `armbiz_favorites_${uKey}`;
-166:       const userItemsKey = `armbiz_favorites_items_${uKey}`;
+165:       const userFavsKey = `treeo_favorites_${uKey}`;
+166:       const userItemsKey = `treeo_favorites_items_${uKey}`;
 167: 
 168:       const favsStr = localStorage.getItem(userFavsKey);
 169:       const itemsStr = localStorage.getItem(userItemsKey);

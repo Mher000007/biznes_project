@@ -22,7 +22,7 @@ export function I18nProvider({ children }: { children: ReactNode }) {
   const [locale, setLocaleState] = useState<Locale>("en");
 
   useEffect(() => {
-    const saved = localStorage.getItem("armbiz-locale") as Locale;
+    const saved = localStorage.getItem("treeo-locale") as Locale;
     if (saved && translations[saved]) {
       setLocaleState(saved);
       if (!document.cookie.includes("NEXT_LOCALE=")) {
@@ -33,7 +33,7 @@ export function I18nProvider({ children }: { children: ReactNode }) {
 
   const setLocale = (l: Locale) => {
     setLocaleState(l);
-    localStorage.setItem("armbiz-locale", l);
+    localStorage.setItem("treeo-locale", l);
     document.cookie = `NEXT_LOCALE=${l}; path=/; max-age=31536000; SameSite=Lax`;
     document.documentElement.lang = l;
     

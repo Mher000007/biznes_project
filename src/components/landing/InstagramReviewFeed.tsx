@@ -153,8 +153,8 @@ export default function InstagramReviewFeed() {
       try {
         for (let i = 0; i < localStorage.length; i++) {
           const key = localStorage.key(i);
-          if (key && key.startsWith("armbiz-reviews-")) {
-            const slug = key.replace("armbiz-reviews-", "");
+          if (key && key.startsWith("treeo-reviews-")) {
+            const slug = key.replace("treeo-reviews-", "");
             const raw = localStorage.getItem(key);
             if (raw) {
               const parsed = JSON.parse(raw);

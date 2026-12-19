@@ -19,13 +19,15 @@ export interface IBooking extends Document {
   customMenuItems?: Array<{
     itemId?: string;
     name: string;
-    itemType: 'dish' | 'set' | 'custom';
+    itemType: 'dish' | 'set' | 'custom' | 'package' | 'service';
     quantity: number;
     unitPrice: number;
     weight?: string;
     notes?: string;
   }>;
   customMenuSubtotal?: number;
+  eventPackageId?: mongoose.Types.ObjectId;
+  guestCount?: number;
   earnedCoinsPercent?: number;
   earnedCoins?: number;
   customRequests?: string;
@@ -108,7 +110,7 @@ const bookingSchema = new Schema<IBooking>({
   customMenuItems: [{
     itemId: String,
     name: { type: String, required: true },
-    itemType: { type: String, enum: ['dish', 'set', 'custom'], default: 'dish' },
+    itemType: { type: String, enum: ['dish', 'set', 'custom', 'package', 'service'], default: 'dish' },
     quantity: { type: Number, default: 1 },
     unitPrice: { type: Number, default: 0 },
     weight: String,
@@ -117,6 +119,14 @@ const bookingSchema = new Schema<IBooking>({
   customMenuSubtotal: {
     type: Number,
     default: 0,
+  },
+  eventPackageId: {
+    type: Schema.Types.ObjectId,
+    ref: 'Offer',
+  },
+  guestCount: {
+    type: Number,
+    min: 1,
   },
   earnedCoinsPercent: {
     type: Number,

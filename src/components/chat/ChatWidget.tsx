@@ -25,7 +25,7 @@ const getCachedProfiles = (): any[] => {
     return cachedProfiles;
   }
   try {
-    const str = localStorage.getItem("armbiz-business-profiles");
+    const str = localStorage.getItem("treeo-business-profiles");
     cachedProfiles = str ? JSON.parse(str) : [];
     lastProfilesFetch = now;
   } catch {
@@ -905,8 +905,8 @@ const MessageBubble = memo(function MessageBubble({ msg }: { msg: ChatMessage })
       if (res.data.intent === "booking_success" && res.data.suggestions && res.data.suggestions.length > 0) {
         try {
           const item = res.data.suggestions[0];
-          const localBookings = JSON.parse(window.localStorage.getItem("armbiz-local-bookings") || "[]");
-          const userBookings = JSON.parse(window.localStorage.getItem("armbiz_user_bookings") || "[]");
+          const localBookings = JSON.parse(window.localStorage.getItem("treeo-local-bookings") || "[]");
+          const userBookings = JSON.parse(window.localStorage.getItem("treeo_user_bookings") || "[]");
           const newBooking = {
             id: item.id || `booking-${Date.now()}`,
             businessId: item.businessId || item.id,
@@ -923,8 +923,8 @@ const MessageBubble = memo(function MessageBubble({ msg }: { msg: ChatMessage })
           };
           localBookings.push(newBooking);
           userBookings.push(newBooking);
-          window.localStorage.setItem("armbiz-local-bookings", JSON.stringify(localBookings));
-          window.localStorage.setItem("armbiz_user_bookings", JSON.stringify(userBookings));
+          window.localStorage.setItem("treeo-local-bookings", JSON.stringify(localBookings));
+          window.localStorage.setItem("treeo_user_bookings", JSON.stringify(userBookings));
           window.dispatchEvent(new Event("bookingsUpdated"));
         } catch (e) {
           console.error("Error saving chat booking locally:", e);
@@ -1161,8 +1161,8 @@ const QuickReplyButton = memo(function QuickReplyButton({ text }: { text: string
       if (res.data.intent === "booking_success" && res.data.suggestions && res.data.suggestions.length > 0) {
         try {
           const item = res.data.suggestions[0];
-          const localBookings = JSON.parse(window.localStorage.getItem("armbiz-local-bookings") || "[]");
-          const userBookings = JSON.parse(window.localStorage.getItem("armbiz_user_bookings") || "[]");
+          const localBookings = JSON.parse(window.localStorage.getItem("treeo-local-bookings") || "[]");
+          const userBookings = JSON.parse(window.localStorage.getItem("treeo_user_bookings") || "[]");
           const newBooking = {
             id: item.id || `booking-${Date.now()}`,
             businessId: item.businessId || item.id,
@@ -1179,8 +1179,8 @@ const QuickReplyButton = memo(function QuickReplyButton({ text }: { text: string
           };
           localBookings.push(newBooking);
           userBookings.push(newBooking);
-          window.localStorage.setItem("armbiz-local-bookings", JSON.stringify(localBookings));
-          window.localStorage.setItem("armbiz_user_bookings", JSON.stringify(userBookings));
+          window.localStorage.setItem("treeo-local-bookings", JSON.stringify(localBookings));
+          window.localStorage.setItem("treeo_user_bookings", JSON.stringify(userBookings));
           window.dispatchEvent(new Event("bookingsUpdated"));
         } catch (e) {
           console.error("Error saving chat booking locally:", e);
@@ -1483,8 +1483,8 @@ export default function ChatWidget() {
       if (res.data.intent === "booking_success" && res.data.suggestions && res.data.suggestions.length > 0) {
         try {
           const item = res.data.suggestions[0];
-          const localBookings = JSON.parse(window.localStorage.getItem("armbiz-local-bookings") || "[]");
-          const userBookings = JSON.parse(window.localStorage.getItem("armbiz_user_bookings") || "[]");
+          const localBookings = JSON.parse(window.localStorage.getItem("treeo-local-bookings") || "[]");
+          const userBookings = JSON.parse(window.localStorage.getItem("treeo_user_bookings") || "[]");
           const newBooking = {
             id: item.id || `booking-${Date.now()}`,
             businessId: item.businessId || item.id,
@@ -1501,8 +1501,8 @@ export default function ChatWidget() {
           };
           localBookings.push(newBooking);
           userBookings.push(newBooking);
-          window.localStorage.setItem("armbiz-local-bookings", JSON.stringify(localBookings));
-          window.localStorage.setItem("armbiz_user_bookings", JSON.stringify(userBookings));
+          window.localStorage.setItem("treeo-local-bookings", JSON.stringify(localBookings));
+          window.localStorage.setItem("treeo_user_bookings", JSON.stringify(userBookings));
           window.dispatchEvent(new Event("bookingsUpdated"));
         } catch (e) {
           console.error("Error saving chat booking locally:", e);

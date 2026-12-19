@@ -94,7 +94,7 @@ export default function Navbar() {
     const itemName = (item.name || item.businessName || "").toLowerCase().trim();
 
     if (typeof localStorage !== "undefined") {
-      const profilesStr = localStorage.getItem("armbiz-business-profiles");
+      const profilesStr = localStorage.getItem("treeo-business-profiles");
       if (profilesStr) {
         try {
           const profiles: any[] = JSON.parse(profilesStr);
@@ -135,8 +135,8 @@ export default function Navbar() {
           return;
         }
         const uKey = currentUser.username || currentUser.email || (currentUser as any).id || (currentUser as any)._id || "";
-        const favStr = uKey ? localStorage.getItem(`armbiz_favorites_${uKey}`) : null;
-        const itemsStr = uKey ? localStorage.getItem(`armbiz_favorites_items_${uKey}`) : null;
+        const favStr = uKey ? localStorage.getItem(`treeo_favorites_${uKey}`) : null;
+        const itemsStr = uKey ? localStorage.getItem(`treeo_favorites_items_${uKey}`) : null;
 
         const favIds: string[] = favStr ? JSON.parse(favStr) : [];
         const itemsMap: Record<string, any> = itemsStr ? JSON.parse(itemsStr) : {};
@@ -163,7 +163,7 @@ export default function Navbar() {
 
 
 
-          const profilesStr = localStorage.getItem("armbiz-business-profiles");
+          const profilesStr = localStorage.getItem("treeo-business-profiles");
           if (profilesStr) {
             try {
               const profiles: any[] = JSON.parse(profilesStr);
@@ -269,7 +269,7 @@ export default function Navbar() {
         // Search localStorage custom business profiles ONLY when user types a query or matches category
         let matchedLocalProfiles: any[] = [];
         if (typeof window !== "undefined") {
-          const profilesStr = window.localStorage.getItem("armbiz-business-profiles");
+          const profilesStr = window.localStorage.getItem("treeo-business-profiles");
           if (profilesStr) {
             try {
               const profiles = JSON.parse(profilesStr);
@@ -597,7 +597,7 @@ export default function Navbar() {
                       <h3 className="relative text-lg font-bold text-[hsl(var(--foreground))] tracking-tight flex items-baseline gap-1">
                         {(() => {
                           const uKey = currentUser?.username || currentUser?.email || (currentUser as any)?.id || "";
-                          const savedCoins = uKey && typeof localStorage !== "undefined" ? localStorage.getItem(`armbiz_user_coins_${uKey}`) : null;
+                          const savedCoins = uKey && typeof localStorage !== "undefined" ? localStorage.getItem(`treeo_user_coins_${uKey}`) : null;
                           if (savedCoins !== null && !isNaN(Number(savedCoins))) return Number(savedCoins);
                           return (currentUser as any)?.treeoCoins || 0;
                         })()} <span className="text-emerald-700 dark:text-emerald-400 text-[10px] font-bold uppercase tracking-[0.14em]">Coins</span>

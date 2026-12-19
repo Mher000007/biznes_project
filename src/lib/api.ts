@@ -69,7 +69,25 @@ const responseInterceptor = async (error: any) => {
     originalRequest.url?.includes("/auth/register") ||
     originalRequest.url?.includes("/auth/refresh");
 
-  if (error.response?.status === 401 && !originalRequest._retry && !isAuthEndpoint) {
+  // Keep /admin-secure and /staff-admin explicit Bearer token requests isolated from customer cookie refreshes
+  const isConsolePortalRequest =
+    typeof window !== "undefined" &&
+    (window.location.pathname.startsWith("/admin-secure") ||
+      window.location.pathname.startsWith("/staff-admin")) &&
+    Boolean(
+      originalRequest.headers?.Authorization ||
+        originalRequest.headers?.authorization ||
+        (typeof originalRequest.headers?.get === "function" &&
+          (originalRequest.headers.get("Authorization") ||
+            originalRequest.headers.get("authorization")))
+    );
+
+  if (
+    error.response?.status === 401 &&
+    !originalRequest._retry &&
+    !isAuthEndpoint &&
+    !isConsolePortalRequest
+  ) {
     if (isRefreshing) {
       return new Promise((resolve, reject) => {
         failedQueue.push({ resolve, reject });
@@ -88,7 +106,7 @@ const responseInterceptor = async (error: any) => {
     } catch (refreshError) {
       processQueue(refreshError);
       if (typeof window !== "undefined") {
-        window.dispatchEvent(new Event("armbiz_auth_unauthorized"));
+        window.dispatchEvent(new Event("treeo_auth_unauthorized"));
       }
       return Promise.reject(refreshError);
     } finally {

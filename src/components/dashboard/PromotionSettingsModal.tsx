@@ -61,9 +61,26 @@ export default function PromotionSettingsModal({
   const [renewDays, setRenewDays] = useState<number>(14);
   const [extendDays, setExtendDays] = useState<number>(0);
 
+  const [packagesList, setPackagesList] = useState<any[]>([]);
   const [saving, setSaving] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!open || !business?._id) return;
+    let activeFetch = true;
+    api
+      .get(`/offers/business/${business._id}`)
+      .then((res) => {
+        if (activeFetch && Array.isArray(res.data?.data)) {
+          setPackagesList(res.data.data);
+        }
+      })
+      .catch(() => {});
+    return () => {
+      activeFetch = false;
+    };
+  }, [open, business?._id]);
 
   const nowTs = Date.now();
   const active = promotion ? isPromoActive(promotion, nowTs) : false;
@@ -80,7 +97,7 @@ export default function PromotionSettingsModal({
       ].includes(promotion.type)
   );
 
-  // Catalog items (dishes + sets) for menu_dish_ad
+  // Catalog items (dishes + sets + seat packages) for menu_dish_ad
   const catalogItems = useMemo(() => {
     const dishes = Array.isArray(business?.menu) ? business.menu : [];
     const sets = Array.isArray(business?.sets) ? business.sets : [];
@@ -91,6 +108,7 @@ export default function PromotionSettingsModal({
         name: d.name || "",
         price: Number(d.price) || 0,
         image: d.image || "",
+        isPerPerson: false,
       })),
       ...sets.map((s: any) => ({
         id: String(s._id || s.name),
@@ -98,9 +116,23 @@ export default function PromotionSettingsModal({
         name: s.name || "",
         price: Number(s.price) || 0,
         image: s.image || "",
+        isPerPerson: false,
       })),
+      ...packagesList.map((p: any) => {
+        const isPerSeat =
+          p.pricingMode === "per_person" ||
+          (p.pricingMode !== "flat_package" && (Number(p.pricePerPerson) || 0) > 0);
+        return {
+          id: String(p._id),
+          type: "package" as const,
+          name: p.packageName || "",
+          price: isPerSeat ? Number(p.pricePerPerson) || 0 : Number(p.price) || 0,
+          image: p.image || "",
+          isPerPerson: isPerSeat,
+        };
+      }),
     ];
-  }, [business]);
+  }, [business, packagesList]);
 
   const selectedCatalogItem = useMemo(
     () => catalogItems.find((item) => item.id === targetItemId) || null,
@@ -528,7 +560,9 @@ export default function PromotionSettingsModal({
                             <div className="text-xs font-semibold truncate">{item.name}</div>
                             {item.price > 0 && (
                               <div className="text-[10px] text-[hsl(var(--muted-foreground))] tabular-nums">
+                                {item.type === "package" ? (lang === "hy" ? "Փաթեթ · " : "Pkg · ") : ""}
                                 {item.price.toLocaleString()} ֏
+                                {item.isPerPerson ? (lang === "hy" ? " / անձ" : "/seat") : ""}
                               </div>
                             )}
                           </div>

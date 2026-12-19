@@ -24,7 +24,7 @@ export function extractToken(req: Request): string | undefined {
   if (authHeader && authHeader.startsWith('Bearer ')) {
     return authHeader.slice(7).trim();
   }
-  return req.cookies?.armbiz_at;
+  return req.cookies?.treeo_at;
 }
 
 /**

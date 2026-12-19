@@ -1,6 +1,6 @@
 import jwt from 'jsonwebtoken';
 
-const DEV_FALLBACK_JWT_SECRET = 'armbiz_dev_secret_key_2026';
+const DEV_FALLBACK_JWT_SECRET = 'treeo_dev_secret_key_2026';
 
 /**
  * Returns the single authoritative JWT signing/verification secret.

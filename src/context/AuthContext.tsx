@@ -86,9 +86,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     };
 
     if (typeof window !== "undefined") {
-      window.addEventListener("armbiz_auth_unauthorized", handleUnauthorized);
+      window.addEventListener("treeo_auth_unauthorized", handleUnauthorized);
       return () => {
-        window.removeEventListener("armbiz_auth_unauthorized", handleUnauthorized);
+        window.removeEventListener("treeo_auth_unauthorized", handleUnauthorized);
       };
     }
   }, []);
@@ -116,7 +116,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         const activeLocale =
           input.locale ||
           (typeof window !== "undefined"
-            ? localStorage.getItem("armbiz-locale") || localStorage.getItem("ARMBIZ_LOCALE")
+            ? localStorage.getItem("treeo-locale") || localStorage.getItem("TREEO_LOCALE")
             : null) ||
           "hy";
         const res = await api.post("/auth/register", {
@@ -139,7 +139,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           if (input.inviteCode && input.inviteCode.trim()) {
             const cleanInvite = input.inviteCode.trim();
             if (uKey) {
-              localStorage.setItem(`armbiz_redeemed_code_${uKey}`, cleanInvite);
+              localStorage.setItem(`treeo_redeemed_code_${uKey}`, cleanInvite);
             }
             u.redeemedInviteCode = cleanInvite;
           }

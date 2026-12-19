@@ -60,7 +60,7 @@ export default function StoriesSection() {
   // Check if a business group has all stories viewed
   const isGroupViewed = useCallback((group: BusinessGroup) => {
     if (typeof window === "undefined") return true;
-    const viewedIds = JSON.parse(localStorage.getItem("armbiz-viewed-stories") || "[]");
+    const viewedIds = JSON.parse(localStorage.getItem("treeo-viewed-stories") || "[]");
     return group.stories.every((story) => viewedIds.includes(story._id));
   }, [viewedStoriesTrigger]); // eslint-disable-line react-hooks/exhaustive-deps
 

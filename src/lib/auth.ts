@@ -48,9 +48,9 @@ export interface BusinessProfile {
   createdAt: string;
 }
 
-const USERS_KEY = "armbiz_users";
-const CURRENT_USER_KEY = "armbiz_current_user";
-const BUSINESS_PROFILES_KEY = "armbiz-business-profiles";
+const USERS_KEY = "treeo_users";
+const CURRENT_USER_KEY = "treeo_current_user";
+const BUSINESS_PROFILES_KEY = "treeo-business-profiles";
 
 function safeParse<T>(jsonString: string | null, fallback: T): T {
   if (!jsonString) return fallback;
@@ -163,8 +163,8 @@ export function createAccount(input: {
   if (redeemedCode) {
     const uKey = normalizedUsername || normalizedEmail;
     if (uKey) {
-      safeSetLocalStorage(`armbiz_redeemed_code_${uKey}`, redeemedCode);
-      safeSetLocalStorage(`armbiz_user_coins_${uKey}`, String(initialCoins));
+      safeSetLocalStorage(`treeo_redeemed_code_${uKey}`, redeemedCode);
+      safeSetLocalStorage(`treeo_user_coins_${uKey}`, String(initialCoins));
     }
   }
 

@@ -380,7 +380,7 @@ export default function BusinessProfilePage() {
     if (typeof window !== "undefined" && business) {
       try {
         const uKey = currentUser.username || currentUser.email || (currentUser as any).id || (currentUser as any)._id || "";
-        const userFavsKey = `armbiz_favorites_${uKey}`;
+        const userFavsKey = `treeo_favorites_${uKey}`;
         const favsStr = localStorage.getItem(userFavsKey);
         if (favsStr) {
           const favs: string[] = JSON.parse(favsStr);
@@ -407,8 +407,8 @@ export default function BusinessProfilePage() {
     try {
       const uKey = currentUser.username || currentUser.email || (currentUser as any).id || (currentUser as any)._id || "";
       if (!uKey) return;
-      const userFavsKey = `armbiz_favorites_${uKey}`;
-      const userItemsKey = `armbiz_favorites_items_${uKey}`;
+      const userFavsKey = `treeo_favorites_${uKey}`;
+      const userItemsKey = `treeo_favorites_items_${uKey}`;
 
       const favsStr = localStorage.getItem(userFavsKey);
       const itemsStr = localStorage.getItem(userItemsKey);
@@ -555,7 +555,7 @@ export default function BusinessProfilePage() {
 
       // Check local storage first
       if (typeof window !== "undefined") {
-        const profilesStr = window.localStorage.getItem("armbiz-business-profiles");
+        const profilesStr = window.localStorage.getItem("treeo-business-profiles");
         if (profilesStr) {
           try {
             const profiles = JSON.parse(profilesStr);
@@ -569,7 +569,7 @@ export default function BusinessProfilePage() {
               // Increment viewCount
               const currentViews = foundProfile.viewCount !== undefined ? foundProfile.viewCount : 0;
               foundProfile.viewCount = currentViews + 1;
-              safeSetLocalStorage("armbiz-business-profiles", JSON.stringify(profiles));
+              safeSetLocalStorage("treeo-business-profiles", JSON.stringify(profiles));
 
               const categorySlug = foundProfile.category || "building-material";
               const categoryObj = {
@@ -792,7 +792,7 @@ export default function BusinessProfilePage() {
 
     // Increment local storage inquiryCount for this business
     if (typeof window !== "undefined") {
-      const profilesStr = window.localStorage.getItem("armbiz-business-profiles");
+      const profilesStr = window.localStorage.getItem("treeo-business-profiles");
       if (profilesStr) {
         try {
           const profiles = JSON.parse(profilesStr);
@@ -804,7 +804,7 @@ export default function BusinessProfilePage() {
             const foundProfile = profiles[foundProfileIndex];
             const currentInq = foundProfile.inquiryCount !== undefined ? foundProfile.inquiryCount : 0;
             foundProfile.inquiryCount = currentInq + 1;
-            safeSetLocalStorage("armbiz-business-profiles", JSON.stringify(profiles));
+            safeSetLocalStorage("treeo-business-profiles", JSON.stringify(profiles));
           }
         } catch (e) {
           console.error("Error updating local storage profile inquiryCount", e);
@@ -812,7 +812,7 @@ export default function BusinessProfilePage() {
       }
 
       // Also increment mock inquiries just in case they are looking at a mock business
-      const mockInqKey = "armbiz-mock-inquiries";
+      const mockInqKey = "treeo-mock-inquiries";
       try {
         const mockInqMap = JSON.parse(window.localStorage.getItem(mockInqKey) || "{}");
         const currentInq = mockInqMap[slug] !== undefined ? mockInqMap[slug] : 0;
@@ -829,8 +829,8 @@ export default function BusinessProfilePage() {
       // Save booking request to local storage so it is persisted offline/locally
       if (typeof window !== "undefined") {
         try {
-          const localBookings = JSON.parse(window.localStorage.getItem("armbiz-local-bookings") || "[]");
-          const userBookings = JSON.parse(window.localStorage.getItem("armbiz_user_bookings") || "[]");
+          const localBookings = JSON.parse(window.localStorage.getItem("treeo-local-bookings") || "[]");
+          const userBookings = JSON.parse(window.localStorage.getItem("treeo_user_bookings") || "[]");
 
           const bookingId = backendBooking?._id || backendBooking?.id || `booking-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`;
           const qrToken = backendBooking?.qrToken || Math.random().toString(36).substr(2, 10).toUpperCase();
@@ -857,8 +857,8 @@ export default function BusinessProfilePage() {
           };
           localBookings.push(newBooking);
           userBookings.push(newBooking);
-          window.localStorage.setItem("armbiz-local-bookings", JSON.stringify(localBookings));
-          window.localStorage.setItem("armbiz_user_bookings", JSON.stringify(userBookings));
+          window.localStorage.setItem("treeo-local-bookings", JSON.stringify(localBookings));
+          window.localStorage.setItem("treeo_user_bookings", JSON.stringify(userBookings));
           window.dispatchEvent(new Event("bookingsUpdated"));
         } catch (e) {
           console.error("Error saving local booking to localStorage", e);
@@ -1630,8 +1630,13 @@ export default function BusinessProfilePage() {
                               _id: offerMatch._id,
                               name: offerMatch.packageName,
                               packageName: offerMatch.packageName,
-                              price: offerMatch.price,
-                              pax: offerMatch.pax,
+                              pricingMode: offerMatch.pricingMode,
+                              pricePerPerson: offerMatch.pricePerPerson,
+                              price:
+                                offerMatch.pricingMode === "per_person"
+                                  ? offerMatch.pricePerPerson || offerMatch.price
+                                  : offerMatch.price,
+                              pax: offerMatch.minGuests || offerMatch.pax,
                               dishes: offerMatch.dishes,
                               inclusions: offerMatch.inclusions,
                               type: "offer"
@@ -1658,7 +1663,26 @@ export default function BusinessProfilePage() {
                       {selectedService.price > 0 && (
                         <div className="flex justify-between font-bold text-[hsl(var(--primary))]">
                           <span>{locale === 'hy' ? "Արժեքը:" : locale === 'ru' ? "Стоимость:" : "Rate:"}</span>
-                          <span>{Number(selectedService.price).toLocaleString()} AMD</span>
+                          <span>
+                            {Number(selectedService.price).toLocaleString()} AMD
+                            {selectedService.pricingMode === "per_person" ? (locale === "hy" ? " / անձ" : "/seat") : ""}
+                          </span>
+                        </div>
+                      )}
+                      {selectedService.type === "offer" && selectedService._id && (
+                        <div className="pt-1.5">
+                          <Link
+                            href={`/packages/${selectedService._id}`}
+                            className="inline-flex items-center gap-1.5 text-xs font-bold text-emerald-600 dark:text-emerald-400 hover:underline"
+                          >
+                            <span>
+                              {locale === "hy"
+                                ? "Կարգավորել սնունդն ու լրացուցիչ ծառայությունները →"
+                                : locale === "ru"
+                                  ? "Настроить блюда и услуги пакета →"
+                                  : "Customize package food & services →"}
+                            </span>
+                          </Link>
                         </div>
                       )}
                       {/* 1% Treeo Coins Cashback Reward */}

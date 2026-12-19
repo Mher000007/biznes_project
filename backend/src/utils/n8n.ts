@@ -10,7 +10,7 @@ export const triggerOnboardingWebhook = async (vendorData: any): Promise<boolean
   if (!url) {
     console.log('[n8n Automation] No N8N_ONBOARDING_WEBHOOK configured. Simulating structured email routing:');
     console.log(`  From: ${vendorData.email}`);
-    console.log(`  To: admin@armbiz.am`);
+    console.log(`  To: admin@treeo.am`);
     console.log(`  Subject: New Vendor Onboarding Request - ${vendorData.name}`);
     console.log(`  Body: Vendor "${vendorData.name}" has completed step-onboarding in category "${vendorData.category}".`);
     return true;

@@ -622,193 +622,193 @@ export default function ActiveAdsStats({
                       </div>
 
                       {promo.tagline && (
-                            <p className="text-[11px] text-[hsl(var(--muted-foreground))] truncate">
-                              «{promo.tagline}»
-                            </p>
-                          )}
+                        <p className="text-[11px] text-[hsl(var(--muted-foreground))] truncate">
+                          «{promo.tagline}»
+                        </p>
+                      )}
 
-                          {expiresMs && remainingMs !== null && remainingMs < 3650 * 86_400_000 && (
-                            <div className="flex items-center gap-3 max-w-md">
-                              <div className="flex-1 h-1.5 rounded-full bg-[hsl(var(--muted))] overflow-hidden">
-                                <div
-                                  className={`h-full rounded-full transition-all duration-300 ${isExpiringSoon ? "bg-amber-500" : "bg-emerald-500"
-                                    }`}
-                                  style={{ width: `${pctRemaining}%` }}
-                                />
-                              </div>
-                              <span
-                                className={`text-[11px] font-semibold tabular-nums shrink-0 ${isExpiringSoon
-                                  ? "text-amber-600 dark:text-amber-400"
-                                  : "text-[hsl(var(--muted-foreground))]"
-                                  }`}
-                              >
-                                {remLabel}
-                              </span>
-                            </div>
-                          )}
-                        </div>
-
-                        <div className="flex flex-wrap items-center gap-3 sm:gap-4 text-xs shrink-0">
-                          <div className="inline-flex items-center gap-1.5 text-[hsl(var(--muted-foreground))] tabular-nums">
-                            <Eye className="w-3.5 h-3.5 text-cyan-500" />
-                            <span className="font-bold text-[hsl(var(--foreground))]">{imp.toLocaleString()}</span>
-                            <span className="hidden sm:inline">{labels.impressions}</span>
+                      {expiresMs && remainingMs !== null && remainingMs < 3650 * 86_400_000 && (
+                        <div className="flex items-center gap-3 max-w-md">
+                          <div className="flex-1 h-1.5 rounded-full bg-[hsl(var(--muted))] overflow-hidden">
+                            <div
+                              className={`h-full rounded-full transition-all duration-300 ${isExpiringSoon ? "bg-amber-500" : "bg-emerald-500"
+                                }`}
+                              style={{ width: `${pctRemaining}%` }}
+                            />
                           </div>
-                          <div className="inline-flex items-center gap-1.5 text-[hsl(var(--muted-foreground))] tabular-nums">
-                            <MousePointerClick className="w-3.5 h-3.5 text-emerald-500" />
-                            <span className="font-bold text-[hsl(var(--foreground))]">{clk.toLocaleString()}</span>
-                            <span className="hidden sm:inline">{labels.clicks}</span>
-                          </div>
-                          <span className="px-2 py-0.5 rounded-md bg-[hsl(var(--muted))] font-bold tabular-nums text-[11px]">
-                            CTR {rowCtr}%
-                          </span>
-                          {expiresMs && remainingMs !== null && remainingMs < 3650 * 86_400_000 && (
-                            <span className="inline-flex items-center gap-1 text-[11px] text-[hsl(var(--muted-foreground))] tabular-nums">
-                              <Clock className="w-3 h-3" />
-                              {labels.until} {new Date(promo.expiresAt).toLocaleDateString()}
-                            </span>
-                          )}
-                          <button
-                            type="button"
-                            onClick={() => setEditingTarget({ promo, reactivate: false })}
-                            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-[hsl(var(--border))] bg-[hsl(var(--card))] hover:border-emerald-500/50 hover:text-emerald-600 dark:hover:text-emerald-400 text-xs font-semibold transition-colors cursor-pointer"
+                          <span
+                            className={`text-[11px] font-semibold tabular-nums shrink-0 ${isExpiringSoon
+                              ? "text-amber-600 dark:text-amber-400"
+                              : "text-[hsl(var(--muted-foreground))]"
+                              }`}
                           >
-                            <SlidersHorizontal className="w-3.5 h-3.5" />
-                            <span>{labels.editSettings}</span>
-                          </button>
+                            {remLabel}
+                          </span>
                         </div>
+                      )}
+                    </div>
+
+                    <div className="flex flex-wrap items-center gap-3 sm:gap-4 text-xs shrink-0">
+                      <div className="inline-flex items-center gap-1.5 text-[hsl(var(--muted-foreground))] tabular-nums">
+                        <Eye className="w-3.5 h-3.5 text-cyan-500" />
+                        <span className="font-bold text-[hsl(var(--foreground))]">{imp.toLocaleString()}</span>
+                        <span className="hidden sm:inline">{labels.impressions}</span>
                       </div>
-                      );
+                      <div className="inline-flex items-center gap-1.5 text-[hsl(var(--muted-foreground))] tabular-nums">
+                        <MousePointerClick className="w-3.5 h-3.5 text-emerald-500" />
+                        <span className="font-bold text-[hsl(var(--foreground))]">{clk.toLocaleString()}</span>
+                        <span className="hidden sm:inline">{labels.clicks}</span>
+                      </div>
+                      <span className="px-2 py-0.5 rounded-md bg-[hsl(var(--muted))] font-bold tabular-nums text-[11px]">
+                        CTR {rowCtr}%
+                      </span>
+                      {expiresMs && remainingMs !== null && remainingMs < 3650 * 86_400_000 && (
+                        <span className="inline-flex items-center gap-1 text-[11px] text-[hsl(var(--muted-foreground))] tabular-nums">
+                          <Clock className="w-3 h-3" />
+                          {labels.until} {new Date(promo.expiresAt).toLocaleDateString()}
+                        </span>
+                      )}
+                      <button
+                        type="button"
+                        onClick={() => setEditingTarget({ promo, reactivate: false })}
+                        className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-[hsl(var(--border))] bg-[hsl(var(--card))] hover:border-emerald-500/50 hover:text-emerald-600 dark:hover:text-emerald-400 text-xs font-semibold transition-colors cursor-pointer"
+                      >
+                        <SlidersHorizontal className="w-3.5 h-3.5" />
+                        <span>{labels.editSettings}</span>
+                      </button>
+                    </div>
+                  </div>
+                );
               })}
 
-                      {visibleExpired.map((promo: any) => {
-                        const imp = Number(promo.impressions || 0);
-                        const clk = Number(promo.clicks || 0);
-                        const rowCtr = imp > 0 ? ((clk / imp) * 100).toFixed(1) : "0.0";
-                        const expiredFlag = isPromoExpired(promo, nowTs);
-                        const endedDate = promo.expiredAt || promo.cancelledAt || promo.expiresAt;
+              {visibleExpired.map((promo: any) => {
+                const imp = Number(promo.impressions || 0);
+                const clk = Number(promo.clicks || 0);
+                const rowCtr = imp > 0 ? ((clk / imp) * 100).toFixed(1) : "0.0";
+                const expiredFlag = isPromoExpired(promo, nowTs);
+                const endedDate = promo.expiredAt || promo.cancelledAt || promo.expiresAt;
 
-                        return (
-                          <div
-                            key={`dash-exp-${promo._id}`}
-                            className="px-4 py-3.5 flex flex-col lg:flex-row lg:items-center justify-between gap-3 bg-red-500/[0.03] dark:bg-red-500/[0.055]"
-                          >
-                            <div className="min-w-0 flex-1 space-y-1">
-                              <div className="flex items-center gap-2 flex-wrap">
-                                <span
-                                  className={`w-2 h-2 rounded-full shrink-0 ${expiredFlag ? "bg-red-500" : "bg-slate-400"
-                                    }`}
-                                />
-                                <span className="text-xs sm:text-sm font-bold text-[hsl(var(--foreground))]/85 truncate">
-                                  {promo.title}
-                                </span>
-                                <span
-                                  className={`px-2 py-0.5 rounded-full text-[10px] font-bold shrink-0 ${expiredFlag
-                                    ? "bg-red-500/12 text-red-600 dark:text-red-400 border border-red-500/20"
-                                    : "bg-[hsl(var(--muted))] text-[hsl(var(--muted-foreground))]"
-                                    }`}
-                                >
-                                  {expiredFlag ? labels.expiredBadge : labels.pausedBadge}
-                                </span>
-                                {promo.specialPrice ? (
-                                  <span className="px-2 py-0.5 rounded-full bg-amber-500/10 text-amber-700 dark:text-amber-300 text-[10px] font-bold tabular-nums">
-                                    {Number(promo.specialPrice).toLocaleString()} ֏
-                                  </span>
-                                ) : null}
-                                {promo.grantedByAdmin && Number(promo.pricePaid || 0) === 0 && (
-                                  promo.grantedByRole === "staff" ? (
-                                    <span className="px-2 py-0.5 rounded-full bg-indigo-500/12 text-indigo-700 dark:text-indigo-300 border border-indigo-500/25 text-[10px] font-bold">
-                                      {labels.staffBadge}
-                                      {promo.grantedByName ? ` · ${promo.grantedByName}` : ""}
-                                    </span>
-                                  ) : (
-                                    <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/35 text-[10px] font-extrabold">
-                                      <Crown className="w-3 h-3 text-amber-500 shrink-0" />
-                                      <span>{labels.ownerBadge}</span>
-                                    </span>
-                                  )
-                                )}
-                                {promo.targetItemName && promo.targetItemName !== business.name && (
-                                  <span className="text-xs text-[hsl(var(--muted-foreground))] truncate max-w-[220px]">
-                                    · {promo.targetItemName}
-                                  </span>
-                                )}
-                              </div>
-
-                              <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[11px] text-[hsl(var(--muted-foreground))]">
-                                {endedDate && (
-                                  <span className="inline-flex items-center gap-1 text-red-600/90 dark:text-red-400/90 font-medium tabular-nums">
-                                    <Clock className="w-3 h-3" />
-                                    {labels.endedAt} {new Date(endedDate).toLocaleDateString()} · {labels.stoppedLabel}
-                                  </span>
-                                )}
-                                {promo.tagline && <span className="truncate">«{promo.tagline}»</span>}
-                              </div>
-                            </div>
-
-                            <div className="flex flex-wrap items-center gap-2.5 sm:gap-3.5 text-xs shrink-0">
-                              <div className="inline-flex items-center gap-1.5 text-[hsl(var(--muted-foreground))] tabular-nums">
-                                <Eye className="w-3.5 h-3.5 text-cyan-500" />
-                                <span className="font-bold text-[hsl(var(--foreground))]">{imp.toLocaleString()}</span>
-                              </div>
-                              <div className="inline-flex items-center gap-1.5 text-[hsl(var(--muted-foreground))] tabular-nums">
-                                <MousePointerClick className="w-3.5 h-3.5 text-emerald-500" />
-                                <span className="font-bold text-[hsl(var(--foreground))]">{clk.toLocaleString()}</span>
-                              </div>
-                              <span className="px-2 py-0.5 rounded-md bg-[hsl(var(--muted))] font-bold tabular-nums text-[11px]">
-                                CTR {rowCtr}%
-                              </span>
-                              <button
-                                type="button"
-                                onClick={() => setEditingTarget({ promo, reactivate: false })}
-                                className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-[hsl(var(--border))] bg-[hsl(var(--card))] hover:border-emerald-500/50 hover:text-emerald-600 dark:hover:text-emerald-400 text-xs font-semibold transition-colors cursor-pointer"
-                              >
-                                <SlidersHorizontal className="w-3.5 h-3.5" />
-                                <span>{labels.editSettings}</span>
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() => setEditingTarget({ promo, reactivate: true })}
-                                className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-emerald-500/12 text-emerald-700 dark:text-emerald-400 hover:bg-emerald-500/20 border border-emerald-500/25 text-xs font-semibold transition-colors cursor-pointer"
-                              >
-                                <RotateCcw className="w-3.5 h-3.5" />
-                                <span>{labels.reactivateBtn}</span>
-                              </button>
-                            </div>
-                          </div>
-                        );
-                      })}
-                    </div>
-                    ) : (
-                    <div className="rounded-xl border border-dashed border-[hsl(var(--border))] bg-[hsl(var(--background))]/40 px-4 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                      <div className="flex items-start gap-2.5">
-                        <Sparkles className="w-4 h-4 text-emerald-500 shrink-0 mt-0.5" />
-                        <div>
-                          <p className="text-xs font-bold text-[hsl(var(--foreground))]">{labels.emptyTitle}</p>
-                          <p className="text-[11px] text-[hsl(var(--muted-foreground))] mt-0.5">{labels.emptyDesc}</p>
-                        </div>
+                return (
+                  <div
+                    key={`dash-exp-${promo._id}`}
+                    className="px-4 py-3.5 flex flex-col lg:flex-row lg:items-center justify-between gap-3 bg-red-500/[0.03] dark:bg-red-500/[0.055]"
+                  >
+                    <div className="min-w-0 flex-1 space-y-1">
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <span
+                          className={`w-2 h-2 rounded-full shrink-0 ${expiredFlag ? "bg-red-500" : "bg-slate-400"
+                            }`}
+                        />
+                        <span className="text-xs sm:text-sm font-bold text-[hsl(var(--foreground))]/85 truncate">
+                          {promo.title}
+                        </span>
+                        <span
+                          className={`px-2 py-0.5 rounded-full text-[10px] font-bold shrink-0 ${expiredFlag
+                            ? "bg-red-500/12 text-red-600 dark:text-red-400 border border-red-500/20"
+                            : "bg-[hsl(var(--muted))] text-[hsl(var(--muted-foreground))]"
+                            }`}
+                        >
+                          {expiredFlag ? labels.expiredBadge : labels.pausedBadge}
+                        </span>
+                        {promo.specialPrice ? (
+                          <span className="px-2 py-0.5 rounded-full bg-amber-500/10 text-amber-700 dark:text-amber-300 text-[10px] font-bold tabular-nums">
+                            {Number(promo.specialPrice).toLocaleString()} ֏
+                          </span>
+                        ) : null}
+                        {promo.grantedByAdmin && Number(promo.pricePaid || 0) === 0 && (
+                          promo.grantedByRole === "staff" ? (
+                            <span className="px-2 py-0.5 rounded-full bg-indigo-500/12 text-indigo-700 dark:text-indigo-300 border border-indigo-500/25 text-[10px] font-bold">
+                              {labels.staffBadge}
+                              {promo.grantedByName ? ` · ${promo.grantedByName}` : ""}
+                            </span>
+                          ) : (
+                            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/35 text-[10px] font-extrabold">
+                              <Crown className="w-3 h-3 text-amber-500 shrink-0" />
+                              <span>{labels.ownerBadge}</span>
+                            </span>
+                          )
+                        )}
+                        {promo.targetItemName && promo.targetItemName !== business.name && (
+                          <span className="text-xs text-[hsl(var(--muted-foreground))] truncate max-w-[220px]">
+                            · {promo.targetItemName}
+                          </span>
+                        )}
                       </div>
-                      <Link
-                        href="/dashboard/ads"
-                        className="btn-primary px-4 py-2 rounded-xl text-xs font-bold inline-flex items-center gap-1.5 shrink-0 w-fit"
-                      >
-                        <Megaphone className="w-3.5 h-3.5" />
-                        <span>{labels.launchCta}</span>
-                      </Link>
+
+                      <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[11px] text-[hsl(var(--muted-foreground))]">
+                        {endedDate && (
+                          <span className="inline-flex items-center gap-1 text-red-600/90 dark:text-red-400/90 font-medium tabular-nums">
+                            <Clock className="w-3 h-3" />
+                            {labels.endedAt} {new Date(endedDate).toLocaleDateString()} · {labels.stoppedLabel}
+                          </span>
+                        )}
+                        {promo.tagline && <span className="truncate">«{promo.tagline}»</span>}
+                      </div>
                     </div>
-          )}
+
+                    <div className="flex flex-wrap items-center gap-2.5 sm:gap-3.5 text-xs shrink-0">
+                      <div className="inline-flex items-center gap-1.5 text-[hsl(var(--muted-foreground))] tabular-nums">
+                        <Eye className="w-3.5 h-3.5 text-cyan-500" />
+                        <span className="font-bold text-[hsl(var(--foreground))]">{imp.toLocaleString()}</span>
+                      </div>
+                      <div className="inline-flex items-center gap-1.5 text-[hsl(var(--muted-foreground))] tabular-nums">
+                        <MousePointerClick className="w-3.5 h-3.5 text-emerald-500" />
+                        <span className="font-bold text-[hsl(var(--foreground))]">{clk.toLocaleString()}</span>
+                      </div>
+                      <span className="px-2 py-0.5 rounded-md bg-[hsl(var(--muted))] font-bold tabular-nums text-[11px]">
+                        CTR {rowCtr}%
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => setEditingTarget({ promo, reactivate: false })}
+                        className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-[hsl(var(--border))] bg-[hsl(var(--card))] hover:border-emerald-500/50 hover:text-emerald-600 dark:hover:text-emerald-400 text-xs font-semibold transition-colors cursor-pointer"
+                      >
+                        <SlidersHorizontal className="w-3.5 h-3.5" />
+                        <span>{labels.editSettings}</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setEditingTarget({ promo, reactivate: true })}
+                        className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-emerald-500/12 text-emerald-700 dark:text-emerald-400 hover:bg-emerald-500/20 border border-emerald-500/25 text-xs font-semibold transition-colors cursor-pointer"
+                      >
+                        <RotateCcw className="w-3.5 h-3.5" />
+                        <span>{labels.reactivateBtn}</span>
+                      </button>
+                    </div>
                   </div>
-                )
-              }
+                );
+              })}
+            </div>
+          ) : (
+            <div className="rounded-xl border border-dashed border-[hsl(var(--border))] bg-[hsl(var(--background))]/40 px-4 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div className="flex items-start gap-2.5">
+                <Sparkles className="w-4 h-4 text-emerald-500 shrink-0 mt-0.5" />
+                <div>
+                  <p className="text-xs font-bold text-[hsl(var(--foreground))]">{labels.emptyTitle}</p>
+                  <p className="text-[11px] text-[hsl(var(--muted-foreground))] mt-0.5">{labels.emptyDesc}</p>
+                </div>
+              </div>
+              <Link
+                href="/dashboard/ads"
+                className="btn-primary px-4 py-2 rounded-xl text-xs font-bold inline-flex items-center gap-1.5 shrink-0 w-fit"
+              >
+                <Megaphone className="w-3.5 h-3.5" />
+                <span>{labels.launchCta}</span>
+              </Link>
+            </div>
+          )}
+        </div>
+      )
+      }
 
       <PromotionSettingsModal
-                  open={Boolean(editingTarget)}
-                  business={business}
-                  promotion={editingTarget?.promo || null}
-                  startInReactivateMode={Boolean(editingTarget?.reactivate)}
-                  onClose={() => setEditingTarget(null)}
-                  onUpdated={handleBusinessSync}
-                />
+        open={Boolean(editingTarget)}
+        business={business}
+        promotion={editingTarget?.promo || null}
+        startInReactivateMode={Boolean(editingTarget?.reactivate)}
+        onClose={() => setEditingTarget(null)}
+        onUpdated={handleBusinessSync}
+      />
     </section>
-          );
+  );
 }

@@ -751,9 +751,8 @@ export default function PartnersClient() {
                   <span>{faq.q}</span>
                   <ChevronDown
                     strokeWidth={1.5}
-                    className={`w-4 h-4 shrink-0 text-[hsl(var(--muted-foreground))] transition-transform duration-400 ${
-                      isOpen ? "rotate-180 text-emerald-700 dark:text-emerald-400" : ""
-                    }`}
+                    className={`w-4 h-4 shrink-0 text-[hsl(var(--muted-foreground))] transition-transform duration-400 ${isOpen ? "rotate-180 text-emerald-700 dark:text-emerald-400" : ""
+                      }`}
                   />
                 </button>
                 {isOpen && (

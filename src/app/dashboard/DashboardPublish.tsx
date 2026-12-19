@@ -77,7 +77,7 @@ export default function DashboardPublish() {
             name: localProfile.businessName || currentUser.name || "My Business",
             description: localProfile.shortDesc || "Այս բիզնեսը դեռ չունի նկարագրություն",
             category: selectedCategoryObject?.slug || localProfile.category || "horeca",
-            email: localProfile.email || currentUser.email || "contact@armbiz.am",
+            email: localProfile.email || currentUser.email || "contact@treeo.am",
             phone: localProfile.phone || currentUser.phone || "+374 00 000000",
             address: localProfile.address || "Yerevan, Armenia",
             city: localProfile.city || "Yerevan",

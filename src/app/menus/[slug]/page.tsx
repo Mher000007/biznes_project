@@ -27,6 +27,14 @@ import {
 interface RestaurantOffer {
   _id: string;
   packageName: string;
+  pricingMode?: "per_person" | "flat_package";
+  pricePerPerson?: number;
+  minGuests?: number;
+  maxGuests?: number;
+  image?: string;
+  description?: string;
+  foodItems?: Array<{ id: string; name: string; weight?: string }>;
+  extraServices?: Array<{ id: string; name: string; price: number }>;
   dishes?: string[];
   dishesEn?: string[];
   dishesRu?: string[];
@@ -324,85 +332,152 @@ export default function RestaurantMenuDetailsPage() {
           {offers.length > 0 || servicesList.length > 0 ? (
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
               {offers.map((offer) => {
+                const isPerPerson =
+                  offer.pricingMode === "per_person" ||
+                  (offer.pricingMode !== "flat_package" && (Number(offer.pricePerPerson) || 0) > 0);
+                const displayOfferPrice = isPerPerson
+                  ? Number(offer.pricePerPerson) || 0
+                  : Number(offer.price) || 0;
                 const dishList =
-                  locale === "hy"
-                    ? offer.dishes || []
-                    : locale === "ru"
-                    ? offer.dishesRu?.length ? offer.dishesRu : offer.dishes || []
-                    : offer.dishesEn?.length ? offer.dishesEn : offer.dishes || [];
+                  Array.isArray(offer.foodItems) && offer.foodItems.length > 0
+                    ? offer.foodItems.map((f) => f.name)
+                    : locale === "hy"
+                      ? offer.dishes || []
+                      : locale === "ru"
+                        ? offer.dishesRu?.length ? offer.dishesRu : offer.dishes || []
+                        : offer.dishesEn?.length ? offer.dishesEn : offer.dishes || [];
+                const serviceChips =
+                  Array.isArray(offer.extraServices) && offer.extraServices.length > 0
+                    ? offer.extraServices
+                    : null;
 
                 return (
                   <div
                     key={offer._id}
-                    className="rounded-3xl border border-[hsl(var(--border))] bg-[hsl(var(--card))] p-6 shadow-sm hover:shadow-xl hover:border-amber-500/40 transition-all flex flex-col justify-between space-y-5"
+                    className="rounded-3xl border border-[hsl(var(--border))] bg-[hsl(var(--card))] overflow-hidden shadow-sm hover:shadow-xl hover:border-emerald-500/40 transition-all flex flex-col justify-between"
                   >
-                    <div className="space-y-3">
-                      <div className="flex items-start justify-between gap-3">
-                        <h3 className="text-lg font-extrabold text-[hsl(var(--foreground))]">
-                          {offer.packageName}
-                        </h3>
-                        {Number(offer.price) > 0 && (
-                          <span className="px-3 py-1 rounded-xl bg-amber-500/15 text-amber-600 dark:text-amber-400 text-sm font-black shrink-0">
-                            {Number(offer.price).toLocaleString()} ֏
+                    <div>
+                      {offer.image && (
+                        <div className="h-40 w-full relative overflow-hidden border-b border-[hsl(var(--border))] bg-[hsl(var(--muted))]">
+                          <img src={offer.image} alt={offer.packageName} className="w-full h-full object-cover" />
+                          <span className="absolute top-3 left-3 px-2.5 py-1 rounded-full bg-black/65 text-white text-[10px] font-bold backdrop-blur-sm">
+                            {isPerPerson
+                              ? locale === "hy" ? "Աթոռավճարով փաթեթ" : locale === "ru" ? "Оплата за гостя" : "Per-Seat Package"
+                              : locale === "hy" ? "Փաթեթ" : "Package"}
                           </span>
-                        )}
-                      </div>
+                        </div>
+                      )}
 
-                      <div className="flex flex-wrap gap-2 text-xs text-[hsl(var(--muted-foreground))]">
-                        {offer.pax && (
-                          <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[hsl(var(--muted))]/60 font-semibold">
-                            <Users className="w-3.5 h-3.5 text-emerald-500" />
-                            {offer.pax} {labels.pax}
-                          </span>
-                        )}
-                        {offer.atmosphere && (
-                          <span className="px-2.5 py-1 rounded-lg bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 font-semibold capitalize">
-                            {offer.atmosphere}
-                          </span>
-                        )}
-                      </div>
+                      <div className="p-6 space-y-3">
+                        <div className="flex items-start justify-between gap-3">
+                          <h3 className="text-lg font-extrabold text-[hsl(var(--foreground))]">
+                            {offer.packageName}
+                          </h3>
+                          {displayOfferPrice > 0 && (
+                            <span className="px-3 py-1 rounded-xl bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 text-sm font-black shrink-0 tabular-nums">
+                              {displayOfferPrice.toLocaleString()} ֏{isPerPerson ? (locale === "hy" ? "/անձ" : "/seat") : ""}
+                            </span>
+                          )}
+                        </div>
 
-                      {dishList.length > 0 && (
-                        <div className="space-y-1.5 pt-1">
-                          <p className="text-xs font-bold text-[hsl(var(--foreground))]/80">
-                            {labels.includedDishes}
+                        {offer.description && (
+                          <p className="text-xs text-[hsl(var(--muted-foreground))] line-clamp-2 leading-relaxed">
+                            {offer.description}
                           </p>
-                          <div className="flex flex-wrap gap-1.5">
-                            {dishList.map((d, i) => (
-                              <span
-                                key={i}
-                                className="px-2.5 py-1 rounded-lg bg-[hsl(var(--muted))]/50 border border-[hsl(var(--border))] text-[11px] font-medium"
-                              >
-                                {d}
-                              </span>
-                            ))}
+                        )}
+
+                        <div className="flex flex-wrap gap-2 text-xs text-[hsl(var(--muted-foreground))]">
+                          {(offer.minGuests || offer.pax) && (
+                            <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[hsl(var(--muted))]/60 font-semibold">
+                              <Users className="w-3.5 h-3.5 text-emerald-500" />
+                              {isPerPerson && offer.maxGuests
+                                ? `${offer.minGuests || offer.pax || 10}–${offer.maxGuests}`
+                                : offer.pax}{" "}
+                              {labels.pax}
+                            </span>
+                          )}
+                          {offer.atmosphere && (
+                            <span className="px-2.5 py-1 rounded-lg bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 font-semibold capitalize">
+                              {offer.atmosphere}
+                            </span>
+                          )}
+                        </div>
+
+                        {dishList.length > 0 && (
+                          <div className="space-y-1.5 pt-1">
+                            <p className="text-xs font-bold text-[hsl(var(--foreground))]/80">
+                              {labels.includedDishes}
+                            </p>
+                            <div className="flex flex-wrap gap-1.5">
+                              {dishList.slice(0, 6).map((d, i) => (
+                                <span
+                                  key={i}
+                                  className="px-2.5 py-1 rounded-lg bg-[hsl(var(--muted))]/50 border border-[hsl(var(--border))] text-[11px] font-medium"
+                                >
+                                  {d}
+                                </span>
+                              ))}
+                              {dishList.length > 6 && (
+                                <span className="px-2 py-1 text-[11px] text-[hsl(var(--muted-foreground))] font-semibold">
+                                  +{dishList.length - 6}
+                                </span>
+                              )}
+                            </div>
                           </div>
-                        </div>
-                      )}
+                        )}
 
-                      {offer.inclusions && offer.inclusions.length > 0 && (
-                        <div className="space-y-1 pt-1">
-                          <p className="text-xs font-bold text-[hsl(var(--foreground))]/80">
-                            {labels.inclusions}
-                          </p>
-                          <ul className="space-y-1">
-                            {offer.inclusions.map((inc, i) => (
-                              <li key={i} className="text-xs text-[hsl(var(--muted-foreground))] flex items-center gap-1.5">
-                                <CheckCircle2 className="w-3.5 h-3.5 text-emerald-500 shrink-0" />
-                                <span>{inc}</span>
-                              </li>
-                            ))}
-                          </ul>
-                        </div>
-                      )}
+                        {serviceChips ? (
+                          <div className="space-y-1 pt-1">
+                            <p className="text-xs font-bold text-[hsl(var(--foreground))]/80">
+                              {locale === "hy" ? "Լրացուցիչ ծառայություններ" : labels.inclusions}
+                            </p>
+                            <div className="flex flex-wrap gap-1.5">
+                              {serviceChips.map((srv) => (
+                                <span
+                                  key={srv.id}
+                                  className="px-2 py-0.5 rounded-md bg-[hsl(var(--muted))]/60 border border-[hsl(var(--border))] text-[11px]"
+                                >
+                                  {srv.name}
+                                </span>
+                              ))}
+                            </div>
+                          </div>
+                        ) : (
+                          offer.inclusions &&
+                          offer.inclusions.length > 0 && (
+                            <div className="space-y-1 pt-1">
+                              <p className="text-xs font-bold text-[hsl(var(--foreground))]/80">
+                                {labels.inclusions}
+                              </p>
+                              <ul className="space-y-1">
+                                {offer.inclusions.map((inc, i) => (
+                                  <li key={i} className="text-xs text-[hsl(var(--muted-foreground))] flex items-center gap-1.5">
+                                    <CheckCircle2 className="w-3.5 h-3.5 text-emerald-500 shrink-0" />
+                                    <span>{inc}</span>
+                                  </li>
+                                ))}
+                              </ul>
+                            </div>
+                          )
+                        )}
+                      </div>
                     </div>
 
-                    <Link
-                      href={`/business/${business.slug}`}
-                      className="w-full py-2.5 px-4 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white text-xs font-bold text-center transition-colors"
-                    >
-                      {labels.bookOffer}
-                    </Link>
+                    <div className="px-6 pb-6 pt-1">
+                      <Link
+                        href={offer._id ? `/packages/${offer._id}` : `/business/${business.slug}`}
+                        className="w-full py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold text-center transition-colors inline-flex items-center justify-center gap-1.5"
+                      >
+                        <span>
+                          {locale === "hy"
+                            ? "Ուսումնասիրել և հաշվել գինը"
+                            : locale === "ru"
+                              ? "Изучить и рассчитать цену"
+                              : "Explore & Customize Package"}
+                        </span>
+                        <ExternalLink className="w-3.5 h-3.5" />
+                      </Link>
+                    </div>
                   </div>
                 );
               })}

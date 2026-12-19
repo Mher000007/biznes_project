@@ -186,7 +186,7 @@ export default function SignInPage() {
   };
 
   useEffect(() => {
-    const saved = localStorage.getItem("armbiz_remember_me");
+    const saved = localStorage.getItem("treeo_remember_me");
     if (saved && mode === "login") {
       try {
         const { userOrEmail: savedEmail, password: savedPassword } = JSON.parse(saved);
@@ -240,9 +240,9 @@ export default function SignInPage() {
       }
 
       if (rememberMe) {
-        localStorage.setItem("armbiz_remember_me", JSON.stringify({ userOrEmail, password }));
+        localStorage.setItem("treeo_remember_me", JSON.stringify({ userOrEmail, password }));
       } else {
-        localStorage.removeItem("armbiz_remember_me");
+        localStorage.removeItem("treeo_remember_me");
       }
 
       if (result.user?.verified === false) {

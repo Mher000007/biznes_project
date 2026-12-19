@@ -16,16 +16,6 @@ const EDITORIAL_HERO_FALLBACKS: SlideItem[] = [
     alt: "Treeo Courtyard Dining Experience in Yerevan",
     isVideo: false,
   },
-  {
-    src: "/images/editorial/evening-hospitality.jpg",
-    alt: "Treeo Evening Restaurant Ambiance",
-    isVideo: false,
-  },
-  {
-    src: "/images/editorial/artisan-coffee.jpg",
-    alt: "Treeo Morning Specialty Cafe Table",
-    isVideo: false,
-  },
 ];
 
 export default function HeroSection() {

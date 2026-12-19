@@ -1129,6 +1129,30 @@ export const getShowcaseMenus = asyncHandler(async (req: Request, res: Response)
     planMap.set(String(sub.business), sub.plan);
   }
 
+  const promoPackageIds = Array.from(
+    new Set(
+      businesses.flatMap((biz) =>
+        getActivePromotions((biz as any).promotions, now)
+          .filter(
+            (p: any) =>
+              (p.type === 'menu_dish_ad' || p.type === 'vip_package') &&
+              p.targetItemType === 'package' &&
+              p.targetItemId &&
+              mongoose.Types.ObjectId.isValid(String(p.targetItemId))
+          )
+          .map((p: any) => String(p.targetItemId))
+      )
+    )
+  );
+
+  const promotedPackageDocs = promoPackageIds.length > 0
+    ? await Offer.find({ _id: { $in: promoPackageIds } }).lean()
+    : [];
+  const promotedPackageMap = new Map<string, any>();
+  for (const pkg of promotedPackageDocs) {
+    promotedPackageMap.set(String(pkg._id), pkg);
+  }
+
   const promotedAds: any[] = [];
   const restaurants: any[] = [];
   const items: any[] = [];
@@ -1205,11 +1229,21 @@ export const getShowcaseMenus = asyncHandler(async (req: Request, res: Response)
         Boolean(promo.specialPrice) ||
         (promo.targetItemType && promo.targetItemType !== 'business');
       if ((promo.type === 'menu_dish_ad' && targetsSpecificMenuItem) || promo.type === 'vip_package') {
-        const matchedSource =
-          dishesList.find((d: any) => String(d._id) === String(promo.targetItemId) || d.name === promo.targetItemName) ||
-          setsList.find((s: any) => String(s._id) === String(promo.targetItemId) || s.name === promo.targetItemName);
+        const matchedPackage =
+          promo.targetItemType === 'package' && promo.targetItemId
+            ? promotedPackageMap.get(String(promo.targetItemId))
+            : undefined;
+        const matchedSource = matchedPackage
+          ? undefined
+          : dishesList.find((d: any) => String(d._id) === String(promo.targetItemId) || d.name === promo.targetItemName) ||
+            setsList.find((s: any) => String(s._id) === String(promo.targetItemId) || s.name === promo.targetItemName);
+        const packageFallbackPrice = matchedPackage
+          ? (matchedPackage.pricingMode === 'per_person'
+              ? Number(matchedPackage.pricePerPerson ?? matchedPackage.price ?? 0)
+              : Number(matchedPackage.price ?? 0))
+          : undefined;
         const regularPrice =
-          Number(promo.originalPrice ?? matchedSource?.price ?? promo.targetItemPrice ?? 0) || 0;
+          Number(promo.originalPrice ?? matchedSource?.price ?? packageFallbackPrice ?? promo.targetItemPrice ?? 0) || 0;
         const promoSpecialPrice =
           typeof promo.specialPrice === 'number' && promo.specialPrice > 0
             ? promo.specialPrice
@@ -1217,19 +1251,46 @@ export const getShowcaseMenus = asyncHandler(async (req: Request, res: Response)
               ? matchedSource.specialPrice
               : undefined;
         const effectivePrice = promoSpecialPrice ?? (Number(promo.targetItemPrice ?? regularPrice) || 0);
+        const foodPreviewList = matchedPackage
+          ? (Array.isArray(matchedPackage.foodItems) && matchedPackage.foodItems.length > 0
+              ? matchedPackage.foodItems.map((f: any) => f.name)
+              : Array.isArray(matchedPackage.dishes)
+                ? matchedPackage.dishes
+                : [])
+          : [];
+        const servicePreviewList = matchedPackage
+          ? (Array.isArray(matchedPackage.extraServices)
+              ? matchedPackage.extraServices.map((s: any) => s.name)
+              : Array.isArray(matchedPackage.inclusions)
+                ? matchedPackage.inclusions
+                : [])
+          : [];
 
         promotedAds.push({
           id: `promo-${promo._id}`,
           promoId: String(promo._id),
           type: promo.targetItemType || 'dish',
-          name: promo.targetItemName || promo.title,
-          tagline: promo.tagline || promo.title,
+          offerId:
+            promo.targetItemType === 'package' && promo.targetItemId
+              ? String(promo.targetItemId)
+              : undefined,
+          pricingMode:
+            matchedPackage?.pricingMode ||
+            (promo.targetItemType === 'package' ? 'per_person' : undefined),
+          minGuests: matchedPackage?.minGuests ?? matchedPackage?.pax,
+          maxGuests: matchedPackage?.maxGuests,
+          foodCount: foodPreviewList.length,
+          servicesCount: servicePreviewList.length,
+          highlights: [...foodPreviewList.slice(0, 3), ...servicePreviewList.slice(0, 2)].filter(Boolean).slice(0, 4),
+          description: matchedPackage?.description || matchedSource?.description || '',
+          name: promo.targetItemName || matchedPackage?.packageName || promo.title,
+          tagline: promo.tagline || matchedPackage?.description || promo.title,
           price: effectivePrice,
           originalPrice: promoSpecialPrice && regularPrice > promoSpecialPrice ? regularPrice : undefined,
           specialPrice: promoSpecialPrice,
           isSpecialOffer: Boolean(promoSpecialPrice || promo.type === 'menu_dish_ad'),
           badgeLabel: promo.badgeLabel || undefined,
-          image: promo.targetItemImage || matchedSource?.image || bObj.logo || '',
+          image: promo.targetItemImage || matchedPackage?.image || matchedSource?.image || bObj.logo || '',
           businessId: String(bObj._id),
           businessName: bObj.name,
           businessSlug: bObj.slug,
@@ -1342,10 +1403,15 @@ export const getShowcaseMenus = asyncHandler(async (req: Request, res: Response)
     return (b.rating || 0) - (a.rating || 0);
   });
 
+  const promotedPackages = sortedPromotedAds.filter(
+    (ad: any) => ad.type === 'package' && Boolean(ad.offerId)
+  );
+
   res.status(200).json({
     success: true,
     data: {
       promotedAds: sortedPromotedAds,
+      promotedPackages,
       restaurants: sortedRestaurants,
       items: items.slice(0, 48),
     },
@@ -1825,6 +1891,21 @@ export const updatePromotion = asyncHandler(async (req: Request & { user?: any }
           promo.targetItemImage = matched.image || business.logo || '';
           promo.originalPrice = Number(matched.price) || 0;
           promo.targetItemType = matchedSet ? 'set' : 'dish';
+        } else if (mongoose.Types.ObjectId.isValid(String(targetItemId))) {
+          const matchedPackage = await Offer.findOne({
+            _id: targetItemId,
+            business: business._id,
+          }).lean();
+          if (matchedPackage) {
+            promo.targetItemId = String(matchedPackage._id);
+            promo.targetItemName = matchedPackage.packageName;
+            promo.targetItemImage = matchedPackage.image || business.logo || '';
+            promo.originalPrice =
+              matchedPackage.pricingMode === 'per_person'
+                ? Number(matchedPackage.pricePerPerson ?? matchedPackage.price ?? 0) || 0
+                : Number(matchedPackage.price) || 0;
+            promo.targetItemType = 'package';
+          }
         }
       }
     }

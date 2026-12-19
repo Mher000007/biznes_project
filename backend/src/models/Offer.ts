@@ -1,8 +1,42 @@
 import mongoose, { Schema, Document } from 'mongoose';
 
+export type OfferPricingMode = 'per_person' | 'flat_package';
+export type OfferServiceKind = 'photo_video' | 'decor' | 'music' | 'host' | 'cake' | 'other';
+
+export interface IOfferFoodItem {
+  id: string;
+  name: string;
+  category?: string;
+  weight?: string;
+  description?: string;
+  image?: string;
+  includedByDefault: boolean;
+  removable?: boolean;
+  maxQty?: number;
+  priceUnit: 'per_person' | 'fixed';
+  unitPriceDelta: number;
+}
+
+export interface IOfferExtraService {
+  id: string;
+  name: string;
+  kind: OfferServiceKind;
+  description?: string;
+  price: number;
+  pricingType: 'fixed' | 'per_person';
+}
+
 export interface IOffer extends Document {
   business: mongoose.Types.ObjectId;
   packageName: string;
+  pricingMode?: OfferPricingMode;
+  pricePerPerson?: number;
+  minGuests?: number;
+  maxGuests?: number;
+  image?: string;
+  description?: string;
+  foodItems?: IOfferFoodItem[];
+  extraServices?: IOfferExtraService[];
   dishes: string[];
   dishesEn?: string[];
   dishesRu?: string[];
@@ -31,6 +65,62 @@ const offerSchema = new Schema<IOffer>(
       required: [true, 'Please provide a package name'],
       trim: true,
     },
+    pricingMode: {
+      type: String,
+      enum: ['per_person', 'flat_package'],
+      default: 'flat_package',
+    },
+    pricePerPerson: {
+      type: Number,
+      min: 0,
+      default: 0,
+    },
+    minGuests: {
+      type: Number,
+      min: 1,
+      default: 10,
+    },
+    maxGuests: {
+      type: Number,
+      min: 1,
+      default: 250,
+    },
+    image: {
+      type: String,
+    },
+    description: {
+      type: String,
+      trim: true,
+    },
+    foodItems: [
+      {
+        id: { type: String, required: true },
+        name: { type: String, required: true, trim: true },
+        category: { type: String, trim: true },
+        weight: { type: String, trim: true },
+        description: { type: String, trim: true },
+        image: { type: String },
+        includedByDefault: { type: Boolean, default: true },
+        removable: { type: Boolean, default: true },
+        maxQty: { type: Number, min: 1, default: 3 },
+        priceUnit: { type: String, enum: ['per_person', 'fixed'], default: 'per_person' },
+        unitPriceDelta: { type: Number, default: 0 },
+      },
+    ],
+    extraServices: [
+      {
+        id: { type: String, required: true },
+        name: { type: String, required: true, trim: true },
+        kind: {
+          type: String,
+          enum: ['photo_video', 'decor', 'music', 'host', 'cake', 'other'],
+          default: 'other',
+        },
+        description: { type: String, trim: true },
+        price: { type: Number, min: 0, default: 0 },
+        pricingType: { type: String, enum: ['fixed', 'per_person'], default: 'fixed' },
+      },
+    ],
     dishes: {
       type: [String],
       default: [],

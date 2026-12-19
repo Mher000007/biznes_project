@@ -1,7 +1,7 @@
 const jwt = require('jsonwebtoken');
 const axios = require('axios');
 
-const token = jwt.sign({ id: '650a2b5b4f1a2c001c8e4a99', role: 'business_owner', verified: true }, 'armbiz_dev_secret_key_2026');
+const token = jwt.sign({ id: '650a2b5b4f1a2c001c8e4a99', role: 'business_owner', verified: true }, 'treeo_dev_secret_key_2026');
 
 async function test() {
   try {

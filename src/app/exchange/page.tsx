@@ -167,7 +167,7 @@ export default function ExchangePage() {
       if (typeof window !== "undefined") {
         try {
           const uKey = currentUser?.username || currentUser?.email || "";
-          const keyName = uKey ? `armbiz_user_claimed_offers_${uKey}` : "armbiz_user_claimed_offers";
+          const keyName = uKey ? `treeo_user_claimed_offers_${uKey}` : "treeo_user_claimed_offers";
           const existingStr = localStorage.getItem(keyName);
           const existingList: any[] = existingStr ? JSON.parse(existingStr) : [];
           const claimedAt = new Date();

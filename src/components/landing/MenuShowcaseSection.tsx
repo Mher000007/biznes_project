@@ -15,12 +15,21 @@ import {
   ChefHat,
   ChevronLeft,
   ChevronRight,
+  Users,
 } from "lucide-react";
 
 interface PromotedAdItem {
   id: string;
   promoId?: string;
-  type: "dish" | "set" | "business";
+  type: "dish" | "set" | "business" | "package";
+  offerId?: string;
+  pricingMode?: "per_person" | "flat_package";
+  minGuests?: number;
+  maxGuests?: number;
+  foodCount?: number;
+  servicesCount?: number;
+  highlights?: string[];
+  description?: string;
   name: string;
   tagline?: string;
   price: number;
@@ -71,6 +80,7 @@ export default function MenuShowcaseSection() {
   const { locale } = useI18n();
   const [loading, setLoading] = useState(true);
   const [promotedAds, setPromotedAds] = useState<PromotedAdItem[]>([]);
+  const [promotedPackages, setPromotedPackages] = useState<PromotedAdItem[]>([]);
   const [restaurants, setRestaurants] = useState<ShowcaseRestaurant[]>([]);
   const [filter, setFilter] = useState<"all" | "promoted">("all");
   const [spotlightIndex, setSpotlightIndex] = useState(0);
@@ -85,8 +95,13 @@ export default function MenuShowcaseSection() {
         const res = await axios.get(`${getApiUrl()}/businesses/showcase-menus`);
         if (mounted && res.data?.success && res.data?.data) {
           const adsList: PromotedAdItem[] = res.data.data.promotedAds || [];
+          const pkgList: PromotedAdItem[] =
+            Array.isArray(res.data.data.promotedPackages) && res.data.data.promotedPackages.length > 0
+              ? res.data.data.promotedPackages
+              : adsList.filter((ad) => ad.type === "package" && Boolean(ad.offerId));
           const restList: ShowcaseRestaurant[] = res.data.data.restaurants || [];
           setPromotedAds(adsList);
+          setPromotedPackages(pkgList);
           setRestaurants(restList);
 
           const showcaseImp = restList
@@ -163,6 +178,12 @@ export default function MenuShowcaseSection() {
       promotedPill: "Առաջարկվում է",
       viewAllMenus: "Բոլորը",
       openMenuPage: "Տեսնել Մենյուն և Առաջարկները",
+      explorePackage: "Ուսումնասիրել փաթեթը և հաշվել գինը",
+      seatPackagesTitle: "Միջոցառման և աթոռավճարով փաթեթներ",
+      seatPackagesSub: "Ուսումնասիրեք ներառված սնունդը, ավելացրեք կամ պակասեցրեք ուտեստներ, ընտրեք լրացուցիչ ծառայություններ և տեսեք իրական գինը:",
+      perSeatLabel: "1 անձի արժեք",
+      perSeatShort: "/ 1 անձ",
+      guestsUnit: "անձ",
       all: "Բոլորը",
       promoted: "Առաջարկվող",
       dishesLabel: "ուտեստ",
@@ -183,6 +204,12 @@ export default function MenuShowcaseSection() {
       promotedPill: "Рекомендуем",
       viewAllMenus: "Все",
       openMenuPage: "Открыть меню и предложения",
+      explorePackage: "Изучить пакет и рассчитать цену",
+      seatPackagesTitle: "Банкетные и посадочные пакеты",
+      seatPackagesSub: "Изучите включённые блюда, меняйте состав меню, добавляйте услуги и рассчитывайте стоимость за гостя.",
+      perSeatLabel: "Цена за 1 гостя",
+      perSeatShort: "/ гость",
+      guestsUnit: "гостей",
       all: "Все",
       promoted: "Рекомендуемые",
       dishesLabel: "блюд",
@@ -203,6 +230,12 @@ export default function MenuShowcaseSection() {
       promotedPill: "Recommended",
       viewAllMenus: "All",
       openMenuPage: "View Menu & Offers",
+      explorePackage: "Explore Package & Estimate Price",
+      seatPackagesTitle: "Per-Seat Event Packages",
+      seatPackagesSub: "Inspect what the seat fee includes, add or remove dishes, select services, and estimate live pricing.",
+      perSeatLabel: "Seat Rate",
+      perSeatShort: "/ seat",
+      guestsUnit: "guests",
       all: "All",
       promoted: "Recommended",
       dishesLabel: "dishes",
@@ -362,6 +395,15 @@ export default function MenuShowcaseSection() {
                                 {ad.badgeLabel}
                               </span>
                             )}
+                            {ad.type === "package" && ad.minGuests && (
+                              <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-white/10 border border-white/15 text-white text-[10px] font-bold shrink-0">
+                                <Users className="w-3 h-3" />
+                                {ad.maxGuests && ad.maxGuests > ad.minGuests
+                                  ? `${ad.minGuests}–${ad.maxGuests}`
+                                  : ad.minGuests}{" "}
+                                {labels.guestsUnit}
+                              </span>
+                            )}
                             {discountPct !== null && discountPct > 0 && (
                               <span className="inline-flex items-center px-2.5 py-1 rounded-full bg-emerald-500 text-white text-[10px] font-black tabular-nums shadow shrink-0">
                                 -{discountPct}%
@@ -377,19 +419,22 @@ export default function MenuShowcaseSection() {
                           {ad.price > 0 && (
                             <div className="h-[54px] sm:h-[56px] px-3.5 xl:px-4 rounded-2xl bg-white/[0.08] border border-white/15 flex flex-col justify-center min-w-0">
                               <span className="text-[10px] uppercase tracking-wider text-slate-300 block font-semibold leading-tight">
-                                {ad.isSpecialOffer
-                                  ? locale === "hy"
-                                    ? "Հատուկ գին"
-                                    : locale === "ru"
-                                      ? "Спеццена"
-                                      : "Special price"
-                                  : locale === "hy"
-                                    ? "Արժեք"
-                                    : "Price"}
+                                {ad.type === "package" && ad.pricingMode !== "flat_package"
+                                  ? labels.perSeatLabel
+                                  : ad.isSpecialOffer
+                                    ? locale === "hy"
+                                      ? "Հատուկ գին"
+                                      : locale === "ru"
+                                        ? "Спеццена"
+                                        : "Special price"
+                                    : locale === "hy"
+                                      ? "Արժեք"
+                                      : "Price"}
                               </span>
                               <div className="flex items-baseline gap-2 tabular-nums whitespace-nowrap overflow-hidden">
                                 <span className="text-base xl:text-lg font-black text-emerald-400">
                                   {displayedPrice.toLocaleString()} AMD
+                                  {ad.type === "package" && ad.pricingMode !== "flat_package" ? ` ${labels.perSeatShort}` : ""}
                                 </span>
                                 {ad.originalPrice && ad.originalPrice > displayedPrice && (
                                   <span className="text-[11px] xl:text-xs line-through text-slate-400 truncate">
@@ -401,21 +446,23 @@ export default function MenuShowcaseSection() {
                           )}
 
                           <Link
-                            href={`/menus/${ad.businessSlug}`}
+                            href={ad.type === "package" && ad.offerId ? `/packages/${ad.offerId}` : `/menus/${ad.businessSlug}`}
                             tabIndex={isCurrent ? 0 : -1}
                             onClick={() =>
                               ad.businessId &&
                               trackAdClick({
                                 businessId: ad.businessId,
                                 type: "menu_dish_ad",
-                                targetItemId: ad.id,
+                                targetItemId: ad.offerId || ad.id,
                                 targetItemName: ad.name,
                               })
                             }
                             className={`h-[52px] sm:h-[56px] w-full inline-flex items-center justify-center gap-2 px-4 xl:px-5 rounded-2xl bg-emerald-700 hover:bg-emerald-600 text-white font-semibold text-xs xl:text-sm border border-emerald-400/20 transition-all duration-500 hover:-translate-y-0.5 whitespace-nowrap ${ad.price > 0 ? "" : "sm:col-span-2"
                               }`}
                           >
-                            <span className="text-white">{labels.openMenuPage}</span>
+                            <span className="text-white">
+                              {ad.type === "package" && ad.offerId ? labels.explorePackage : labels.openMenuPage}
+                            </span>
                             <ArrowRight className="w-4 h-4 shrink-0" strokeWidth={1.5} />
                           </Link>
                         </div>
@@ -480,6 +527,127 @@ export default function MenuShowcaseSection() {
               </div>
             </div>
           )}
+        </div>
+      )}
+
+      {/* Promoted Event / Seat Packages Showcase Row */}
+      {promotedPackages.length > 0 && (
+        <div className="mb-12 space-y-5">
+          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2">
+            <div>
+              <h3 className="text-lg sm:text-xl font-bold tracking-tight text-[hsl(var(--foreground))]">
+                {labels.seatPackagesTitle}
+              </h3>
+              <p className="text-xs sm:text-sm text-[hsl(var(--muted-foreground))] mt-0.5">
+                {labels.seatPackagesSub}
+              </p>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+            {promotedPackages.map((pkg) => {
+              const targetHref = pkg.offerId ? `/packages/${pkg.offerId}` : `/menus/${pkg.businessSlug}`;
+              const displayPrice = Number(pkg.specialPrice ?? pkg.price ?? 0);
+              const isPerSeat = pkg.pricingMode !== "flat_package";
+              return (
+                <Link
+                  key={pkg.id}
+                  href={targetHref}
+                  onClick={() =>
+                    pkg.businessId &&
+                    trackAdClick({
+                      businessId: pkg.businessId,
+                      type: "menu_dish_ad",
+                      targetItemId: pkg.offerId || pkg.id,
+                      targetItemName: pkg.name,
+                    })
+                  }
+                  className="group rounded-2xl border border-[hsl(var(--border))] bg-[hsl(var(--card))] overflow-hidden shadow-sm hover:shadow-md hover:border-emerald-500/40 transition-all duration-300 flex flex-col justify-between"
+                >
+                  <div>
+                    <div className="relative h-44 bg-[hsl(var(--muted))] overflow-hidden">
+                      {pkg.image ? (
+                        <img
+                          src={pkg.image}
+                          alt={pkg.name}
+                          className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-[1.03]"
+                        />
+                      ) : (
+                        <div className="w-full h-full flex items-center justify-center text-[hsl(var(--muted-foreground))]">
+                          <UtensilsCrossed className="w-10 h-10 opacity-35" />
+                        </div>
+                      )}
+                      <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/15 to-transparent" />
+                      <div className="absolute top-3 left-3 flex items-center gap-2 max-w-[90%]">
+                        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-black/65 backdrop-blur-sm text-white text-[11px] font-semibold truncate border border-white/15">
+                          {pkg.businessLogo && (
+                            <img
+                              src={pkg.businessLogo}
+                              alt={pkg.businessName}
+                              className="w-4 h-4 rounded-full object-cover shrink-0"
+                            />
+                          )}
+                          <span className="truncate">{pkg.businessName}</span>
+                        </span>
+                      </div>
+                      <div className="absolute bottom-3 left-3 right-3 flex items-end justify-between gap-2 text-white">
+                        <div>
+                          <div className="text-[10px] uppercase tracking-wider text-white/75 font-semibold">
+                            {isPerSeat ? labels.perSeatLabel : locale === "hy" ? "Փաթեթի արժեք" : "Package"}
+                          </div>
+                          <div className="flex items-baseline gap-1.5 tabular-nums">
+                            <span className="text-lg font-black text-emerald-300">
+                              {displayPrice.toLocaleString()} AMD
+                            </span>
+                            {isPerSeat && (
+                              <span className="text-xs font-semibold text-white/85">{labels.perSeatShort}</span>
+                            )}
+                          </div>
+                        </div>
+                        {pkg.minGuests && (
+                          <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white/15 backdrop-blur-sm text-[11px] font-semibold tabular-nums">
+                            <Users className="w-3 h-3" />
+                            {pkg.maxGuests && pkg.maxGuests > pkg.minGuests
+                              ? `${pkg.minGuests}–${pkg.maxGuests}`
+                              : pkg.minGuests}{" "}
+                            {labels.guestsUnit}
+                          </span>
+                        )}
+                      </div>
+                    </div>
+
+                    <div className="p-4 sm:p-5 space-y-2.5">
+                      <h4 className="text-base font-bold text-[hsl(var(--foreground))] group-hover:text-emerald-600 dark:group-hover:text-emerald-400 transition-colors line-clamp-1">
+                        {pkg.name}
+                      </h4>
+                      {pkg.tagline && (
+                        <p className="text-xs text-[hsl(var(--muted-foreground))] line-clamp-2 leading-relaxed">
+                          {pkg.tagline}
+                        </p>
+                      )}
+                      {Array.isArray(pkg.highlights) && pkg.highlights.length > 0 && (
+                        <div className="flex flex-wrap gap-1.5 pt-1">
+                          {pkg.highlights.map((hl, i) => (
+                            <span
+                              key={i}
+                              className="px-2 py-0.5 rounded-md bg-[hsl(var(--muted))]/60 border border-[hsl(var(--border))] text-[11px] font-medium text-[hsl(var(--foreground))]"
+                            >
+                              {hl}
+                            </span>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  </div>
+
+                  <div className="px-4 sm:px-5 py-3 border-t border-[hsl(var(--border))] bg-[hsl(var(--muted))]/20 flex items-center justify-between text-xs font-semibold text-emerald-600 dark:text-emerald-400">
+                    <span>{labels.explorePackage}</span>
+                    <ArrowRight className="w-4 h-4 transition-transform group-hover:translate-x-0.5" strokeWidth={1.5} />
+                  </div>
+                </Link>
+              );
+            })}
+          </div>
         </div>
       )}
 

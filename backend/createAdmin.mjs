@@ -14,7 +14,7 @@ const __dirname = dirname(__filename);
 
 dotenv.config({ path: join(__dirname, '.env') });
 
-const MONGO_URI = process.env.MONGODB_URI || 'mongodb://localhost:27017/armbiz';
+const MONGO_URI = process.env.MONGODB_URI || 'mongodb://localhost:27017/treeo';
 
 const userSchema = new mongoose.Schema({
   name: { type: String, required: true },
@@ -36,7 +36,7 @@ async function main() {
   await mongoose.connect(MONGO_URI);
   console.log('✓ Connected to MongoDB:', MONGO_URI);
 
-  const email = 'admin@armbiz.am';
+  const email = 'admin@treeo.am';
   const existing = await User.findOne({ email }).lean();
 
   if (existing) {
@@ -53,7 +53,7 @@ async function main() {
 
   await User.create({
     name: 'Admin',
-    username: 'admin_armbiz',
+    username: 'admin_treeo',
     email,
     password: hashed,
     role: 'admin',
@@ -62,7 +62,7 @@ async function main() {
   });
 
   console.log('✅ Admin user created successfully!');
-  console.log('   Email:    admin@armbiz.am');
+  console.log('   Email:    admin@treeo.am');
   console.log('   Password: admin123');
   console.log('\n⚠️  Change the password after first login!');
   await mongoose.disconnect();

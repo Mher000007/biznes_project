@@ -1,11 +1,9 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import Link from "next/link";
 import axios from "axios";
 import {
   AlertOctagon,
-  ArrowLeft,
   Eye,
   EyeOff,
   Lock,
@@ -14,7 +12,8 @@ import {
   Terminal,
 } from "lucide-react";
 
-const LEGACY_CREDS_KEY = "armbiz_admin_remember_creds";
+const ADMIN_CREDS_KEY = "treeo_admin_remember_creds";
+const STAFF_CREDS_KEY = "treeo_staff_remember_creds";
 const REMEMBER_EMAIL_KEY = "treeo_admin_remember_email";
 
 export interface AdminLoginScreenProps {
@@ -37,9 +36,10 @@ export default function AdminLoginScreen({
 }: AdminLoginScreenProps) {
   const isStaffPortal = portalMode === "staff";
   const rememberKey = isStaffPortal ? "treeo_staff_remember_email" : REMEMBER_EMAIL_KEY;
+  const credsKey = isStaffPortal ? STAFF_CREDS_KEY : ADMIN_CREDS_KEY;
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [rememberEmail, setRememberEmail] = useState(true);
+  const [rememberCreds, setRememberCreds] = useState(true);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
   const [showPw, setShowPw] = useState(false);
@@ -48,24 +48,23 @@ export default function AdminLoginScreen({
 
   useEffect(() => {
     if (typeof window === "undefined") return;
-    // Purge legacy plaintext credential storage if present
     try {
-      if (!isStaffPortal) {
-        const legacy = localStorage.getItem(LEGACY_CREDS_KEY);
-        if (legacy) {
-          const parsed = JSON.parse(legacy);
-          if (parsed?.email && !localStorage.getItem(rememberKey)) {
-            localStorage.setItem(rememberKey, String(parsed.email));
-          }
-          localStorage.removeItem(LEGACY_CREDS_KEY);
-        }
+      const savedCredsRaw = localStorage.getItem(credsKey);
+      if (savedCredsRaw) {
+        const parsed = JSON.parse(savedCredsRaw);
+        if (parsed?.email) setEmail(String(parsed.email));
+        if (parsed?.password) setPassword(String(parsed.password));
+        setRememberCreds(true);
+        return;
       }
       const savedEmail = localStorage.getItem(rememberKey);
-      if (savedEmail) setEmail(savedEmail);
+      if (savedEmail) {
+        setEmail(savedEmail);
+      }
     } catch {
-      localStorage.removeItem(LEGACY_CREDS_KEY);
+      localStorage.removeItem(credsKey);
     }
-  }, []);
+  }, [credsKey, rememberKey]);
 
   const handlePasswordKeyState = (e: React.KeyboardEvent<HTMLInputElement>) => {
     if (typeof e.getModifierState === "function") {
@@ -99,9 +98,28 @@ export default function AdminLoginScreen({
           setLoading(false);
           return;
         }
-        if (rememberEmail) {
-          localStorage.setItem(rememberKey, email.trim());
+        const trimmedEmail = email.trim();
+        if (rememberCreds) {
+          localStorage.setItem(
+            credsKey,
+            JSON.stringify({ email: trimmedEmail, password })
+          );
+          localStorage.setItem(rememberKey, trimmedEmail);
+          try {
+            const PasswordCred = (window as any).PasswordCredential;
+            if (PasswordCred && navigator.credentials?.store) {
+              const cred = new PasswordCred({
+                id: trimmedEmail,
+                password,
+                name: user?.name || trimmedEmail,
+              });
+              void navigator.credentials.store(cred).catch(() => {});
+            }
+          } catch {
+            // Ignore unsupported Credential Management API errors
+          }
         } else {
+          localStorage.removeItem(credsKey);
           localStorage.removeItem(rememberKey);
         }
         localStorage.setItem(tokenKey, res.data.token);
@@ -203,26 +221,6 @@ export default function AdminLoginScreen({
           />
           <span>Պաշտպանված Ադմին Գոտի</span>
         </div>
-
-        <Link
-          href="/"
-          style={{
-            display: "inline-flex",
-            alignItems: "center",
-            gap: 6,
-            fontSize: 12,
-            fontWeight: 600,
-            color: "rgba(220,220,255,0.65)",
-            textDecoration: "none",
-            padding: "6px 12px",
-            borderRadius: 9,
-            border: "1px solid rgba(255,255,255,0.08)",
-            background: "rgba(255,255,255,0.03)",
-          }}
-        >
-          <ArrowLeft size={13} />
-          <span>Վերադառնալ կայք</span>
-        </Link>
       </div>
 
       {/* Console Box */}
@@ -329,6 +327,7 @@ export default function AdminLoginScreen({
                 />
                 <input
                   id="admin-login-email"
+                  name="username"
                   type="email"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
@@ -387,6 +386,7 @@ export default function AdminLoginScreen({
                 />
                 <input
                   id="admin-login-password"
+                  name="password"
                   type={showPw ? "text" : "password"}
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
@@ -425,7 +425,7 @@ export default function AdminLoginScreen({
               </div>
             </div>
 
-            {/* Remember Email Only (never stores plaintext password) */}
+            {/* Remember Username & Password */}
             <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
               <label
                 style={{
@@ -440,8 +440,15 @@ export default function AdminLoginScreen({
               >
                 <input
                   type="checkbox"
-                  checked={rememberEmail}
-                  onChange={(e) => setRememberEmail(e.target.checked)}
+                  checked={rememberCreds}
+                  onChange={(e) => {
+                    const checked = e.target.checked;
+                    setRememberCreds(checked);
+                    if (!checked && typeof window !== "undefined") {
+                      localStorage.removeItem(credsKey);
+                      localStorage.removeItem(rememberKey);
+                    }
+                  }}
                   style={{
                     accentColor: "#10b981",
                     width: 15,
@@ -450,7 +457,7 @@ export default function AdminLoginScreen({
                     cursor: "pointer",
                   }}
                 />
-                <span>Հիշել էլ. փոստը այս սարքում</span>
+                <span>Հիշել մուտքանունը և գաղտնաբառը</span>
               </label>
             </div>
 

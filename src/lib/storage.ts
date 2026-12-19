@@ -23,9 +23,9 @@ export function cleanLocalStorage(): void {
   try {
     // 1. Remove temporary mock tracking / debug keys
     const nonEssentialKeys = [
-      "armbiz-mock-views",
-      "armbiz-mock-inquiries",
-      "armbiz_hidden_bookings",
+      "treeo-mock-views",
+      "treeo-mock-inquiries",
+      "treeo_hidden_bookings",
     ];
     for (const k of nonEssentialKeys) {
       try {
@@ -35,8 +35,8 @@ export function cleanLocalStorage(): void {
       }
     }
 
-    // 2. Sanitize armbiz-business-profiles if present
-    const profilesRaw = window.localStorage.getItem("armbiz-business-profiles");
+    // 2. Sanitize treeo-business-profiles if present
+    const profilesRaw = window.localStorage.getItem("treeo-business-profiles");
     if (profilesRaw) {
       try {
         const profiles = JSON.parse(profilesRaw);
@@ -48,10 +48,10 @@ export function cleanLocalStorage(): void {
             stories: Array.isArray(p.stories) ? p.stories.slice(0, 3) : [],
             highlights: Array.isArray(p.highlights) ? p.highlights.slice(0, 3) : [],
           }));
-          window.localStorage.setItem("armbiz-business-profiles", JSON.stringify(sanitizedProfiles));
+          window.localStorage.setItem("treeo-business-profiles", JSON.stringify(sanitizedProfiles));
         }
       } catch (err) {
-        console.warn("Failed to sanitize armbiz-business-profiles:", err);
+        console.warn("Failed to sanitize treeo-business-profiles:", err);
       }
     }
   } catch (err) {
@@ -85,8 +85,8 @@ export function safeSetLocalStorage(key: string, value: string): boolean {
       } catch (retryErr: any) {
         console.warn(`LocalStorage write retry failed for "${key}":`, retryErr);
 
-        // If key is armbiz-business-profiles, try saving a sanitized lightweight version
-        if (key === "armbiz-business-profiles") {
+        // If key is treeo-business-profiles, try saving a sanitized lightweight version
+        if (key === "treeo-business-profiles") {
           try {
             const parsed = JSON.parse(value);
             if (Array.isArray(parsed)) {

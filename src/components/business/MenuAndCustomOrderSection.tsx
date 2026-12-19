@@ -531,8 +531,8 @@ export default function MenuAndCustomOrderSection({
       // Sync to localStorage bookings cache too
       if (typeof window !== "undefined") {
         try {
-          const userBookings = JSON.parse(window.localStorage.getItem("armbiz_user_bookings") || "[]");
-          const localBookings = JSON.parse(window.localStorage.getItem("armbiz-local-bookings") || "[]");
+          const userBookings = JSON.parse(window.localStorage.getItem("treeo_user_bookings") || "[]");
+          const localBookings = JSON.parse(window.localStorage.getItem("treeo-local-bookings") || "[]");
           const entry = {
             id: created?._id || `booking-${Date.now()}`,
             businessId: business.id || business._id,
@@ -561,8 +561,8 @@ export default function MenuAndCustomOrderSection({
           };
           userBookings.unshift(entry);
           localBookings.unshift(entry);
-          window.localStorage.setItem("armbiz_user_bookings", JSON.stringify(userBookings));
-          window.localStorage.setItem("armbiz-local-bookings", JSON.stringify(localBookings));
+          window.localStorage.setItem("treeo_user_bookings", JSON.stringify(userBookings));
+          window.localStorage.setItem("treeo-local-bookings", JSON.stringify(localBookings));
           window.dispatchEvent(new Event("bookingsUpdated"));
         } catch { }
       }

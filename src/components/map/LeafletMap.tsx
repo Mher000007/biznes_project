@@ -319,7 +319,7 @@ function MapSaveButton({ business }: { business: LeafletMarkerItem }) {
     if (typeof window !== "undefined") {
       try {
         const uKey = currentUser.username || currentUser.email || (currentUser as any).id || (currentUser as any)._id || "";
-        const userFavsKey = `armbiz_favorites_${uKey}`;
+        const userFavsKey = `treeo_favorites_${uKey}`;
         const favsStr = localStorage.getItem(userFavsKey);
         if (favsStr) {
           const favs: string[] = JSON.parse(favsStr);
@@ -351,8 +351,8 @@ function MapSaveButton({ business }: { business: LeafletMarkerItem }) {
     try {
       const uKey = currentUser.username || currentUser.email || (currentUser as any).id || (currentUser as any)._id || "";
       if (!uKey) return;
-      const userFavsKey = `armbiz_favorites_${uKey}`;
-      const userItemsKey = `armbiz_favorites_items_${uKey}`;
+      const userFavsKey = `treeo_favorites_${uKey}`;
+      const userItemsKey = `treeo_favorites_items_${uKey}`;
 
       const favsStr = localStorage.getItem(userFavsKey);
       const itemsStr = localStorage.getItem(userItemsKey);

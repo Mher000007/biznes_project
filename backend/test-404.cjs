@@ -6,7 +6,7 @@ async function test() {
   const fakeUserId = "609c13d80000000000000000";
   const token = jwt.sign(
     { id: fakeUserId, role: 'customer', verified: true },
-    process.env.JWT_SECRET || 'armbiz_dev_secret_key_2026',
+    process.env.JWT_SECRET || 'treeo_dev_secret_key_2026',
     { expiresIn: '1d' }
   );
   

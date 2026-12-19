@@ -303,10 +303,10 @@ export default function DashboardPage() {
               {(userBusinesses[0]?.ownerActivatedAt ||
                 userBusinesses[0]?.approvedByRole === "admin" ||
                 userBusinesses[0]?.promotions?.some((p: any) => p?.active && p?.grantedByAdmin && p?.grantedByRole !== "staff")) && (
-                <span className="inline-flex items-center gap-1 rounded-full bg-amber-500/15 border border-amber-500/35 px-2.5 py-0.5 text-[0.65rem] font-extrabold text-amber-700 dark:text-amber-300 shadow-sm">
-                  <Crown className="h-3 w-3 text-amber-500" /> Հիմնական Ադմինի կողմից ակտիվացված
-                </span>
-              )}
+                  <span className="inline-flex items-center gap-1 rounded-full bg-amber-500/15 border border-amber-500/35 px-2.5 py-0.5 text-[0.65rem] font-extrabold text-amber-700 dark:text-amber-300 shadow-sm">
+                    <Crown className="h-3 w-3 text-amber-500" /> Հիմնական Ադմինի կողմից ակտիվացված
+                  </span>
+                )}
             </div>
             <p className="text-sm text-[hsl(var(--muted-foreground))]">
               {t.dashboard.welcome ? t.dashboard.welcome.replace("{name}", displayName) : `Welcome back, ${displayName}! Here's your business overview.`}

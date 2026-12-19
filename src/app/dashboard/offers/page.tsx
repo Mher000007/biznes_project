@@ -5,14 +5,47 @@ import { getApiUrl } from "@/lib/utils";
 import { useI18n } from "@/i18n";
 import axios from "axios";
 import Link from "next/link";
-import { Plus, Trash2, Edit2, Utensils, Users, MapPin, Tag, Lock, Loader2, AlertCircle, ChevronDown, Sparkles, Check, Layers, Briefcase } from "lucide-react";
+import {
+  Plus,
+  Trash2,
+  Edit2,
+  Utensils,
+  Users,
+  MapPin,
+  Tag,
+  Loader2,
+  AlertCircle,
+  ChevronDown,
+  Check,
+  Layers,
+  Briefcase,
+  ImagePlus,
+  Megaphone,
+  ExternalLink,
+  X,
+} from "lucide-react";
 import { LocationSelect } from "@/components/ui/LocationSelect";
 import MenuSetsManager from "@/components/dashboard/MenuSetsManager";
 import MenuLoyaltySettingsCard from "@/components/dashboard/MenuLoyaltySettingsCard";
+import {
+  OfferPricingMode,
+  OfferServiceKind,
+  SeatExtraService,
+  SeatFoodItem,
+  SERVICE_PRESET_TEMPLATES,
+} from "@/lib/seatPackages";
 
 interface Offer {
   _id: string;
   packageName: string;
+  pricingMode?: OfferPricingMode;
+  pricePerPerson?: number;
+  minGuests?: number;
+  maxGuests?: number;
+  image?: string;
+  description?: string;
+  foodItems?: SeatFoodItem[];
+  extraServices?: SeatExtraService[];
   dishes: string[];
   dishesEn?: string[];
   dishesRu?: string[];
@@ -24,6 +57,31 @@ interface Offer {
   cuisine?: string;
   entertainment?: string;
   amenities?: string[];
+}
+
+function compressOfferImage(file: File, maxWidth = 1280, maxHeight = 820, quality = 0.86): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onerror = () => reject(new Error("File read error"));
+    reader.onload = () => {
+      const img = new window.Image();
+      img.onerror = () => reject(new Error("Image decode error"));
+      img.onload = () => {
+        const scale = Math.min(1, maxWidth / img.width, maxHeight / img.height);
+        const w = Math.max(1, Math.round(img.width * scale));
+        const h = Math.max(1, Math.round(img.height * scale));
+        const canvas = document.createElement("canvas");
+        canvas.width = w;
+        canvas.height = h;
+        const ctx = canvas.getContext("2d");
+        if (!ctx) return resolve(String(reader.result || ""));
+        ctx.drawImage(img, 0, 0, w, h);
+        resolve(canvas.toDataURL("image/jpeg", quality));
+      };
+      img.src = String(reader.result || "");
+    };
+    reader.readAsDataURL(file);
+  });
 }
 
 type LangKey = 'hy' | 'en' | 'ru';
@@ -289,7 +347,7 @@ export default function DashboardOffers() {
       } catch { }
 
       if (typeof window !== "undefined") {
-        const profilesStr = window.localStorage.getItem("armbiz-business-profiles");
+        const profilesStr = window.localStorage.getItem("treeo-business-profiles");
         if (profilesStr) {
           try {
             const profiles = JSON.parse(profilesStr);
@@ -305,15 +363,26 @@ export default function DashboardOffers() {
   }, [currentUser]);
 
   const [editingId, setEditingId] = useState<string | null>(null);
+  const [businessMenu, setBusinessMenu] = useState<any[]>([]);
+  const [showMenuPicker, setShowMenuPicker] = useState(false);
+  const packageImageInputRef = useRef<HTMLInputElement>(null);
   const [formData, setFormData] = useState({
     packageName: "",
-    pax: 1 as number | string,
+    pricingMode: "per_person" as OfferPricingMode,
+    pricePerPerson: 15000 as number | string,
+    minGuests: 20 as number | string,
+    maxGuests: 200 as number | string,
+    pax: 20 as number | string,
     price: 0 as number | string,
+    image: "",
+    description: "",
     location: "",
     atmosphere: "family",
     cuisine: "armenian",
     entertainment: "none",
     amenities: [] as string[],
+    foodItems: [] as SeatFoodItem[],
+    extraServices: [] as SeatExtraService[],
     dishesString: "",
     dishesEnString: "",
     dishesRuString: "",
@@ -434,20 +503,24 @@ export default function DashboardOffers() {
       const h = { headers: { Authorization: `Bearer ${token}` } };
 
       let bId = businessId || (currentUser as any)?.businessId || (currentUser as any)?.business?._id;
+      let myBiz: any = null;
       if (!bId) {
         const bizRes = await axios.get(`${getApiUrl()}/businesses/me/all`, h);
-        bId = bizRes.data?.data?.[0]?._id;
+        myBiz = bizRes.data?.data?.[0] || null;
+        bId = myBiz?._id;
       }
 
       if (bId) {
         setBusinessId(bId);
-        // Fetch locations for dropdown
-        const locRes = await axios.get(`${getApiUrl()}/businesses/${bId}/locations`);
+        // Fetch locations, full business menu for 1-click dish import, and offers
+        const [locRes, res, fullBizRes] = await Promise.all([
+          axios.get(`${getApiUrl()}/businesses/${bId}/locations`),
+          axios.get(`${getApiUrl()}/offers/business/${bId}`),
+          myBiz ? Promise.resolve({ data: { data: myBiz } }) : axios.get(`${getApiUrl()}/businesses/${bId}`).catch(() => ({ data: { data: null } })),
+        ]);
         setLocations(locRes.data.data || []);
-
-        // Fetch offers
-        const res = await axios.get(`${getApiUrl()}/offers/business/${bId}`);
         setOffers(res.data.data || []);
+        setBusinessMenu(Array.isArray(fullBizRes.data?.data?.menu) ? fullBizRes.data.data.menu : []);
       }
     } catch (err) {
       console.error("Failed to fetch offers", err);
@@ -482,21 +555,66 @@ export default function DashboardOffers() {
     }
 
     try {
+      const seatPrice = Math.max(0, Number(formData.pricePerPerson) || 0);
+      const minG = Math.max(1, Number(formData.minGuests) || 10);
+      const maxG = Math.max(minG, Number(formData.maxGuests) || Math.max(minG, 200));
+      const cleanFoodItems = formData.foodItems
+        .filter((f) => f && f.name.trim())
+        .map((f, idx) => ({
+          ...f,
+          id: f.id || `food-${idx + 1}`,
+          name: f.name.trim(),
+          unitPriceDelta: Math.max(0, Number(f.unitPriceDelta) || 0),
+          maxQty: Math.max(1, Number(f.maxQty) || 3),
+        }));
+      const cleanServices = formData.extraServices
+        .filter((s) => s && s.name.trim())
+        .map((s, idx) => ({
+          ...s,
+          id: s.id || `svc-${idx + 1}`,
+          name: s.name.trim(),
+          price: Math.max(0, Number(s.price) || 0),
+        }));
+
+      const manualDishes = formData.dishesString.split(",").map((s) => s.trim()).filter(Boolean);
+      const resolvedDishes = cleanFoodItems.length > 0 ? cleanFoodItems.map((f) => f.name) : manualDishes;
+      const manualInclusions = hasInclusions ? formData.inclusionsString.split(",").map((s) => s.trim()).filter(Boolean) : [];
+      const resolvedInclusions = cleanServices.length > 0 ? cleanServices.map((s) => s.name) : manualInclusions;
+
+      if (resolvedDishes.length === 0) {
+        alert(
+          locale === "hy"
+            ? "Ավելացրեք առնվազն մեկ ուտեստ փաթեթի կազմի մեջ"
+            : locale === "ru"
+              ? "Добавьте хотя бы одно блюдо в состав пакета"
+              : "Please add at least one dish to the package"
+        );
+        return;
+      }
+
       const token = typeof window !== "undefined" ? window.localStorage.getItem("token") : null;
       const payload = {
         businessId,
         packageName: formData.packageName,
-        pax: formData.pax,
-        price: formData.price,
+        pricingMode: formData.pricingMode,
+        pricePerPerson: formData.pricingMode === "per_person" ? seatPrice : 0,
+        minGuests: formData.pricingMode === "per_person" ? minG : Math.max(1, Number(formData.pax) || 1),
+        maxGuests: formData.pricingMode === "per_person" ? maxG : Math.max(1, Number(formData.pax) || 1),
+        image: formData.image || undefined,
+        description: formData.description.trim() || undefined,
+        foodItems: cleanFoodItems,
+        extraServices: cleanServices,
+        pax: formData.pricingMode === "per_person" ? minG : Math.max(1, Number(formData.pax) || 1),
+        price: formData.pricingMode === "per_person" ? seatPrice * minG : Math.max(0, Number(formData.price) || 0),
         location: formData.location,
         atmosphere: formData.atmosphere,
         cuisine: formData.cuisine,
         entertainment: formData.entertainment,
         amenities: formData.amenities,
-        dishes: formData.dishesString.split(',').map(s => s.trim()).filter(Boolean),
+        dishes: resolvedDishes,
         dishesEn: formData.dishesEnString.split(',').map(s => s.trim()).filter(Boolean),
         dishesRu: formData.dishesRuString.split(',').map(s => s.trim()).filter(Boolean),
-        inclusions: hasInclusions ? formData.inclusionsString.split(',').map(s => s.trim()).filter(Boolean) : []
+        inclusions: resolvedInclusions,
       };
 
       if (editingId) {
@@ -530,17 +648,26 @@ export default function DashboardOffers() {
   const openAddModal = () => {
     setEditingId(null);
     setHasInclusions(false);
+    setShowMenuPicker(false);
     previousPrimaryText.current = "";
     setPrimaryLang('hy');
     setFormData({
       packageName: "",
-      pax: 1,
+      pricingMode: "per_person",
+      pricePerPerson: 15000,
+      minGuests: 20,
+      maxGuests: 200,
+      pax: 20,
       price: 0,
+      image: "",
+      description: "",
       location: locations.length > 0 ? locations[0].address : "",
       atmosphere: "family",
       cuisine: "armenian",
       entertainment: "none",
       amenities: [],
+      foodItems: [],
+      extraServices: [],
       dishesString: "",
       dishesEnString: "",
       dishesRuString: "",
@@ -551,25 +678,117 @@ export default function DashboardOffers() {
 
   const openEditModal = (offer: Offer) => {
     setEditingId(offer._id);
+    setShowMenuPicker(false);
     const hasInc = Boolean(offer.inclusions && offer.inclusions.length > 0);
     setHasInclusions(hasInc);
     const dishesArm = Array.isArray(offer.dishes) ? offer.dishes.join(", ") : "";
     previousPrimaryText.current = dishesArm;
+    const isPerPerson =
+      offer.pricingMode === "per_person" ||
+      (offer.pricingMode !== "flat_package" && (Number(offer.pricePerPerson) || 0) > 0);
+    const fallbackFoodItems: SeatFoodItem[] =
+      Array.isArray(offer.foodItems) && offer.foodItems.length > 0
+        ? offer.foodItems.map((f, idx) => ({
+            ...f,
+            id: f.id || `food-${idx + 1}`,
+            removable: f.removable !== false,
+            maxQty: f.maxQty || 3,
+            priceUnit: f.priceUnit === "fixed" ? "fixed" : "per_person",
+            unitPriceDelta: Number(f.unitPriceDelta) || 0,
+          }))
+        : (offer.dishes || []).map((name, idx) => ({
+            id: `food-${idx + 1}`,
+            name,
+            includedByDefault: true,
+            removable: true,
+            maxQty: 3,
+            priceUnit: "per_person",
+            unitPriceDelta: 0,
+          }));
+
     setFormData({
       packageName: offer.packageName || "",
+      pricingMode: isPerPerson ? "per_person" : "flat_package",
+      pricePerPerson: offer.pricePerPerson || 0,
+      minGuests: offer.minGuests || offer.pax || 10,
+      maxGuests: offer.maxGuests || Math.max(offer.minGuests || offer.pax || 10, 200),
       pax: offer.pax || 1,
       price: offer.price || 0,
+      image: offer.image || "",
+      description: offer.description || "",
       location: offer.location || (locations.length > 0 ? locations[0].address : ""),
       atmosphere: offer.atmosphere || "family",
       cuisine: offer.cuisine || "armenian",
       entertainment: offer.entertainment || "none",
       amenities: offer.amenities || [],
+      foodItems: fallbackFoodItems,
+      extraServices: Array.isArray(offer.extraServices) ? offer.extraServices : [],
       dishesString: dishesArm,
       dishesEnString: Array.isArray(offer.dishesEn) ? offer.dishesEn.join(", ") : "",
       dishesRuString: Array.isArray(offer.dishesRu) ? offer.dishesRu.join(", ") : "",
       inclusionsString: Array.isArray(offer.inclusions) ? offer.inclusions.join(", ") : ""
     });
     setIsModalOpen(true);
+  };
+
+  const addDishFromMenu = (dish: any) => {
+    const id = `food-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+    const newItem: SeatFoodItem = {
+      id,
+      name: String(dish.name || "").trim(),
+      category: dish.category || undefined,
+      weight: dish.weight || undefined,
+      image: dish.image || undefined,
+      includedByDefault: true,
+      removable: true,
+      maxQty: 3,
+      priceUnit: "per_person",
+      unitPriceDelta: Math.max(0, Number(dish.specialPrice ?? dish.price) || 0),
+    };
+    setFormData((prev) => ({
+      ...prev,
+      foodItems: [...prev.foodItems, newItem],
+    }));
+  };
+
+  const addEmptyFoodItem = () => {
+    const id = `food-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+    setFormData((prev) => ({
+      ...prev,
+      foodItems: [
+        ...prev.foodItems,
+        {
+          id,
+          name: "",
+          includedByDefault: true,
+          removable: true,
+          maxQty: 3,
+          priceUnit: "per_person",
+          unitPriceDelta: 1500,
+        },
+      ],
+    }));
+  };
+
+  const addServicePreset = (kind: OfferServiceKind) => {
+    const tpl = SERVICE_PRESET_TEMPLATES.find((t) => t.kind === kind) || SERVICE_PRESET_TEMPLATES[5];
+    const id = `svc-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+    const defaultName =
+      locale === "ru" ? tpl.defaultName.ru : locale === "en" ? tpl.defaultName.en : tpl.defaultName.hy;
+    setFormData((prev) => ({
+      ...prev,
+      extraServices: [
+        ...prev.extraServices,
+        {
+          id,
+          name: defaultName,
+          kind: tpl.kind,
+          price: tpl.suggestedPrice,
+          pricingType: tpl.defaultPricingType,
+          description: "",
+        },
+      ],
+    }));
   };
 
   if (loading) {
@@ -579,8 +798,6 @@ export default function DashboardOffers() {
       </div>
     );
   }
-
-  const isStarterPlan = !activePlan || activePlan === "start" || activePlan === "starter" || activePlan === "free" || activePlan === "basic";
 
   return (
     <div className="max-w-5xl mx-auto space-y-6">
@@ -631,33 +848,31 @@ export default function DashboardOffers() {
       {catalogTab === "dishes" && <MenuSetsManager mode="dishes" businessId={businessId} />}
       {catalogTab === "sets" && <MenuSetsManager mode="sets" businessId={businessId} />}
 
-      {catalogTab === "packages" && (isStarterPlan ? (
-        <div className="p-6 max-w-lg mx-auto mt-8">
-          <div className="bg-[hsl(var(--card))] border border-[hsl(var(--border))] rounded-3xl p-8 text-center shadow-xl">
-            <div className="w-16 h-16 bg-amber-500/10 border border-amber-500/20 rounded-2xl flex items-center justify-center mx-auto mb-4 text-amber-500 shadow-inner">
-              <Lock className="w-8 h-8" />
-            </div>
-            <h2 className="text-xl font-bold text-[hsl(var(--foreground))] mb-2">{offersT.lockedTitle || "Menus & Offers Feature Locked"}</h2>
-            <p className="text-xs sm:text-sm text-[hsl(var(--muted-foreground))] mb-6 leading-relaxed">
-              {offersT.lockedDesc || "The Menus & Offers feature is not available on the Start plan. Upgrade your plan to Pro or Premium to manage packages and menus."}
-            </p>
-            <Link href="/dashboard/settings" className="px-6 py-3 bg-emerald-500 hover:bg-emerald-600 text-white rounded-xl font-bold text-sm transition-all inline-block shadow-lg shadow-emerald-500/20 hover:scale-105">
-              {offersT.upgradeBtn || "Upgrade Plan"}
-            </Link>
-          </div>
-        </div>
-      ) : (
+      {catalogTab === "packages" && (
         <div className="space-y-6">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div>
-              <h2 className="text-2xl font-bold tracking-tight">{offersT.pageTitle || "Menus & Offers"}</h2>
-              <p className="text-[hsl(var(--muted-foreground))]">{offersT.pageSub || "Manage dining packages, set menus, and special banquet offers for AI search."}</p>
+              <h2 className="text-2xl font-bold tracking-tight">
+                {locale === "hy"
+                  ? "Միջոցառման և աթոռավճարով փաթեթներ"
+                  : locale === "ru"
+                    ? "Банкетные и посадочные пакеты"
+                    : offersT.pageTitle || "Banquet & Seat Packages"}
+              </h2>
+              <p className="text-sm text-[hsl(var(--muted-foreground))]">
+                {locale === "hy"
+                  ? "Ստեղծեք մարդավճարով (աթոռավճարով) կամ ֆիքսված փաթեթներ․ հաճախորդները կարող են դիտել, փոփոխել սնունդը, ավելացնել ծառայություններ և տեսնել գինը։"
+                  : locale === "ru"
+                    ? "Создавайте пакеты с оплатой за гостя: клиенты смогут менять блюда, добавлять услуги (фото, декор и др.) и видеть итоговую цену."
+                    : offersT.pageSub || "Create per-seat event packages where guests customize dishes & services with live pricing."}
+              </p>
             </div>
             <button
               onClick={openAddModal}
-              className="btn-primary py-2 px-4 rounded-xl flex items-center justify-center gap-2 whitespace-nowrap text-sm font-medium cursor-pointer"
+              className="btn-primary py-2.5 px-4 rounded-xl flex items-center justify-center gap-2 whitespace-nowrap text-sm font-medium cursor-pointer"
             >
-              <Plus className="h-4 w-4" /> {offersT.addPackage || "Add Package"}
+              <Plus className="h-4 w-4" />{" "}
+              {locale === "hy" ? "Ստեղծել Փաթեթ" : offersT.addPackage || "Add Package"}
             </button>
           </div>
 
@@ -666,7 +881,9 @@ export default function DashboardOffers() {
           <Utensils className="mx-auto h-10 w-10 text-[hsl(var(--muted-foreground))] mb-4" />
           <h3 className="text-lg font-semibold mb-2">{offersT.emptyTitle || "No packages yet"}</h3>
           <p className="text-[hsl(var(--muted-foreground))] max-w-sm mx-auto mb-6">
-            {offersT.emptySub || "Add your dining packages and menus to make them searchable by the AI assistant."}
+            {locale === "hy"
+              ? "Ավելացրեք ձեր առաջին աթոռավճարով կամ միջոցառման փաթեթը, որպեսզի հաճախորդները տեսնեն պայմանները և գովազդեք առաջին էջում։"
+              : offersT.emptySub || "Add your first event or seat-based package."}
           </p>
           <button onClick={openAddModal} className="btn-primary py-2 px-4 rounded-xl inline-flex items-center gap-2 cursor-pointer">
             <Plus className="h-4 w-4" /> {offersT.addFirstPackage || "Add Your First Package"}
@@ -674,109 +891,172 @@ export default function DashboardOffers() {
         </div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          {offers.map((offer) => (
-            <div key={offer._id} className="relative group rounded-2xl border border-[hsl(var(--border))] bg-[hsl(var(--card))] p-5 shadow-sm transition-all hover:border-[hsl(var(--primary))]/30 hover:shadow-md">
-              <div className="flex justify-between items-start mb-3">
-                <h3 className="font-semibold text-lg">{offer.packageName}</h3>
-                <div className="flex items-center gap-1.5">
-                  <button
-                    onClick={() => openEditModal(offer)}
-                    title={offersT.editModalTitle || "Edit"}
-                    className="text-amber-500 hover:text-amber-700 p-1 bg-amber-50 hover:bg-amber-100 rounded cursor-pointer transition-colors"
-                  >
-                    <Edit2 className="h-4 w-4" />
-                  </button>
-                  <button
-                    onClick={() => handleDelete(offer._id)}
-                    title={offersT.deleteConfirmBtn || "Delete"}
-                    className="text-red-500 hover:text-red-700 p-1 bg-red-50 hover:bg-red-100 rounded cursor-pointer transition-colors"
-                  >
-                    <Trash2 className="h-4 w-4" />
-                  </button>
-                </div>
-              </div>
+          {offers.map((offer) => {
+            const isPerPerson =
+              offer.pricingMode === "per_person" ||
+              (offer.pricingMode !== "flat_package" && (Number(offer.pricePerPerson) || 0) > 0);
+            const displayPrice = isPerPerson ? Number(offer.pricePerPerson) || 0 : Number(offer.price) || 0;
+            const foodList =
+              Array.isArray(offer.foodItems) && offer.foodItems.length > 0
+                ? offer.foodItems.map((f) => f.name)
+                : offer.dishes || [];
+            const serviceList =
+              Array.isArray(offer.extraServices) && offer.extraServices.length > 0
+                ? offer.extraServices
+                : [];
+            const guestLabel = isPerPerson
+              ? `${offer.minGuests || offer.pax || 10}–${offer.maxGuests || 200} ${locale === "hy" ? "անձ" : locale === "ru" ? "гостей" : "guests"}`
+              : `${offer.pax} ${offer.pax === 1 ? (offersT.person || "Person") : (offersT.persons || "Persons")}`;
 
-              <div className="space-y-3 text-sm text-[hsl(var(--muted-foreground))]">
-                {/* Price, Pax & Atmosphere Header Badges */}
-                <div className="flex items-center justify-between gap-2 flex-wrap pt-0.5">
-                  <div className="flex items-center gap-2">
-                    <div className="flex items-center gap-1.5 px-3 py-1 rounded-xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 font-bold border border-emerald-500/20 text-xs shadow-2xs">
-                      <Tag className="h-3.5 w-3.5 text-emerald-500" />
-                      <span>{offer.price.toLocaleString()} AMD</span>
-                    </div>
-
-                    <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-[hsl(var(--muted))] text-[hsl(var(--foreground))] font-semibold text-xs border border-[hsl(var(--border))]">
-                      <Users className="h-3.5 w-3.5 text-[hsl(var(--muted-foreground))]" />
-                      <span>{offer.pax} {offer.pax === 1 ? (offersT.person || "Person") : (offersT.persons || "Persons")}</span>
-                    </div>
-                  </div>
-
-                  {/* Atmosphere Badge */}
-                  {offer.atmosphere && (
-                    <span className={`text-[11px] font-semibold px-3 py-1 rounded-xl flex items-center gap-1.5 border transition-colors ${offer.atmosphere === 'family'
-                      ? 'bg-amber-500/10 border-amber-500/25 text-amber-700 dark:text-amber-300'
-                      : offer.atmosphere === 'friends'
-                        ? 'bg-[hsl(var(--muted))] border-[hsl(var(--border))] text-[hsl(var(--foreground))]'
-                        : 'bg-emerald-500/10 border-emerald-500/25 text-emerald-700 dark:text-emerald-300'
-                      }`}>
-                      <Sparkles className="w-3 h-3 shrink-0" strokeWidth={1.5} />
-                      <span>
-                        {offer.atmosphere === 'family'
-                          ? `👨‍👩‍👧‍👦 ${offersT.atmosphereFamily || 'Ընտանեկան'}`
-                          : offer.atmosphere === 'friends'
-                            ? `👥 ${offersT.atmosphereFriends || 'Ընկերական'}`
-                            : offer.atmosphere === 'romantic'
-                              ? `💖 ${offersT.atmosphereRomantic || 'Ռոմանտիկ'}`
-                              : `⚡ ${offersT.atmosphereActive || 'Ակտիվ'}`}
-                      </span>
+            return (
+            <div key={offer._id} className="relative group rounded-2xl border border-[hsl(var(--border))] bg-[hsl(var(--card))] overflow-hidden shadow-sm transition-all hover:border-[hsl(var(--primary))]/30 hover:shadow-md flex flex-col justify-between">
+              <div>
+                {offer.image && (
+                  <div className="h-36 w-full relative overflow-hidden bg-[hsl(var(--muted))]/40 border-b border-[hsl(var(--border))]">
+                    <img src={offer.image} alt={offer.packageName} className="w-full h-full object-cover" />
+                    <span className="absolute top-2.5 left-2.5 px-2.5 py-1 rounded-full text-[10px] font-bold bg-black/65 text-white backdrop-blur-sm">
+                      {isPerPerson
+                        ? locale === "hy" ? "Աթոռավճարով փաթեթ" : locale === "ru" ? "Оплата за гостя" : "Per-Seat Package"
+                        : locale === "hy" ? "Ֆիքսված փաթեթ" : locale === "ru" ? "Фикс. пакет" : "Fixed Package"}
                     </span>
-                  )}
-                </div>
-
-                {/* Styled Location Badge */}
-                <div className="flex items-center gap-2 text-xs bg-[hsl(var(--muted))]/40 border border-[hsl(var(--border))]/80 px-3 py-2 rounded-xl transition-all hover:bg-[hsl(var(--muted))]/70 group cursor-default" title={offer.location}>
-                  <div className="p-1 rounded-lg bg-[hsl(var(--primary))]/10 text-[hsl(var(--primary))] shrink-0 group-hover:scale-110 transition-transform">
-                    <MapPin className="w-3.5 h-3.5" />
-                  </div>
-                  <span className="truncate font-semibold text-[hsl(var(--foreground))] text-xs">
-                    {offer.location}
-                  </span>
-                </div>
-
-                {/* Dishes Summary */}
-                <div className="mt-3 pt-3 border-t border-[hsl(var(--border))]/60 space-y-1.5">
-                  <p className="font-bold text-[hsl(var(--foreground))] text-[11px] uppercase tracking-wider text-[hsl(var(--muted-foreground))] flex items-center gap-1.5">
-                    <Utensils className="w-3 h-3 text-[hsl(var(--primary))]" />
-                    <span>{offersT.dishesHeading || "Dishes"}</span>
-                  </p>
-                  <p className="line-clamp-2 text-xs font-medium text-[hsl(var(--foreground))] bg-[hsl(var(--muted))]/20 p-2 rounded-lg border border-[hsl(var(--border))]/40">
-                    🇦🇲 {offer.dishes.join(', ')}
-                  </p>
-                  {offer.dishesEn && offer.dishesEn.length > 0 && (
-                    <p className="line-clamp-2 text-xs text-[hsl(var(--muted-foreground))] pl-1">
-                      🇬🇧 {offer.dishesEn.join(', ')}
-                    </p>
-                  )}
-                  {offer.dishesRu && offer.dishesRu.length > 0 && (
-                    <p className="line-clamp-2 text-xs text-[hsl(var(--muted-foreground))] pl-1">
-                      🇷🇺 {offer.dishesRu.join(', ')}
-                    </p>
-                  )}
-                </div>
-
-                {offer.inclusions && offer.inclusions.length > 0 && (
-                  <div className="mt-2 pt-2 border-t border-[hsl(var(--border))]/40">
-                    <p className="font-bold text-[hsl(var(--foreground))] mb-1 text-[11px] uppercase tracking-wider text-[hsl(var(--muted-foreground))]">{offersT.inclusionsLabel || "Inclusions"}</p>
-                    <p className="line-clamp-2 text-xs">{offer.inclusions.join(', ')}</p>
                   </div>
                 )}
+
+                <div className="p-5">
+                  <div className="flex justify-between items-start gap-2 mb-3">
+                    <div>
+                      {!offer.image && (
+                        <span className="inline-block mb-1.5 px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border border-emerald-500/20">
+                          {isPerPerson
+                            ? locale === "hy" ? "Աթոռավճարով փաթեթ" : locale === "ru" ? "Оплата за гостя" : "Per-Seat Package"
+                            : locale === "hy" ? "Ֆիքսված փաթեթ" : locale === "ru" ? "Фикс. пакет" : "Fixed Package"}
+                        </span>
+                      )}
+                      <h3 className="font-semibold text-lg leading-snug">{offer.packageName}</h3>
+                      {offer.description && (
+                        <p className="text-xs text-[hsl(var(--muted-foreground))] mt-1 line-clamp-2">{offer.description}</p>
+                      )}
+                    </div>
+                    <div className="flex items-center gap-1.5 shrink-0">
+                      <button
+                        onClick={() => openEditModal(offer)}
+                        title={offersT.editModalTitle || "Edit"}
+                        className="text-amber-500 hover:text-amber-700 p-1.5 bg-amber-500/10 hover:bg-amber-500/20 rounded-lg cursor-pointer transition-colors"
+                      >
+                        <Edit2 className="h-4 w-4" />
+                      </button>
+                      <button
+                        onClick={() => handleDelete(offer._id)}
+                        title={offersT.deleteConfirmBtn || "Delete"}
+                        className="text-red-500 hover:text-red-700 p-1.5 bg-red-500/10 hover:bg-red-500/20 rounded-lg cursor-pointer transition-colors"
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </button>
+                    </div>
+                  </div>
+
+                  <div className="space-y-3 text-sm text-[hsl(var(--muted-foreground))]">
+                    {/* Price, Pax & Atmosphere Header Badges */}
+                    <div className="flex items-center justify-between gap-2 flex-wrap pt-0.5">
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <div className="flex items-center gap-1.5 px-3 py-1 rounded-xl bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 font-bold border border-emerald-500/20 text-xs">
+                          <Tag className="h-3.5 w-3.5 text-emerald-500" />
+                          <span>
+                            {displayPrice.toLocaleString()} AMD{isPerPerson ? (locale === "hy" ? " / 1 անձ" : locale === "ru" ? " / гость" : " / seat") : ""}
+                          </span>
+                        </div>
+
+                        <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-[hsl(var(--muted))] text-[hsl(var(--foreground))] font-semibold text-xs border border-[hsl(var(--border))]">
+                          <Users className="h-3.5 w-3.5 text-[hsl(var(--muted-foreground))]" />
+                          <span>{guestLabel}</span>
+                        </div>
+                      </div>
+
+                      {offer.atmosphere && (
+                        <span className="text-[11px] font-semibold px-2.5 py-1 rounded-xl bg-[hsl(var(--muted))]/60 border border-[hsl(var(--border))] text-[hsl(var(--foreground))]">
+                          {offer.atmosphere === 'family'
+                            ? `👨‍👩‍👧‍👦 ${offersT.atmosphereFamily || 'Ընտանեկան'}`
+                            : offer.atmosphere === 'friends'
+                              ? `👥 ${offersT.atmosphereFriends || 'Ընկերական'}`
+                              : offer.atmosphere === 'romantic'
+                                ? `💖 ${offersT.atmosphereRomantic || 'Ռոմանտիկ'}`
+                                : `⚡ ${offersT.atmosphereActive || 'Ակտիվ'}`}
+                        </span>
+                      )}
+                    </div>
+
+                    {/* Styled Location Badge */}
+                    <div className="flex items-center gap-2 text-xs bg-[hsl(var(--muted))]/40 border border-[hsl(var(--border))]/80 px-3 py-2 rounded-xl" title={offer.location}>
+                      <div className="p-1 rounded-lg bg-[hsl(var(--primary))]/10 text-[hsl(var(--primary))] shrink-0">
+                        <MapPin className="w-3.5 h-3.5" />
+                      </div>
+                      <span className="truncate font-semibold text-[hsl(var(--foreground))] text-xs">
+                        {offer.location}
+                      </span>
+                    </div>
+
+                    {/* Dishes Summary */}
+                    <div className="mt-2 pt-2.5 border-t border-[hsl(var(--border))]/60 space-y-1.5">
+                      <p className="font-bold text-[11px] uppercase tracking-wider text-[hsl(var(--muted-foreground))] flex items-center gap-1.5">
+                        <Utensils className="w-3 h-3 text-[hsl(var(--primary))]" />
+                        <span>
+                          {locale === "hy" ? `Մենյուի կազմ (${foodList.length})` : `${offersT.dishesHeading || "Dishes"} (${foodList.length})`}
+                        </span>
+                      </p>
+                      <p className="line-clamp-2 text-xs font-medium text-[hsl(var(--foreground))] bg-[hsl(var(--muted))]/20 p-2 rounded-lg border border-[hsl(var(--border))]/40">
+                        {foodList.join(', ')}
+                      </p>
+                    </div>
+
+                    {/* Extra Services Summary */}
+                    {(serviceList.length > 0 || (offer.inclusions && offer.inclusions.length > 0)) && (
+                      <div className="pt-2 border-t border-[hsl(var(--border))]/40 space-y-1.5">
+                        <p className="font-bold text-[11px] uppercase tracking-wider text-[hsl(var(--muted-foreground))]">
+                          {locale === "hy" ? "Լրացուցիչ ծառայություններ" : offersT.inclusionsLabel || "Services & Inclusions"}
+                        </p>
+                        {serviceList.length > 0 ? (
+                          <div className="flex flex-wrap gap-1.5">
+                            {serviceList.slice(0, 4).map((svc) => (
+                              <span
+                                key={svc.id}
+                                className="px-2 py-0.5 rounded-md text-[11px] font-medium bg-[hsl(var(--muted))]/60 text-[hsl(var(--foreground))] border border-[hsl(var(--border))]"
+                              >
+                                {svc.name} · {Number(svc.price || 0).toLocaleString()} ֏
+                              </span>
+                            ))}
+                          </div>
+                        ) : (
+                          <p className="line-clamp-2 text-xs">{offer.inclusions.join(', ')}</p>
+                        )}
+                      </div>
+                    )}
+                  </div>
+                </div>
+              </div>
+
+              {/* Card Action Footer: Explore Page + Advertise on Homepage */}
+              <div className="px-5 py-3 border-t border-[hsl(var(--border))] bg-[hsl(var(--muted))]/20 flex items-center justify-between gap-2 flex-wrap">
+                <Link
+                  href={`/packages/${offer._id}`}
+                  className="inline-flex items-center gap-1.5 text-xs font-semibold text-[hsl(var(--foreground))] hover:text-emerald-600 transition-colors"
+                >
+                  <ExternalLink className="w-3.5 h-3.5" />
+                  <span>{locale === "hy" ? "Բացել փաթեթի էջը" : locale === "ru" ? "Страница пакета" : "View Package Page"}</span>
+                </Link>
+                <Link
+                  href={`/dashboard/ads?promotePackage=${offer._id}`}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold bg-emerald-500/12 text-emerald-700 dark:text-emerald-300 border border-emerald-500/25 hover:bg-emerald-500 hover:text-white transition-all"
+                >
+                  <Megaphone className="w-3.5 h-3.5" />
+                  <span>{locale === "hy" ? "Գովազդել առաջին էջում" : locale === "ru" ? "Продвигать на главной" : "Promote on Homepage"}</span>
+                </Link>
               </div>
             </div>
-          ))}
+          );})}
         </div>
       )}
         </div>
-      ))}
+      )}
 
       {isModalOpen && (
         <div className="fixed inset-0 z-[9999] flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
@@ -786,44 +1066,206 @@ export default function DashboardOffers() {
               <button onClick={() => setIsModalOpen(false)} className="text-[hsl(var(--muted-foreground))] hover:text-[hsl(var(--foreground))] text-2xl leading-none cursor-pointer">&times;</button>
             </div>
             <div className="p-6 overflow-y-auto">
-              <form id="offerForm" onSubmit={handleSubmit} className="space-y-4">
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <div>
-                    <label className="block text-sm font-medium mb-1">{offersT.packageNameLabel || "Package Name"}</label>
-                    <input
-                      required
-                      type="text"
-                      placeholder={offersT.packageNamePlaceholder || "e.g. Silver Banquet"}
-                      value={formData.packageName}
-                      onChange={e => setFormData({ ...formData, packageName: e.target.value })}
-                      className="w-full rounded-xl border border-[hsl(var(--border))] bg-[hsl(var(--background))] px-4 py-2.5 text-sm outline-none focus:border-[hsl(var(--primary))] transition-colors"
-                    />
+              <form id="offerForm" onSubmit={handleSubmit} className="space-y-5">
+                {/* Package Cover Image + Name & Pricing Mode */}
+                <div className="grid grid-cols-1 md:grid-cols-12 gap-4 items-start">
+                  <div className="md:col-span-4 space-y-2">
+                    <label className="block text-xs font-bold uppercase tracking-wider text-[hsl(var(--muted-foreground))]">
+                      {locale === "hy" ? "Փաթեթի նկար" : locale === "ru" ? "Фото пакета" : "Package Cover"}
+                    </label>
+                    <div className="flex items-center gap-3">
+                      <div
+                        onClick={() => packageImageInputRef.current?.click()}
+                        className="w-24 h-24 rounded-2xl border-2 border-dashed border-[hsl(var(--border))] hover:border-emerald-500 transition-colors flex items-center justify-center overflow-hidden bg-[hsl(var(--muted))]/30 cursor-pointer shrink-0 relative"
+                      >
+                        {formData.image ? (
+                          <img src={formData.image} alt="Package cover" className="w-full h-full object-cover" />
+                        ) : (
+                          <div className="text-center p-2">
+                            <ImagePlus className="w-5 h-5 mx-auto text-[hsl(var(--muted-foreground))]" />
+                            <span className="text-[10px] text-[hsl(var(--muted-foreground))] block mt-1">
+                              {locale === "hy" ? "Ներբեռնել" : "Upload"}
+                            </span>
+                          </div>
+                        )}
+                      </div>
+                      <input
+                        ref={packageImageInputRef}
+                        type="file"
+                        accept="image/*"
+                        className="hidden"
+                        onChange={async (e) => {
+                          const file = e.target.files?.[0];
+                          if (!file) return;
+                          try {
+                            const compressed = await compressOfferImage(file);
+                            setFormData((prev) => ({ ...prev, image: compressed }));
+                          } catch {}
+                        }}
+                      />
+                      <div className="flex-1 min-w-0 space-y-1.5">
+                        <input
+                          type="text"
+                          placeholder="URL..."
+                          value={formData.image.startsWith("data:") ? "" : formData.image}
+                          onChange={(e) => setFormData({ ...formData, image: e.target.value })}
+                          className="w-full rounded-xl border border-[hsl(var(--border))] bg-[hsl(var(--background))] px-3 py-1.5 text-xs outline-none focus:border-emerald-500"
+                        />
+                        {formData.image && (
+                          <button
+                            type="button"
+                            onClick={() => setFormData({ ...formData, image: "" })}
+                            className="text-[11px] text-red-500 hover:underline cursor-pointer"
+                          >
+                            {locale === "hy" ? "Հեռացնել նկարը" : "Remove photo"}
+                          </button>
+                        )}
+                      </div>
+                    </div>
                   </div>
-                  <div>
-                    <label className="block text-sm font-medium mb-1">{offersT.paxLabel || "Number of People (Pax)"}</label>
-                    <input
-                      required
-                      type="number"
-                      min="1"
-                      value={formData.pax}
-                      onChange={e => setFormData({ ...formData, pax: e.target.value === '' ? '' : parseInt(e.target.value) || '' })}
-                      className="w-full rounded-xl border border-[hsl(var(--border))] bg-[hsl(var(--background))] px-4 py-2.5 text-sm outline-none focus:border-[hsl(var(--primary))] transition-colors"
-                    />
+
+                  <div className="md:col-span-8 space-y-3">
+                    <div>
+                      <label className="block text-sm font-medium mb-1">
+                        {offersT.packageNameLabel || (locale === "hy" ? "Փաթեթի անվանումը" : "Package Name")}
+                      </label>
+                      <input
+                        required
+                        type="text"
+                        placeholder={locale === "hy" ? "օր․ Հարսանեկան կամ Տոնական աթոռավճար 15,000 ֏" : offersT.packageNamePlaceholder || "e.g. Classic Banquet Per-Seat"}
+                        value={formData.packageName}
+                        onChange={e => setFormData({ ...formData, packageName: e.target.value })}
+                        className="w-full rounded-xl border border-[hsl(var(--border))] bg-[hsl(var(--background))] px-4 py-2.5 text-sm outline-none focus:border-[hsl(var(--primary))] transition-colors"
+                      />
+                    </div>
+
+                    {/* Pricing Mode Switcher */}
+                    <div>
+                      <label className="block text-xs font-bold uppercase tracking-wider text-[hsl(var(--muted-foreground))] mb-1.5">
+                        {locale === "hy" ? "Հաշվարկի ձևաչափ" : locale === "ru" ? "Тип тарифа" : "Pricing Format"}
+                      </label>
+                      <div className="grid grid-cols-2 gap-2 p-1 rounded-xl bg-[hsl(var(--muted))]/40 border border-[hsl(var(--border))]">
+                        <button
+                          type="button"
+                          onClick={() => setFormData({ ...formData, pricingMode: "per_person" })}
+                          className={`px-3 py-2 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+                            formData.pricingMode === "per_person"
+                              ? "bg-emerald-500 text-white shadow-sm"
+                              : "text-[hsl(var(--muted-foreground))] hover:text-[hsl(var(--foreground))]"
+                          }`}
+                        >
+                          {locale === "hy" ? "Մարդավճարով (1 անձ)" : locale === "ru" ? "За человека (посадка)" : "Per Person (Seat Fee)"}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setFormData({ ...formData, pricingMode: "flat_package" })}
+                          className={`px-3 py-2 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+                            formData.pricingMode === "flat_package"
+                              ? "bg-[hsl(var(--foreground))] text-[hsl(var(--background))] shadow-sm"
+                              : "text-[hsl(var(--muted-foreground))] hover:text-[hsl(var(--foreground))]"
+                          }`}
+                        >
+                          {locale === "hy" ? "Ընդհանուր ֆիքսված գին" : locale === "ru" ? "Фикс. за пакет" : "Flat Package Price"}
+                        </button>
+                      </div>
+                    </div>
                   </div>
                 </div>
 
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                  <div>
-                    <label className="block text-sm font-medium mb-1">{offersT.priceLabel || "Total Price (AMD)"}</label>
-                    <input
-                      required
-                      type="number"
-                      min="0"
-                      value={formData.price}
-                      onChange={e => setFormData({ ...formData, price: e.target.value === '' ? '' : parseInt(e.target.value) || 0 })}
-                      className="w-full rounded-xl border border-[hsl(var(--border))] bg-[hsl(var(--background))] px-4 py-2.5 text-sm outline-none focus:border-[hsl(var(--primary))] transition-colors"
-                    />
+                {/* Description */}
+                <div>
+                  <label className="block text-sm font-medium mb-1">
+                    {locale === "hy" ? "Փաթեթի նկարագրություն" : locale === "ru" ? "Описание пакета" : "Package Description"}
+                  </label>
+                  <textarea
+                    rows={2}
+                    placeholder={locale === "hy"
+                      ? "Նկարագրեք՝ ինչ է ներառում աթոռավճարը, սպասարկման պայմանները, սրահի հնարավորությունները..."
+                      : "Describe what is included in the seat rate, hall conditions, dining experience..."}
+                    value={formData.description}
+                    onChange={(e) => setFormData({ ...formData, description: e.target.value })}
+                    className="w-full rounded-xl border border-[hsl(var(--border))] bg-[hsl(var(--background))] px-4 py-2 text-sm outline-none focus:border-[hsl(var(--primary))] resize-none"
+                  />
+                </div>
+
+                {/* Price & Guests Row */}
+                {formData.pricingMode === "per_person" ? (
+                  <div className="p-4 rounded-2xl border border-emerald-500/25 bg-emerald-500/5 space-y-3">
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                      <div>
+                        <label className="block text-xs font-bold mb-1">
+                          {locale === "hy" ? "Աթոռավճար 1 անձի համար (AMD) *" : locale === "ru" ? "Цена за 1 гостя (AMD) *" : "Price Per Person (AMD) *"}
+                        </label>
+                        <input
+                          required
+                          type="number"
+                          min="0"
+                          value={formData.pricePerPerson}
+                          onChange={(e) => setFormData({ ...formData, pricePerPerson: e.target.value === "" ? "" : Math.max(0, parseInt(e.target.value, 10) || 0) })}
+                          className="w-full rounded-xl border border-[hsl(var(--border))] bg-[hsl(var(--background))] px-3.5 py-2.5 text-sm font-bold outline-none focus:border-emerald-500"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-xs font-bold mb-1">
+                          {locale === "hy" ? "Նվազագույն հյուրեր *" : locale === "ru" ? "Мин. гостей *" : "Min Guests *"}
+                        </label>
+                        <input
+                          required
+                          type="number"
+                          min="1"
+                          value={formData.minGuests}
+                          onChange={(e) => setFormData({ ...formData, minGuests: e.target.value === "" ? "" : Math.max(1, parseInt(e.target.value, 10) || 1) })}
+                          className="w-full rounded-xl border border-[hsl(var(--border))] bg-[hsl(var(--background))] px-3.5 py-2.5 text-sm outline-none focus:border-emerald-500"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-xs font-bold mb-1">
+                          {locale === "hy" ? "Առավելագույն հյուրեր *" : locale === "ru" ? "Макс. гостей *" : "Max Guests *"}
+                        </label>
+                        <input
+                          required
+                          type="number"
+                          min="1"
+                          value={formData.maxGuests}
+                          onChange={(e) => setFormData({ ...formData, maxGuests: e.target.value === "" ? "" : Math.max(1, parseInt(e.target.value, 10) || 1) })}
+                          className="w-full rounded-xl border border-[hsl(var(--border))] bg-[hsl(var(--background))] px-3.5 py-2.5 text-sm outline-none focus:border-emerald-500"
+                        />
+                      </div>
+                    </div>
+                    <p className="text-[11px] text-emerald-700 dark:text-emerald-300 font-medium">
+                      {locale === "hy"
+                        ? `Հաշվարկի օրինակ՝ ${(Number(formData.pricePerPerson) || 0).toLocaleString()} ֏ / 1 անձ • ${Number(formData.minGuests) || 1} անձի դեպքում՝ ${((Number(formData.pricePerPerson) || 0) * (Number(formData.minGuests) || 1)).toLocaleString()} ֏`
+                        : `Example: ${(Number(formData.pricePerPerson) || 0).toLocaleString()} AMD × ${Number(formData.minGuests) || 1} guests = ${((Number(formData.pricePerPerson) || 0) * (Number(formData.minGuests) || 1)).toLocaleString()} AMD`}
+                    </p>
                   </div>
+                ) : (
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div>
+                      <label className="block text-sm font-medium mb-1">{offersT.paxLabel || "Number of People (Pax)"}</label>
+                      <input
+                        required
+                        type="number"
+                        min="1"
+                        value={formData.pax}
+                        onChange={e => setFormData({ ...formData, pax: e.target.value === '' ? '' : parseInt(e.target.value) || '' })}
+                        className="w-full rounded-xl border border-[hsl(var(--border))] bg-[hsl(var(--background))] px-4 py-2.5 text-sm outline-none focus:border-[hsl(var(--primary))] transition-colors"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-sm font-medium mb-1">{offersT.priceLabel || "Total Price (AMD)"}</label>
+                      <input
+                        required
+                        type="number"
+                        min="0"
+                        value={formData.price}
+                        onChange={e => setFormData({ ...formData, price: e.target.value === '' ? '' : parseInt(e.target.value) || 0 })}
+                        className="w-full rounded-xl border border-[hsl(var(--border))] bg-[hsl(var(--background))] px-4 py-2.5 text-sm outline-none focus:border-[hsl(var(--primary))] transition-colors"
+                      />
+                    </div>
+                  </div>
+                )}
+
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   {/* CUSTOM LOCATION DROPDOWN */}
                   <div className="relative" ref={locationRef}>
                     <label className="block text-sm font-medium mb-1">{offersT.locationLabel || "Location"}</label>
@@ -972,12 +1414,345 @@ export default function DashboardOffers() {
                   </div>
                 </div>
 
-                {/* DISHES SECTION */}
+                {/* INTERACTIVE FOOD ITEMS BUILDER */}
+                <div className="space-y-3 pt-4 border-t border-[hsl(var(--border))]/60">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                      <h4 className="text-sm font-bold text-[hsl(var(--foreground))]">
+                        {locale === "hy"
+                          ? "Փաթեթի սնունդ և ուտեստներ (կարգավորվող)"
+                          : locale === "ru"
+                            ? "Блюда пакета (настраиваемые гостем)"
+                            : "Package Food & Dishes (Guest Adjustable)"}
+                      </h4>
+                      <p className="text-[11px] text-[hsl(var(--muted-foreground))]">
+                        {locale === "hy"
+                          ? "Նշեք՝ որ ուտեստն է ներառված աթոռավճարի մեջ և որքան կփոխվի գինը, երբ հաճախորդը ավելացնի կամ պակասեցնի այն։"
+                          : "Mark which dishes are included in the seat fee and the ± price adjustment when a guest adds or removes each dish."}
+                      </p>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      {businessMenu.length > 0 && (
+                        <button
+                          type="button"
+                          onClick={() => setShowMenuPicker((v) => !v)}
+                          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-[hsl(var(--border))] bg-[hsl(var(--muted))]/40 hover:bg-[hsl(var(--muted))] text-xs font-semibold cursor-pointer"
+                        >
+                          <Utensils className="w-3.5 h-3.5 text-emerald-500" />
+                          <span>{locale === "hy" ? "Վերցնել իմ մենյուից" : "Pick from Menu"}</span>
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        onClick={addEmptyFoodItem}
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-500 text-white text-xs font-bold hover:bg-emerald-600 cursor-pointer"
+                      >
+                        <Plus className="w-3.5 h-3.5" />
+                        <span>{locale === "hy" ? "Ավելացնել ուտեստ" : "Add Dish"}</span>
+                      </button>
+                    </div>
+                  </div>
+
+                  {showMenuPicker && businessMenu.length > 0 && (
+                    <div className="p-3 rounded-xl border border-[hsl(var(--border))] bg-[hsl(var(--muted))]/25 space-y-2">
+                      <div className="flex items-center justify-between text-xs font-semibold">
+                        <span>{locale === "hy" ? "Սեղմեք՝ փաթեթի մեջ ավելացնելու համար" : "Click a dish to add to package"}</span>
+                        <button type="button" onClick={() => setShowMenuPicker(false)} className="text-[hsl(var(--muted-foreground))] hover:text-[hsl(var(--foreground))] cursor-pointer">
+                          <X className="w-4 h-4" />
+                        </button>
+                      </div>
+                      <div className="flex flex-wrap gap-1.5 max-h-40 overflow-y-auto">
+                        {businessMenu.map((dish: any, i: number) => (
+                          <button
+                            key={dish._id || i}
+                            type="button"
+                            onClick={() => addDishFromMenu(dish)}
+                            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-[hsl(var(--border))] bg-[hsl(var(--background))] hover:border-emerald-500 text-xs font-medium cursor-pointer"
+                          >
+                            <Plus className="w-3 h-3 text-emerald-500" />
+                            <span>{dish.name}</span>
+                            <span className="text-[10px] text-[hsl(var(--muted-foreground))] tabular-nums">
+                              {(Number(dish.specialPrice ?? dish.price) || 0).toLocaleString()} ֏
+                            </span>
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
+                  {formData.foodItems.length > 0 && (
+                    <div className="space-y-2.5">
+                      {formData.foodItems.map((item, idx) => (
+                        <div key={item.id || idx} className="p-3 rounded-xl border border-[hsl(var(--border))] bg-[hsl(var(--background))]/70 space-y-2.5">
+                          <div className="grid grid-cols-1 sm:grid-cols-12 gap-2.5 items-end">
+                            <div className="sm:col-span-5">
+                              <label className="block text-[10px] font-bold uppercase text-[hsl(var(--muted-foreground))] mb-1">
+                                {locale === "hy" ? "Ուտեստի անվանում *" : "Dish Name *"}
+                              </label>
+                              <input
+                                type="text"
+                                placeholder={locale === "hy" ? "օր․ Խոզի խորոված" : "Dish name"}
+                                value={item.name}
+                                onChange={(e) => {
+                                  const next = [...formData.foodItems];
+                                  next[idx] = { ...next[idx], name: e.target.value };
+                                  setFormData({ ...formData, foodItems: next });
+                                }}
+                                className="w-full rounded-lg border border-[hsl(var(--border))] bg-[hsl(var(--background))] px-3 py-1.5 text-xs outline-none focus:border-emerald-500"
+                              />
+                            </div>
+                            <div className="sm:col-span-3">
+                              <label className="block text-[10px] font-bold uppercase text-[hsl(var(--muted-foreground))] mb-1">
+                                {locale === "hy" ? "Քաշ / Չափ" : "Weight / Portion"}
+                              </label>
+                              <input
+                                type="text"
+                                placeholder={locale === "hy" ? "250 գ" : "250 g"}
+                                value={item.weight || ""}
+                                onChange={(e) => {
+                                  const next = [...formData.foodItems];
+                                  next[idx] = { ...next[idx], weight: e.target.value };
+                                  setFormData({ ...formData, foodItems: next });
+                                }}
+                                className="w-full rounded-lg border border-[hsl(var(--border))] bg-[hsl(var(--background))] px-3 py-1.5 text-xs outline-none focus:border-emerald-500"
+                              />
+                            </div>
+                            <div className="sm:col-span-3">
+                              <label className="block text-[10px] font-bold uppercase text-[hsl(var(--muted-foreground))] mb-1">
+                                {locale === "hy" ? "Գնային փոփոխություն (± ֏)" : "Price Delta (± AMD)"}
+                              </label>
+                              <input
+                                type="number"
+                                min="0"
+                                value={item.unitPriceDelta}
+                                onChange={(e) => {
+                                  const next = [...formData.foodItems];
+                                  next[idx] = { ...next[idx], unitPriceDelta: Math.max(0, Number(e.target.value) || 0) };
+                                  setFormData({ ...formData, foodItems: next });
+                                }}
+                                className="w-full rounded-lg border border-[hsl(var(--border))] bg-[hsl(var(--background))] px-3 py-1.5 text-xs font-semibold outline-none focus:border-emerald-500"
+                              />
+                            </div>
+                            <div className="sm:col-span-1 flex justify-end">
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setFormData({
+                                    ...formData,
+                                    foodItems: formData.foodItems.filter((_, i) => i !== idx),
+                                  });
+                                }}
+                                className="p-1.5 rounded-lg text-red-500 hover:bg-red-500/10 cursor-pointer"
+                              >
+                                <Trash2 className="w-4 h-4" />
+                              </button>
+                            </div>
+                          </div>
+
+                          <div className="flex flex-wrap items-center gap-3 text-[11px] pt-1">
+                            <label className="inline-flex items-center gap-1.5 cursor-pointer select-none">
+                              <input
+                                type="checkbox"
+                                checked={item.includedByDefault}
+                                onChange={(e) => {
+                                  const next = [...formData.foodItems];
+                                  next[idx] = { ...next[idx], includedByDefault: e.target.checked };
+                                  setFormData({ ...formData, foodItems: next });
+                                }}
+                                className="rounded border-[hsl(var(--border))] accent-emerald-500"
+                              />
+                              <span className="font-semibold text-[hsl(var(--foreground))]">
+                                {locale === "hy" ? "Ներառված է բազային աթոռավճարում" : "Included in seat fee"}
+                              </span>
+                            </label>
+
+                            <label className="inline-flex items-center gap-1.5 cursor-pointer select-none">
+                              <input
+                                type="checkbox"
+                                checked={item.removable}
+                                onChange={(e) => {
+                                  const next = [...formData.foodItems];
+                                  next[idx] = { ...next[idx], removable: e.target.checked };
+                                  setFormData({ ...formData, foodItems: next });
+                                }}
+                                className="rounded border-[hsl(var(--border))] accent-emerald-500"
+                              />
+                              <span className="text-[hsl(var(--muted-foreground))]">
+                                {locale === "hy" ? "Հաճախորդը կարող է հանել" : "Removable by guest"}
+                              </span>
+                            </label>
+
+                            <div className="inline-flex items-center gap-1.5 ml-auto">
+                              <span className="text-[hsl(var(--muted-foreground))]">
+                                {locale === "hy" ? "Հաշվարկը՝" : "Unit:"}
+                              </span>
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  const next = [...formData.foodItems];
+                                  next[idx] = { ...next[idx], priceUnit: "per_person" };
+                                  setFormData({ ...formData, foodItems: next });
+                                }}
+                                className={`px-2 py-0.5 rounded-md font-semibold cursor-pointer ${
+                                  item.priceUnit === "per_person"
+                                    ? "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300"
+                                    : "bg-[hsl(var(--muted))]/50 text-[hsl(var(--muted-foreground))]"
+                                }`}
+                              >
+                                {locale === "hy" ? "1 անձի համար" : "Per person"}
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  const next = [...formData.foodItems];
+                                  next[idx] = { ...next[idx], priceUnit: "fixed" };
+                                  setFormData({ ...formData, foodItems: next });
+                                }}
+                                className={`px-2 py-0.5 rounded-md font-semibold cursor-pointer ${
+                                  item.priceUnit === "fixed"
+                                    ? "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300"
+                                    : "bg-[hsl(var(--muted))]/50 text-[hsl(var(--muted-foreground))]"
+                                }`}
+                              >
+                                {locale === "hy" ? "Ընդհանուր միջոցառման" : "Fixed / Event"}
+                              </button>
+                            </div>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+
+                {/* EXTRA EVENT SERVICES BUILDER */}
+                <div className="space-y-3 pt-4 border-t border-[hsl(var(--border))]/60">
+                  <div>
+                    <h4 className="text-sm font-bold text-[hsl(var(--foreground))]">
+                      {locale === "hy"
+                        ? "Լրացուցիչ միջոցառման ծառայություններ (Նկարահանում, Զարդարանք, DJ...)"
+                        : locale === "ru"
+                          ? "Дополнительные услуги (Фото, декор, музыка...)"
+                          : "Optional Event Services (Photo, Decor, DJ...)"}
+                    </h4>
+                    <p className="text-[11px] text-[hsl(var(--muted-foreground))]">
+                      {locale === "hy"
+                        ? "Հաճախորդը կկարողանա նշել իր նախընտրած լրացուցիչ ծառայությունները փաթեթի էջում և տեսնել վերջնական արժեքը։"
+                        : "Guests can toggle any of these add-on services inside the package explorer."}
+                    </p>
+                  </div>
+
+                  <div className="flex flex-wrap gap-1.5">
+                    {SERVICE_PRESET_TEMPLATES.map((tpl) => (
+                      <button
+                        key={tpl.kind}
+                        type="button"
+                        onClick={() => addServicePreset(tpl.kind)}
+                        className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-[hsl(var(--border))] bg-[hsl(var(--muted))]/30 hover:border-emerald-500 text-xs font-semibold cursor-pointer transition-colors"
+                      >
+                        <Plus className="w-3 h-3 text-emerald-500" />
+                        <span>{locale === "ru" ? tpl.label.ru : locale === "en" ? tpl.label.en : tpl.label.hy}</span>
+                      </button>
+                    ))}
+                  </div>
+
+                  {formData.extraServices.length > 0 && (
+                    <div className="space-y-2.5">
+                      {formData.extraServices.map((svc, idx) => (
+                        <div key={svc.id || idx} className="p-3 rounded-xl border border-[hsl(var(--border))] bg-[hsl(var(--background))]/70 grid grid-cols-1 sm:grid-cols-12 gap-2.5 items-end">
+                          <div className="sm:col-span-5">
+                            <label className="block text-[10px] font-bold uppercase text-[hsl(var(--muted-foreground))] mb-1">
+                              {locale === "hy" ? "Ծառայության անվանում *" : "Service Name *"}
+                            </label>
+                            <input
+                              type="text"
+                              value={svc.name}
+                              onChange={(e) => {
+                                const next = [...formData.extraServices];
+                                next[idx] = { ...next[idx], name: e.target.value };
+                                setFormData({ ...formData, extraServices: next });
+                              }}
+                              className="w-full rounded-lg border border-[hsl(var(--border))] bg-[hsl(var(--background))] px-3 py-1.5 text-xs outline-none focus:border-emerald-500"
+                            />
+                          </div>
+                          <div className="sm:col-span-3">
+                            <label className="block text-[10px] font-bold uppercase text-[hsl(var(--muted-foreground))] mb-1">
+                              {locale === "hy" ? "Արժեք (AMD)" : "Price (AMD)"}
+                            </label>
+                            <input
+                              type="number"
+                              min="0"
+                              value={svc.price}
+                              onChange={(e) => {
+                                const next = [...formData.extraServices];
+                                next[idx] = { ...next[idx], price: Math.max(0, Number(e.target.value) || 0) };
+                                setFormData({ ...formData, extraServices: next });
+                              }}
+                              className="w-full rounded-lg border border-[hsl(var(--border))] bg-[hsl(var(--background))] px-3 py-1.5 text-xs font-semibold outline-none focus:border-emerald-500"
+                            />
+                          </div>
+                          <div className="sm:col-span-3">
+                            <label className="block text-[10px] font-bold uppercase text-[hsl(var(--muted-foreground))] mb-1">
+                              {locale === "hy" ? "Հաշվարկ" : "Billing"}
+                            </label>
+                            <div className="flex gap-1">
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  const next = [...formData.extraServices];
+                                  next[idx] = { ...next[idx], pricingType: "fixed" };
+                                  setFormData({ ...formData, extraServices: next });
+                                }}
+                                className={`flex-1 py-1.5 rounded-lg text-[11px] font-semibold cursor-pointer border ${
+                                  svc.pricingType === "fixed"
+                                    ? "bg-emerald-500/15 border-emerald-500/40 text-emerald-700 dark:text-emerald-300"
+                                    : "border-[hsl(var(--border))] text-[hsl(var(--muted-foreground))]"
+                                }`}
+                              >
+                                {locale === "hy" ? "Ընդհանուր" : "Fixed"}
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  const next = [...formData.extraServices];
+                                  next[idx] = { ...next[idx], pricingType: "per_person" };
+                                  setFormData({ ...formData, extraServices: next });
+                                }}
+                                className={`flex-1 py-1.5 rounded-lg text-[11px] font-semibold cursor-pointer border ${
+                                  svc.pricingType === "per_person"
+                                    ? "bg-emerald-500/15 border-emerald-500/40 text-emerald-700 dark:text-emerald-300"
+                                    : "border-[hsl(var(--border))] text-[hsl(var(--muted-foreground))]"
+                                }`}
+                              >
+                                {locale === "hy" ? "1 անձ" : "/seat"}
+                              </button>
+                            </div>
+                          </div>
+                          <div className="sm:col-span-1 flex justify-end">
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setFormData({
+                                  ...formData,
+                                  extraServices: formData.extraServices.filter((_, i) => i !== idx),
+                                });
+                              }}
+                              className="p-1.5 rounded-lg text-red-500 hover:bg-red-500/10 cursor-pointer"
+                            >
+                              <Trash2 className="w-4 h-4" />
+                            </button>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+
+                {/* DISHES SUMMARY / AI KEYWORDS (Optional when interactive dishes are configured) */}
                 <div className="space-y-3 pt-3 border-t border-[hsl(var(--border))]/60">
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-1">
                     <div>
                       <h4 className="text-sm font-bold text-[hsl(var(--foreground))]">
-                        {offersT.dishesLabel || "Dishes Included"}
+                        {locale === "hy" ? "Ամփոփ ցանկ և AI որոնման բառեր (ըստ ցանկության)" : offersT.dishesLabel || "Dishes Included"}
                       </h4>
                     </div>
                     {isTranslating && (
@@ -1031,8 +1806,8 @@ export default function DashboardOffers() {
                           </div>
 
                           <textarea
-                            required
-                            rows={3}
+                            required={formData.foodItems.length === 0}
+                            rows={2}
                             value={value}
                             onChange={(e) => {
                               const val = e.target.value;

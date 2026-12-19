@@ -19,19 +19,26 @@ import {
 } from '../utils/tokenUtils.js';
 import { normalizePhoneE164, validateEmail, validatePhone } from '../utils/validators.js';
 
+function isPersistentConsoleRole(role?: string): boolean {
+  return role === 'admin' || role === 'staff';
+}
+
 // ─── Helper: Cookie Options ──────────────────────────────────────────────────
-function getCookieOptions(isRefreshToken = false) {
+function getCookieOptions(isRefreshToken = false, isPersistentConsole = false) {
   const isProduction = process.env.NODE_ENV === 'production';
   const sameSiteSetting = (process.env.COOKIE_SAME_SITE as 'lax' | 'strict' | 'none') || (isProduction ? 'none' : 'lax');
   const refreshPath = process.env.COOKIE_REFRESH_PATH || '/';
+  const persistentMs = 365 * 24 * 60 * 60 * 1000;
   return {
     httpOnly: true,
     secure: isProduction,
     sameSite: sameSiteSetting,
     path: isRefreshToken ? refreshPath : '/',
-    ...(isRefreshToken
-      ? { maxAge: 7 * 24 * 60 * 60 * 1000 }
-      : { maxAge: 15 * 60 * 1000 }),
+    ...(isPersistentConsole
+      ? { maxAge: persistentMs }
+      : isRefreshToken
+        ? { maxAge: 7 * 24 * 60 * 60 * 1000 }
+        : { maxAge: 15 * 60 * 1000 }),
   };
 }
 
@@ -52,6 +59,7 @@ function validatePasswordPolicy(password: string): { valid: boolean; message?: s
 }
 
 function signAccessToken(user: IUser) {
+  const expiresIn = isPersistentConsoleRole(user.role) ? '3650d' : '15m';
   return jwt.sign(
     {
       id: user._id,
@@ -63,7 +71,7 @@ function signAccessToken(user: IUser) {
       staffTitle: user.staffTitle,
     },
     getJwtSecret(),
-    { expiresIn: '15m' }
+    { expiresIn }
   );
 }
 
@@ -72,11 +80,12 @@ function sha256Hex(value: string): string {
 }
 
 export async function createAndSetTokens(res: Response, user: IUser, req?: Request) {
+  const persistent = isPersistentConsoleRole(user.role);
   const accessToken = signAccessToken(user);
   const refreshTokenRaw = crypto.randomBytes(40).toString('hex');
   const tokenHash = sha256Hex(refreshTokenRaw);
 
-  const expiresAt = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000);
+  const expiresAt = new Date(Date.now() + (persistent ? 365 : 7) * 24 * 60 * 60 * 1000);
   const userAgent = req?.headers['user-agent'] ? String(req.headers['user-agent']).slice(0, 220) : undefined;
   const ipAddress = req?.ip ? String(req.ip).slice(0, 64) : undefined;
 
@@ -89,8 +98,8 @@ export async function createAndSetTokens(res: Response, user: IUser, req?: Reque
     expiresAt,
   });
 
-  res.cookie('armbiz_at', accessToken, getCookieOptions(false));
-  res.cookie('armbiz_rt', refreshTokenRaw, getCookieOptions(true));
+  res.cookie('treeo_at', accessToken, getCookieOptions(false, persistent));
+  res.cookie('treeo_rt', refreshTokenRaw, getCookieOptions(true, persistent));
 
   return accessToken;
 }
@@ -100,13 +109,13 @@ export function clearAuthCookies(res: Response) {
   const sameSiteSetting = (process.env.COOKIE_SAME_SITE as 'lax' | 'strict' | 'none') || (isProduction ? 'none' : 'lax');
   const refreshPath = process.env.COOKIE_REFRESH_PATH || '/';
 
-  res.clearCookie('armbiz_at', {
+  res.clearCookie('treeo_at', {
     httpOnly: true,
     secure: isProduction,
     sameSite: sameSiteSetting,
     path: '/',
   });
-  res.clearCookie('armbiz_rt', {
+  res.clearCookie('treeo_rt', {
     httpOnly: true,
     secure: isProduction,
     sameSite: sameSiteSetting,
@@ -444,7 +453,7 @@ export const login = asyncHandler(async (req: Request, res: Response): Promise<v
 
 // ─── Logout ───────────────────────────────────────────────────────────────────
 export const logout = asyncHandler(async (req: Request, res: Response): Promise<void> => {
-  const refreshTokenRaw = req.cookies?.armbiz_rt;
+  const refreshTokenRaw = req.cookies?.treeo_rt;
   if (refreshTokenRaw) {
     const tokenHash = crypto.createHash('sha256').update(refreshTokenRaw).digest('hex');
     await RefreshToken.updateOne({ tokenHash }, { isRevoked: true });
@@ -455,7 +464,7 @@ export const logout = asyncHandler(async (req: Request, res: Response): Promise<
 
 // ─── Refresh Token ────────────────────────────────────────────────────────────
 export const refreshTokenHandler = asyncHandler(async (req: Request, res: Response): Promise<void> => {
-  const refreshTokenRaw = req.cookies?.armbiz_rt;
+  const refreshTokenRaw = req.cookies?.treeo_rt;
   if (!refreshTokenRaw) {
     clearAuthCookies(res);
     res.status(401).json({ success: false, message: 'Refresh token required' });
@@ -491,10 +500,11 @@ export const refreshTokenHandler = asyncHandler(async (req: Request, res: Respon
     return;
   }
 
-  await createAndSetTokens(res, user, req);
+  const accessToken = await createAndSetTokens(res, user, req);
 
   res.status(200).json({
     success: true,
+    token: accessToken,
     user: userPayload(user),
   });
 });
@@ -509,8 +519,21 @@ export const getCurrentUser = asyncHandler(
       return;
     }
 
+    // Automatically upgrade active admin/staff sessions holding older short-lived tokens
+    let upgradedToken: string | undefined;
+    if (isPersistentConsoleRole(user.role)) {
+      const expSeconds = Number(req.user?.exp || 0);
+      const nowSeconds = Math.floor(Date.now() / 1000);
+      const remainingSeconds = expSeconds > nowSeconds ? expSeconds - nowSeconds : 0;
+      if (!expSeconds || remainingSeconds < 180 * 24 * 60 * 60) {
+        upgradedToken = signAccessToken(user);
+        res.cookie('treeo_at', upgradedToken, getCookieOptions(false, true));
+      }
+    }
+
     res.status(200).json({
       success: true,
+      ...(upgradedToken ? { token: upgradedToken } : {}),
       user: userPayload(user),
     });
   }

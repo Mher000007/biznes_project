@@ -324,7 +324,7 @@ export default function ReviewsSection({
   // Fallback localStorage reviews for local businesses
   const loadLocalReviews = useCallback(() => {
     try {
-      const raw = localStorage.getItem(`armbiz-reviews-${businessSlug}`);
+      const raw = localStorage.getItem(`treeo-reviews-${businessSlug}`);
       const parsed: Review[] = raw ? JSON.parse(raw) : [];
 
       setReviews(parsed);
@@ -462,9 +462,9 @@ export default function ReviewsSection({
 
       setReviews(updated);
       try {
-        localStorage.setItem(`armbiz-reviews-${businessSlug}`, JSON.stringify(updated));
+        localStorage.setItem(`treeo-reviews-${businessSlug}`, JSON.stringify(updated));
         if (currentUser) {
-          const userReviewsStr = localStorage.getItem("armbiz_user_reviews");
+          const userReviewsStr = localStorage.getItem("treeo_user_reviews");
           let userReviews: any[] = userReviewsStr ? JSON.parse(userReviewsStr) : [];
           const uIdx = userReviews.findIndex((r) => r.businessSlug === businessSlug);
           if (uIdx !== -1) {
@@ -472,7 +472,7 @@ export default function ReviewsSection({
           } else {
             userReviews.unshift(newReview);
           }
-          localStorage.setItem("armbiz_user_reviews", JSON.stringify(userReviews));
+          localStorage.setItem("treeo_user_reviews", JSON.stringify(userReviews));
         }
         window.dispatchEvent(new Event("reviewsUpdated"));
       } catch { /* ignore */ }

@@ -173,7 +173,7 @@ export default function SettingsPage() {
   };
 
   const copyEmbedCode = () => {
-    const embedHtml = `<iframe src="https://armbiz.am/embed/widget/${businessSlug || "business"}" width="100%" height="450" style="border:none; border-radius:12px; box-shadow: 0 4px 12px rgba(0,0,0,0.08);"></iframe>`;
+    const embedHtml = `<iframe src="https://treeo.am/embed/widget/${businessSlug || "business"}" width="100%" height="450" style="border:none; border-radius:12px; box-shadow: 0 4px 12px rgba(0,0,0,0.08);"></iframe>`;
     navigator.clipboard.writeText(embedHtml);
     setCopiedEmbed(true);
     setTimeout(() => setCopiedEmbed(false), 2000);
@@ -185,7 +185,7 @@ export default function SettingsPage() {
     setTimeout(() => setCopiedApi(false), 2000);
   };
 
-  const embedHtml = `<iframe src="https://armbiz.am/embed/widget/${businessSlug || "business"}" width="100%" height="450" style="border:none; border-radius:12px; box-shadow: 0 4px 12px rgba(0,0,0,0.08);"></iframe>`;
+  const embedHtml = `<iframe src="https://treeo.am/embed/widget/${businessSlug || "business"}" width="100%" height="450" style="border:none; border-radius:12px; box-shadow: 0 4px 12px rgba(0,0,0,0.08);"></iframe>`;
 
   const tabsList = [
     { id: "account", label: "Profile Details", icon: User },
@@ -497,7 +497,7 @@ export default function SettingsPage() {
                       <span className="font-bold text-emerald-500 flex items-center gap-1.5"><UserCheck size={13} /> Workspace Owner</span>
                     </div>
                     <div className="flex justify-between items-center px-4 py-3 text-[hsl(var(--muted-foreground))]">
-                      <span>collaborator-invite@armbiz.am (Pending)</span>
+                      <span>collaborator-invite@treeo.am (Pending)</span>
                       <span className="font-medium bg-[hsl(var(--muted))]/40 px-2 py-0.5 rounded-full text-[10px]">Manager</span>
                     </div>
                   </div>

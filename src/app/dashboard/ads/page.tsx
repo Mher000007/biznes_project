@@ -51,7 +51,7 @@ interface PlacementConfig {
 interface CatalogItemOption {
   key: string;
   id: string;
-  type: "dish" | "set";
+  type: "dish" | "set" | "package";
   name: string;
   price: number;
   weight?: string;
@@ -59,12 +59,13 @@ interface CatalogItemOption {
   ingredients?: string;
   description?: string;
   image: string;
+  isPerPerson?: boolean;
 }
 
 interface SelectedSpecialOffer {
   key: string;
   id: string;
-  type: "dish" | "set";
+  type: "dish" | "set" | "package";
   name: string;
   originalPrice: number;
   specialPrice: string;
@@ -73,6 +74,7 @@ interface SelectedSpecialOffer {
   category?: string;
   ingredients?: string;
   image: string;
+  isPerPerson?: boolean;
 }
 
 const AD_PLACEMENTS: PlacementConfig[] = [
@@ -512,6 +514,7 @@ export default function DashboardAdsPage() {
   const langKey = locale === "hy" ? "hy" : locale === "ru" ? "ru" : "en";
 
   const [business, setBusiness] = useState<any>(null);
+  const [packagesList, setPackagesList] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
 
   const [selectedIds, setSelectedIds] = useState<PlacementId[]>([]);
@@ -544,10 +547,15 @@ export default function DashboardAdsPage() {
       const res = await api.get("/businesses/me/all");
       if (res.data?.success && res.data.data?.length > 0) {
         const bId = res.data.data[0]._id;
-        const fullRes = await api.get(`/businesses/${bId}`);
+        const [fullRes, pkgRes] = await Promise.all([
+          api.get(`/businesses/${bId}`),
+          api.get(`/offers/business/${bId}`).catch(() => ({ data: { data: [] } })),
+        ]);
         setBusiness(fullRes.data?.data || res.data.data[0]);
+        setPackagesList(Array.isArray(pkgRes.data?.data) ? pkgRes.data.data : []);
       } else {
         setBusiness(null);
+        setPackagesList([]);
       }
     } catch (err: any) {
       if (err?.response?.status !== 404 && err?.response?.status !== 401) {
@@ -622,9 +630,73 @@ export default function DashboardAdsPage() {
         description: s.description || "",
         image: s.image || "",
       })) || []),
+      ...(packagesList.map((p: any, i: number) => {
+        const isPerPerson =
+          p.pricingMode === "per_person" ||
+          (p.pricingMode !== "flat_package" && (Number(p.pricePerPerson) || 0) > 0);
+        const unitPrice = isPerPerson ? Number(p.pricePerPerson) || 0 : Number(p.price) || 0;
+        const guestRange = isPerPerson
+          ? `${p.minGuests || p.pax || 10}–${p.maxGuests || 200}`
+          : `${p.pax || 1}`;
+        return {
+          key: `package:${p._id || i}`,
+          id: String(p._id || `package-${i}`),
+          type: "package" as const,
+          name: p.packageName,
+          price: unitPrice,
+          weight: `${guestRange} ${locale === "hy" ? "անձ" : locale === "ru" ? "гостей" : "guests"}`,
+          category: isPerPerson
+            ? locale === "hy" ? "Աթոռավճարով փաթեթ" : locale === "ru" ? "Пакет за гостя" : "Per-Seat Package"
+            : locale === "hy" ? "Միջոցառման փաթեթ" : "Event Package",
+          ingredients: Array.isArray(p.dishes) ? p.dishes.slice(0, 4).join(", ") : "",
+          description: p.description || "",
+          image: p.image || "",
+          isPerPerson,
+        };
+      })),
     ],
-    [business?.menu, business?.sets]
+    [business?.menu, business?.sets, packagesList, locale]
   );
+
+  const deepLinkAppliedRef = useRef<string | null>(null);
+  useEffect(() => {
+    if (typeof window === "undefined" || catalogOptions.length === 0) return;
+    const params = new URLSearchParams(window.location.search);
+    const pkgId = params.get("promotePackage");
+    if (!pkgId || deepLinkAppliedRef.current === pkgId) return;
+    const matchedPkg = catalogOptions.find((opt) => opt.type === "package" && opt.id === pkgId);
+    if (!matchedPkg) return;
+    deepLinkAppliedRef.current = pkgId;
+    setSelectedIds((prev) => (prev.includes("menu_dish_ad") ? prev : [...prev, "menu_dish_ad"]));
+    setSelectedOffers((prev) => {
+      if (prev.some((o) => o.key === matchedPkg.key)) return prev;
+      return [
+        ...prev,
+        {
+          key: matchedPkg.key,
+          id: matchedPkg.id,
+          type: matchedPkg.type,
+          name: matchedPkg.name,
+          originalPrice: matchedPkg.price,
+          specialPrice: "",
+          tagline:
+            locale === "hy"
+              ? "Հատուկ առաջարկվող միջոցառման փաթեթ"
+              : locale === "ru"
+                ? "Специальный банкетный пакет"
+                : "Featured event package",
+          weight: matchedPkg.weight,
+          category: matchedPkg.category,
+          ingredients: matchedPkg.ingredients || matchedPkg.description,
+          image: matchedPkg.image,
+          isPerPerson: matchedPkg.isPerPerson,
+        },
+      ];
+    });
+    setTimeout(() => {
+      configuratorRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+    }, 150);
+  }, [catalogOptions, locale]);
 
   const defaultOfferTagline =
     locale === "hy"
@@ -669,12 +741,25 @@ export default function DashboardAdsPage() {
           type: opt.type,
           name: opt.name,
           originalPrice: opt.price,
-          specialPrice: opt.price > 0 ? String(computeSuggestedOfferPrice(opt.price)) : "",
-          tagline: defaultOfferTagline,
+          specialPrice:
+            opt.type === "package"
+              ? ""
+              : opt.price > 0
+                ? String(computeSuggestedOfferPrice(opt.price))
+                : "",
+          tagline:
+            opt.type === "package"
+              ? locale === "hy"
+                ? "Աթոռավճարով միջոցառման փաթեթ"
+                : locale === "ru"
+                  ? "Банкетный пакет с оплатой за гостя"
+                  : "Per-seat event package"
+              : defaultOfferTagline,
           weight: opt.weight,
           category: opt.category,
           ingredients: opt.ingredients || opt.description,
           image: opt.image,
+          isPerPerson: opt.isPerPerson,
         },
       ];
     });
@@ -765,7 +850,18 @@ export default function DashboardAdsPage() {
             specialPrice: validSpecial,
             targetItemPrice: validSpecial ?? offer.originalPrice,
             targetItemType: offer.type,
-            badgeLabel: locale === "hy" ? "Հատուկ առաջարկ" : locale === "ru" ? "Спецпредложение" : "Special Offer",
+            badgeLabel:
+              offer.type === "package"
+                ? locale === "hy"
+                  ? "Աթոռավճարով փաթեթ"
+                  : locale === "ru"
+                    ? "Пакет за гостя"
+                    : "Seat Package"
+                : locale === "hy"
+                  ? "Հատուկ առաջարկ"
+                  : locale === "ru"
+                    ? "Спецпредложение"
+                    : "Special Offer",
             tagline: offer.tagline.trim() || adTagline.trim(),
             durationDays,
             pricePaid:
@@ -870,14 +966,17 @@ export default function DashboardAdsPage() {
               specialPrice:
                 promo.specialPrice && Number(promo.specialPrice) > 0
                   ? String(promo.specialPrice)
-                  : matchedOpt.price > 0
-                    ? String(computeSuggestedOfferPrice(matchedOpt.price))
-                    : "",
+                  : matchedOpt.type === "package"
+                    ? ""
+                    : matchedOpt.price > 0
+                      ? String(computeSuggestedOfferPrice(matchedOpt.price))
+                      : "",
               tagline: promo.tagline || defaultOfferTagline,
               weight: matchedOpt.weight,
               category: matchedOpt.category,
               ingredients: matchedOpt.ingredients || matchedOpt.description,
               image: matchedOpt.image,
+              isPerPerson: matchedOpt.isPerPerson,
             },
           ];
         });
@@ -1590,8 +1689,13 @@ export default function DashboardAdsPage() {
                                         <Utensils className="w-3.5 h-3.5 shrink-0 opacity-60" />
                                       )}
                                       <span className="truncate max-w-[160px]">{opt.name}</span>
+                                      {opt.type === "package" && (
+                                        <span className="px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-700 dark:text-amber-300 text-[9px] font-bold">
+                                          {locale === "hy" ? "Փաթեթ" : locale === "ru" ? "Пакет" : "Pkg"}
+                                        </span>
+                                      )}
                                       <span className="text-[11px] opacity-75 tabular-nums">
-                                        {opt.price.toLocaleString()} ֏
+                                        {opt.price.toLocaleString()} ֏{opt.isPerPerson ? (locale === "hy" ? "/անձ" : "/seat") : ""}
                                       </span>
                                       {!picked ? (
                                         <span className="text-[10px] text-emerald-600 dark:text-emerald-400 font-medium tabular-nums">
@@ -1655,7 +1759,9 @@ export default function DashboardAdsPage() {
                                                   {offer.name}
                                                 </span>
                                                 <span className="px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-600 dark:text-amber-400 text-[10px] font-bold">
-                                                  {locale === "hy" ? "Հատուկ առաջարկ" : "Special Offer"}
+                                                  {offer.type === "package"
+                                                    ? locale === "hy" ? "Աթոռավճարով փաթեթ" : locale === "ru" ? "Пакет за гостя" : "Seat Package"
+                                                    : locale === "hy" ? "Հատուկ առաջարկ" : "Special Offer"}
                                                 </span>
                                                 {discountPct > 0 && (
                                                   <span className="px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 text-[10px] font-bold tabular-nums">
@@ -1667,7 +1773,7 @@ export default function DashboardAdsPage() {
                                                 {offer.category || (offer.type === "set" ? "Set" : "Dish")}
                                                 {offer.weight ? ` · ${offer.weight}` : ""}
                                                 {offer.originalPrice > 0 &&
-                                                  ` · ${locale === "hy" ? "Սովորական գին՝" : "Regular:"} ${offer.originalPrice.toLocaleString()} ֏`}
+                                                  ` · ${locale === "hy" ? "Սովորական գին՝" : "Regular:"} ${offer.originalPrice.toLocaleString()} ֏${offer.isPerPerson ? (locale === "hy" ? " / անձ" : " / seat") : ""}`}
                                               </div>
                                             </div>
                                           </div>

@@ -204,7 +204,7 @@ export default function UserProfileDashboard() {
   useEffect(() => {
     if (currentUser) {
       const uKey = currentUser.username || currentUser.email || "";
-      const savedCode = (currentUser as any).redeemedInviteCode || (uKey ? localStorage.getItem(`armbiz_redeemed_code_${uKey}`) : null);
+      const savedCode = (currentUser as any).redeemedInviteCode || (uKey ? localStorage.getItem(`treeo_redeemed_code_${uKey}`) : null);
       if (savedCode) {
         setAppliedInviteCode(savedCode);
       }
@@ -232,7 +232,7 @@ export default function UserProfileDashboard() {
 
     const uKey = currentUser.username || currentUser.email || (currentUser as any).id || "";
     try {
-      const existingCoinsStr = uKey ? localStorage.getItem(`armbiz_user_coins_${uKey}`) : null;
+      const existingCoinsStr = uKey ? localStorage.getItem(`treeo_user_coins_${uKey}`) : null;
       let currentCoins = existingCoinsStr !== null && !isNaN(Number(existingCoinsStr))
         ? Number(existingCoinsStr)
         : ((currentUser as any).treeoCoins || 0);
@@ -240,11 +240,11 @@ export default function UserProfileDashboard() {
       const newCoins = currentCoins + 100;
 
       if (uKey) {
-        localStorage.setItem(`armbiz_user_coins_${uKey}`, String(newCoins));
-        localStorage.setItem(`armbiz_redeemed_code_${uKey}`, code);
+        localStorage.setItem(`treeo_user_coins_${uKey}`, String(newCoins));
+        localStorage.setItem(`treeo_redeemed_code_${uKey}`, code);
       }
 
-      const usersStr = localStorage.getItem("armbiz_users");
+      const usersStr = localStorage.getItem("treeo_users");
       if (usersStr) {
         try {
           const users: any[] = JSON.parse(usersStr);
@@ -252,12 +252,12 @@ export default function UserProfileDashboard() {
           if (idx !== -1) {
             users[idx].treeoCoins = newCoins;
             users[idx].redeemedInviteCode = code;
-            localStorage.setItem("armbiz_users", JSON.stringify(users));
+            localStorage.setItem("treeo_users", JSON.stringify(users));
           }
         } catch (e) { }
       }
       const updatedUser = { ...currentUser, treeoCoins: newCoins, redeemedInviteCode: code };
-      localStorage.setItem("armbiz_current_user", JSON.stringify(updatedUser));
+      localStorage.setItem("treeo_current_user", JSON.stringify(updatedUser));
       (currentUser as any).treeoCoins = newCoins;
       (currentUser as any).redeemedInviteCode = code;
 
@@ -300,7 +300,7 @@ export default function UserProfileDashboard() {
     }
     try {
       const uKey = currentUser.username || currentUser.email || "";
-      const keyName = uKey ? `armbiz_user_transfers_${uKey}` : "armbiz_user_transfers";
+      const keyName = uKey ? `treeo_user_transfers_${uKey}` : "treeo_user_transfers";
       const str = localStorage.getItem(keyName);
       if (str) {
         setTransferHistory(JSON.parse(str));
@@ -331,7 +331,7 @@ export default function UserProfileDashboard() {
     if (!uKey) return;
 
     const checkCooldown = () => {
-      const lastTs = localStorage.getItem(`armbiz_user_last_transfer_${uKey}`);
+      const lastTs = localStorage.getItem(`treeo_user_last_transfer_${uKey}`);
       if (lastTs) {
         const lastTime = Number(lastTs);
         const cooldownEndTime = lastTime + 24 * 60 * 60 * 1000;
@@ -357,11 +357,11 @@ export default function UserProfileDashboard() {
 
     if (typeof window === "undefined" || typeof localStorage === "undefined") return [];
 
-    // 1. Scan localStorage for armbiz_redeemed_code_* keys
+    // 1. Scan localStorage for treeo_redeemed_code_* keys
     for (let i = 0; i < localStorage.length; i++) {
       const key = localStorage.key(i);
-      if (key && key.startsWith("armbiz_redeemed_code_")) {
-        const friendKey = key.replace("armbiz_redeemed_code_", "").trim();
+      if (key && key.startsWith("treeo_redeemed_code_")) {
+        const friendKey = key.replace("treeo_redeemed_code_", "").trim();
         const codeVal = (localStorage.getItem(key) || "").toLowerCase().trim();
 
         if (
@@ -378,8 +378,8 @@ export default function UserProfileDashboard() {
       }
     }
 
-    // 2. Scan armbiz_users array
-    const usersStr = localStorage.getItem("armbiz_users");
+    // 2. Scan treeo_users array
+    const usersStr = localStorage.getItem("treeo_users");
     if (usersStr) {
       try {
         const allUsers: any[] = JSON.parse(usersStr);
@@ -443,7 +443,7 @@ export default function UserProfileDashboard() {
     const fee = amount * 0.01;
     const totalDeduction = amount + fee;
 
-    const savedCoinsStr = uKey ? localStorage.getItem(`armbiz_user_coins_${uKey}`) : null;
+    const savedCoinsStr = uKey ? localStorage.getItem(`treeo_user_coins_${uKey}`) : null;
     const currentCoins = savedCoinsStr !== null && !isNaN(Number(savedCoinsStr))
       ? Number(savedCoinsStr)
       : ((currentUser as any).treeoCoins || 0);
@@ -460,17 +460,17 @@ export default function UserProfileDashboard() {
 
     try {
       const newSenderCoins = currentCoins - totalDeduction;
-      if (uKey) localStorage.setItem(`armbiz_user_coins_${uKey}`, String(newSenderCoins));
+      if (uKey) localStorage.setItem(`treeo_user_coins_${uKey}`, String(newSenderCoins));
       (currentUser as any).treeoCoins = newSenderCoins;
 
-      const recipientCoinsStr = localStorage.getItem(`armbiz_user_coins_${selectedFriendUsername}`);
+      const recipientCoinsStr = localStorage.getItem(`treeo_user_coins_${selectedFriendUsername}`);
       const recipientCurrentCoins = recipientCoinsStr !== null && !isNaN(Number(recipientCoinsStr))
         ? Number(recipientCoinsStr)
         : 0;
       const newRecipientCoins = recipientCurrentCoins + amount;
-      localStorage.setItem(`armbiz_user_coins_${selectedFriendUsername}`, String(newRecipientCoins));
+      localStorage.setItem(`treeo_user_coins_${selectedFriendUsername}`, String(newRecipientCoins));
 
-      const usersStr = localStorage.getItem("armbiz_users");
+      const usersStr = localStorage.getItem("treeo_users");
       if (usersStr) {
         try {
           const users: any[] = JSON.parse(usersStr);
@@ -478,7 +478,7 @@ export default function UserProfileDashboard() {
           if (senderIdx !== -1) users[senderIdx].treeoCoins = newSenderCoins;
           const recipientIdx = users.findIndex((u) => u.username === selectedFriendUsername);
           if (recipientIdx !== -1) users[recipientIdx].treeoCoins = newRecipientCoins;
-          localStorage.setItem("armbiz_users", JSON.stringify(users));
+          localStorage.setItem("treeo_users", JSON.stringify(users));
         } catch (e) { }
       }
 
@@ -497,12 +497,12 @@ export default function UserProfileDashboard() {
       const updatedHistory = [newRecord, ...transferHistory];
       setTransferHistory(updatedHistory);
       if (uKey) {
-        localStorage.setItem(`armbiz_user_transfers_${uKey}`, JSON.stringify(updatedHistory));
+        localStorage.setItem(`treeo_user_transfers_${uKey}`, JSON.stringify(updatedHistory));
       }
 
       const nowMs = Date.now();
       if (uKey) {
-        localStorage.setItem(`armbiz_user_last_transfer_${uKey}`, String(nowMs));
+        localStorage.setItem(`treeo_user_last_transfer_${uKey}`, String(nowMs));
       }
       setCooldownRemainingSec(24 * 60 * 60);
 
@@ -529,7 +529,7 @@ export default function UserProfileDashboard() {
     }
     try {
       const uKey = currentUser.username || currentUser.email || "";
-      const keyName = uKey ? `armbiz_user_claimed_offers_${uKey}` : "armbiz_user_claimed_offers";
+      const keyName = uKey ? `treeo_user_claimed_offers_${uKey}` : "treeo_user_claimed_offers";
       const str = localStorage.getItem(keyName);
       if (str) {
         const all: any[] = JSON.parse(str);
@@ -558,11 +558,11 @@ export default function UserProfileDashboard() {
   const handleRedeemCoupon = (couponCode: string, itemObj?: any) => {
     if (typeof window === "undefined") return;
     try {
-      const str = localStorage.getItem("armbiz_user_claimed_offers");
+      const str = localStorage.getItem("treeo_user_claimed_offers");
       if (str) {
         const list: any[] = JSON.parse(str);
         const updated = list.filter((item) => item.couponCode !== couponCode && item._id !== itemObj?._id && item._id !== selectedCoupon?._id);
-        localStorage.setItem("armbiz_user_claimed_offers", JSON.stringify(updated));
+        localStorage.setItem("treeo_user_claimed_offers", JSON.stringify(updated));
         setClaimedOffers(updated);
         window.dispatchEvent(new Event("claimedOffersUpdated"));
       }
@@ -609,7 +609,7 @@ export default function UserProfileDashboard() {
     const itemName = (item.name || item.businessName || "").toLowerCase().trim();
 
     if (typeof localStorage !== "undefined") {
-      const profilesStr = localStorage.getItem("armbiz-business-profiles");
+      const profilesStr = localStorage.getItem("treeo-business-profiles");
       if (profilesStr) {
         try {
           const profiles: any[] = JSON.parse(profilesStr);
@@ -649,8 +649,8 @@ export default function UserProfileDashboard() {
     }
     try {
       const uKey = currentUser.username || currentUser.email || (currentUser as any).id || (currentUser as any)._id || "";
-      const favStr = uKey ? localStorage.getItem(`armbiz_favorites_${uKey}`) : null;
-      const itemsStr = uKey ? localStorage.getItem(`armbiz_favorites_items_${uKey}`) : null;
+      const favStr = uKey ? localStorage.getItem(`treeo_favorites_${uKey}`) : null;
+      const itemsStr = uKey ? localStorage.getItem(`treeo_favorites_items_${uKey}`) : null;
 
       const favIds: string[] = favStr ? JSON.parse(favStr) : [];
       const itemsMap: Record<string, any> = itemsStr ? JSON.parse(itemsStr) : {};
@@ -683,7 +683,7 @@ export default function UserProfileDashboard() {
 
 
         // Check custom local profiles
-        const profilesStr = localStorage.getItem("armbiz-business-profiles");
+        const profilesStr = localStorage.getItem("treeo-business-profiles");
         if (profilesStr) {
           try {
             const profiles = JSON.parse(profilesStr);
@@ -752,7 +752,7 @@ export default function UserProfileDashboard() {
         }
       }
       
-      const hiddenBookingsStr = localStorage.getItem("armbiz_hidden_bookings");
+      const hiddenBookingsStr = localStorage.getItem("treeo_hidden_bookings");
       const hiddenBookings: string[] = hiddenBookingsStr ? JSON.parse(hiddenBookingsStr) : [];
       
       if (apiBookings.length > 0) {
@@ -769,8 +769,8 @@ export default function UserProfileDashboard() {
     
     // Fallback to local storage
     try {
-      const localBookingsStr = localStorage.getItem("armbiz-local-bookings");
-      const userBookingsStr = localStorage.getItem("armbiz_user_bookings");
+      const localBookingsStr = localStorage.getItem("treeo-local-bookings");
+      const userBookingsStr = localStorage.getItem("treeo_user_bookings");
 
       const allLocal: any[] = localBookingsStr ? JSON.parse(localBookingsStr) : [];
       const allUser: any[] = userBookingsStr ? JSON.parse(userBookingsStr) : [];
@@ -801,7 +801,7 @@ export default function UserProfileDashboard() {
         return false;
       });
 
-      const hiddenBookingsStr = localStorage.getItem("armbiz_hidden_bookings");
+      const hiddenBookingsStr = localStorage.getItem("treeo_hidden_bookings");
       const hiddenBookings: string[] = hiddenBookingsStr ? JSON.parse(hiddenBookingsStr) : [];
 
       const mapped = filtered.filter((b) => !hiddenBookings.includes(b.id) && b.status !== "completed" && !b.codeRedeemed).map((b: any) => ({
@@ -841,8 +841,8 @@ export default function UserProfileDashboard() {
       const currentUsername = currentUser?.username?.toLowerCase().trim() || "";
       const currentEmail = currentUser?.email?.toLowerCase().trim() || "";
 
-      // 1. Check armbiz_user_reviews (always user's own written reviews)
-      const userReviewsStr = localStorage.getItem("armbiz_user_reviews");
+      // 1. Check treeo_user_reviews (always user's own written reviews)
+      const userReviewsStr = localStorage.getItem("treeo_user_reviews");
       if (userReviewsStr) {
         try {
           const parsed = JSON.parse(userReviewsStr);
@@ -860,11 +860,11 @@ export default function UserProfileDashboard() {
         } catch (e) { }
       }
 
-      // 2. Scan all armbiz-reviews- keys in localStorage for user-added reviews
+      // 2. Scan all treeo-reviews- keys in localStorage for user-added reviews
       for (let i = 0; i < localStorage.length; i++) {
         const key = localStorage.key(i);
-        if (key && key.startsWith("armbiz-reviews-")) {
-          const slug = key.replace("armbiz-reviews-", "");
+        if (key && key.startsWith("treeo-reviews-")) {
+          const slug = key.replace("treeo-reviews-", "");
           const val = localStorage.getItem(key);
           if (val) {
             try {
@@ -909,7 +909,7 @@ export default function UserProfileDashboard() {
   const handleDeleteReview = (reviewId: string, slug?: string) => {
     try {
       if (slug) {
-        const key = `armbiz-reviews-${slug}`;
+        const key = `treeo-reviews-${slug}`;
         const val = localStorage.getItem(key);
         if (val) {
           const reviewsArr: any[] = JSON.parse(val);
@@ -917,11 +917,11 @@ export default function UserProfileDashboard() {
           localStorage.setItem(key, JSON.stringify(updated));
         }
       }
-      const userReviewsStr = localStorage.getItem("armbiz_user_reviews");
+      const userReviewsStr = localStorage.getItem("treeo_user_reviews");
       if (userReviewsStr) {
         const parsed: any[] = JSON.parse(userReviewsStr);
         const updated = parsed.filter((r) => r._id !== reviewId);
-        localStorage.setItem("armbiz_user_reviews", JSON.stringify(updated));
+        localStorage.setItem("treeo_user_reviews", JSON.stringify(updated));
       }
       window.dispatchEvent(new Event("reviewsUpdated"));
       loadUserReviews();
@@ -1101,8 +1101,8 @@ export default function UserProfileDashboard() {
     try {
       const uKey = currentUser.username || currentUser.email || (currentUser as any).id || (currentUser as any)._id || "";
       if (!uKey) return;
-      const userFavsKey = `armbiz_favorites_${uKey}`;
-      const userItemsKey = `armbiz_favorites_items_${uKey}`;
+      const userFavsKey = `treeo_favorites_${uKey}`;
+      const userItemsKey = `treeo_favorites_items_${uKey}`;
 
       const favStr = localStorage.getItem(userFavsKey);
       const itemsStr = localStorage.getItem(userItemsKey);
@@ -1159,16 +1159,16 @@ export default function UserProfileDashboard() {
       }
 
       // Hide from UI persistently using localStorage
-      const hiddenBookingsStr = localStorage.getItem("armbiz_hidden_bookings");
+      const hiddenBookingsStr = localStorage.getItem("treeo_hidden_bookings");
       let hiddenBookings: string[] = hiddenBookingsStr ? JSON.parse(hiddenBookingsStr) : [];
       if (!hiddenBookings.includes(id)) {
         hiddenBookings.push(id);
-        localStorage.setItem("armbiz_hidden_bookings", JSON.stringify(hiddenBookings));
+        localStorage.setItem("treeo_hidden_bookings", JSON.stringify(hiddenBookings));
       }
 
       // Remove from legacy local storage
-      const localBookingsStr = localStorage.getItem("armbiz-local-bookings");
-      const userBookingsStr = localStorage.getItem("armbiz_user_bookings");
+      const localBookingsStr = localStorage.getItem("treeo-local-bookings");
+      const userBookingsStr = localStorage.getItem("treeo_user_bookings");
 
       let allLocal: any[] = localBookingsStr ? JSON.parse(localBookingsStr) : [];
       let allUser: any[] = userBookingsStr ? JSON.parse(userBookingsStr) : [];
@@ -1176,8 +1176,8 @@ export default function UserProfileDashboard() {
       allLocal = allLocal.filter((b) => b && b.id !== id);
       allUser = allUser.filter((b) => b && b.id !== id);
 
-      localStorage.setItem("armbiz-local-bookings", JSON.stringify(allLocal));
-      localStorage.setItem("armbiz_user_bookings", JSON.stringify(allUser));
+      localStorage.setItem("treeo-local-bookings", JSON.stringify(allLocal));
+      localStorage.setItem("treeo_user_bookings", JSON.stringify(allUser));
 
       setUserBookings((prev) => prev.filter((b) => b.id !== id));
       window.dispatchEvent(new Event("bookingsUpdated"));
@@ -1228,7 +1228,7 @@ export default function UserProfileDashboard() {
 
   // Calculate Treeo Coins (prefer live backend balance for authenticated accounts)
   const uKeyForCoins = currentUser?.username || currentUser?.email || (currentUser as any)?.id || "";
-  const savedCoinsStr = uKeyForCoins && typeof localStorage !== "undefined" ? localStorage.getItem(`armbiz_user_coins_${uKeyForCoins}`) : null;
+  const savedCoinsStr = uKeyForCoins && typeof localStorage !== "undefined" ? localStorage.getItem(`treeo_user_coins_${uKeyForCoins}`) : null;
   const dbCoins = typeof currentUser?.treeoCoins === "number" ? currentUser.treeoCoins : null;
   const treeoCoins = dbCoins !== null
     ? dbCoins

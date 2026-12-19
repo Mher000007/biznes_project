@@ -60,7 +60,7 @@ export default function StoryViewer({
 
   useEffect(() => {
     try {
-      const liked = JSON.parse(localStorage.getItem("armbiz-liked-stories") || "[]");
+      const liked = JSON.parse(localStorage.getItem("treeo-liked-stories") || "[]");
       setLikedStories(liked);
     } catch (e) {
       console.error(e);
@@ -81,7 +81,7 @@ export default function StoryViewer({
   // Auto-set first unviewed story index on group change
   useEffect(() => {
     if (activeGroup) {
-      const viewedIds = JSON.parse(localStorage.getItem("armbiz-viewed-stories") || "[]");
+      const viewedIds = JSON.parse(localStorage.getItem("treeo-viewed-stories") || "[]");
       const unviewedIdx = activeGroup.stories.findIndex(s => !viewedIds.includes(s._id));
       setStoryIndex(unviewedIdx !== -1 ? unviewedIdx : 0);
       setProgress(0);
@@ -91,16 +91,16 @@ export default function StoryViewer({
   // Report view to API and save to viewed stories list
   const recordView = useCallback(async (storyId: string) => {
     try {
-      const viewedIds = JSON.parse(localStorage.getItem("armbiz-viewed-stories") || "[]");
+      const viewedIds = JSON.parse(localStorage.getItem("treeo-viewed-stories") || "[]");
       if (!viewedIds.includes(storyId)) {
         viewedIds.push(storyId);
-        localStorage.setItem("armbiz-viewed-stories", JSON.stringify(viewedIds));
+        localStorage.setItem("treeo-viewed-stories", JSON.stringify(viewedIds));
         onStoriesViewedUpdate();
       }
 
-      const viewerId = localStorage.getItem("armbiz-viewer-session") || Math.random().toString(36).substring(2);
-      if (!localStorage.getItem("armbiz-viewer-session")) {
-        localStorage.setItem("armbiz-viewer-session", viewerId);
+      const viewerId = localStorage.getItem("treeo-viewer-session") || Math.random().toString(36).substring(2);
+      if (!localStorage.getItem("treeo-viewer-session")) {
+        localStorage.setItem("treeo-viewer-session", viewerId);
       }
 
       await axios.post(`${API}/stories/${storyId}/view`, { viewerId });
@@ -143,7 +143,7 @@ export default function StoryViewer({
 
     const newLiked = [...likedStories, storyId];
     setLikedStories(newLiked);
-    localStorage.setItem("armbiz-liked-stories", JSON.stringify(newLiked));
+    localStorage.setItem("treeo-liked-stories", JSON.stringify(newLiked));
 
     axios.post(`${API}/stories/${storyId}/stat`, { statType: 'reactions' }).catch(console.error);
   }, [activeStory, likedStories]);

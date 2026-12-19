@@ -2,6 +2,7 @@ import express from 'express';
 import {
   createOffer,
   getOffersForBusiness,
+  getOfferById,
   deleteOffer,
   updateOffer,
   searchOffersForAi
@@ -20,6 +21,7 @@ router.route('/business/:businessId')
   .get(getOffersForBusiness);
 
 router.route('/:id')
+  .get(getOfferById)
   .put(authenticate, requireVerified, updateOffer)
   .delete(authenticate, requireVerified, deleteOffer);
 

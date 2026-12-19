@@ -5,9 +5,9 @@ import User from './src/models/User.js';
 
 dotenv.config();
 
-const MONGO_URI = process.env.MONGODB_URI || process.env.MONGO_URI || 'mongodb://127.0.0.1:27017/armbiz';
-const ADMIN_EMAIL = 'admin@armbiz.am';
-const ADMIN_PASSWORD = 'Admin@ArmBiz2025!';
+const MONGO_URI = process.env.MONGODB_URI || process.env.MONGO_URI || 'mongodb://127.0.0.1:27017/treeo';
+const ADMIN_EMAIL = 'admin@treeo.am';
+const ADMIN_PASSWORD = 'Admin@Treeo2025!';
 
 async function seedAdmin() {
   await mongoose.connect(MONGO_URI);
@@ -19,7 +19,7 @@ async function seedAdmin() {
 
   // Create fresh via Mongoose (triggers pre-save hash hook)
   const admin = await User.create({
-    name: 'ArmBiz Admin',
+    name: 'Treeo Admin',
     email: ADMIN_EMAIL,
     password: ADMIN_PASSWORD,
     role: 'admin',
