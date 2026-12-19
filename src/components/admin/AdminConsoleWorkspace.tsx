@@ -854,8 +854,14 @@ function AdminDashboard({ portalMode, onLogout }: { portalMode: PortalMode; onLo
     try {
       // 1. Check admin-configured images
       const heroRes = await axios.get(`${API}/hero-images`);
-      if (heroRes.data?.success && heroRes.data.data?.length > 0) {
-        setLiveSlides(heroRes.data.data.map((url: string, i: number) => ({
+      const filteredAdminHero = Array.isArray(heroRes.data?.data)
+        ? heroRes.data.data.filter(
+            (url: unknown): url is string =>
+              typeof url === "string" && url.trim().length > 0 && !url.includes("/images/editorial/")
+          )
+        : [];
+      if (heroRes.data?.success && filteredAdminHero.length > 0) {
+        setLiveSlides(filteredAdminHero.map((url: string, i: number) => ({
           src: url,
           alt: isHeroVideoUrl(url) ? `Hero video ${i + 1}` : `Hero image ${i + 1}`,
           source: "admin" as const
@@ -864,16 +870,22 @@ function AdminDashboard({ portalMode, onLogout }: { portalMode: PortalMode; onLo
         return;
       }
       // 2. Check premium businesses
+      const isValidLiveMedia = (u: unknown): u is string =>
+        typeof u === "string" && u.trim().length > 0 && !u.includes("/images/editorial/");
       const bizRes = await axios.get(`${API}/businesses?premiumOnly=true`);
       if (bizRes.data?.success && bizRes.data.data?.length > 0) {
         const slides: { src: string; alt: string; source: "business" }[] = [];
         bizRes.data.data.forEach((biz: any) => {
           let img = "";
-          if (biz.metadata?.coverUrl) {
-            img = Array.isArray(biz.metadata.coverUrl) ? biz.metadata.coverUrl[0] : biz.metadata.coverUrl;
-          } else if (biz.images?.length > 0) {
-            img = biz.images[0];
-          } else if (biz.logo) {
+          if (Array.isArray(biz.metadata?.coverUrl)) {
+            img = biz.metadata.coverUrl.find(isValidLiveMedia) || "";
+          } else if (isValidLiveMedia(biz.metadata?.coverUrl)) {
+            img = biz.metadata.coverUrl;
+          }
+          if (!img && Array.isArray(biz.images)) {
+            img = biz.images.find(isValidLiveMedia) || "";
+          }
+          if (!img && isValidLiveMedia(biz.logo)) {
             img = biz.logo;
           }
           if (img) {

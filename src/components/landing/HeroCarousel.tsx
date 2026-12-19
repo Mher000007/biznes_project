@@ -45,13 +45,17 @@ export default function HeroCarousel() {
         // 1. Try admin-configured hero images first
         const heroRes = await axios.get(`${API}/hero-images`);
         if (heroRes.data?.success && heroRes.data?.data && heroRes.data.data.length > 0) {
-          const loadedSlides = heroRes.data.data.map((url: string, idx: number) => ({
-            src: url,
-            alt: `Hero image ${idx + 1}`,
-            caption: `Slide ${idx + 1}`,
-          }));
-          setSlides(loadedSlides);
-          return;
+          const loadedSlides = heroRes.data.data
+            .filter((url: unknown) => typeof url === "string" && url.trim() && !url.includes("/images/editorial/"))
+            .map((url: string, idx: number) => ({
+              src: url,
+              alt: `Hero image ${idx + 1}`,
+              caption: `Slide ${idx + 1}`,
+            }));
+          if (loadedSlides.length > 0) {
+            setSlides(loadedSlides);
+            return;
+          }
         }
 
         // 2. Fallback: premium businesses
@@ -72,7 +76,7 @@ export default function HeroCarousel() {
               img = biz.logo;
             }
 
-            if (img) {
+            if (img && !img.includes("/images/editorial/")) {
               loadedSlides.push({
                 src: img,
                 alt: biz.name,

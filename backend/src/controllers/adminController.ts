@@ -1256,7 +1256,15 @@ export const getHeroImages = asyncHandler(
   async (req: AuthRequest, res: Response): Promise<void> => {
     try {
       const setting = await SiteSettings.findOne({ key: 'heroImages' });
-      const images: string[] = setting ? (setting.value as string[]) : [];
+      const rawImages: string[] = setting ? (setting.value as string[]) : [];
+      const images = Array.isArray(rawImages)
+        ? rawImages.filter(
+            (url) =>
+              typeof url === 'string' &&
+              url.trim().length > 0 &&
+              !url.includes('/images/editorial/')
+          )
+        : [];
       res.status(200).json({ success: true, data: images });
     } catch (err) {
       res.status(200).json({ success: true, data: [] });
@@ -1279,7 +1287,12 @@ export const updateHeroImages = asyncHandler(
       : [];
 
     const capped = images
-      .filter((item): item is string => typeof item === 'string' && item.trim().length > 0)
+      .filter(
+        (item): item is string =>
+          typeof item === 'string' &&
+          item.trim().length > 0 &&
+          !item.includes('/images/editorial/')
+      )
       .map((item) => item.trim())
       .slice(0, 12);
 

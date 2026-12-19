@@ -44,33 +44,39 @@ export default function HeroSection() {
         // Try admin-configured hero media first
         const heroRes = await axios.get(`${API}/hero-images`);
         if (heroRes.data?.success && heroRes.data?.data && heroRes.data.data.length > 0) {
-          const loadedSlides: SlideItem[] = heroRes.data.data.map((url: string, idx: number) => {
-            const isVideo = isHeroVideoUrl(url);
-            return {
-              src: url,
-              alt: isVideo ? `Hero video ${idx + 1}` : `Hero image ${idx + 1}`,
-              isVideo,
-            };
-          });
-          setSlides(loadedSlides);
-          return;
+          const loadedSlides: SlideItem[] = heroRes.data.data
+            .filter((url: unknown) => typeof url === "string" && url.trim() && !url.includes("/images/editorial/"))
+            .map((url: string, idx: number) => {
+              const isVideo = isHeroVideoUrl(url);
+              return {
+                src: url,
+                alt: isVideo ? `Hero video ${idx + 1}` : `Hero image ${idx + 1}`,
+                isVideo,
+              };
+            });
+          if (loadedSlides.length > 0) {
+            setSlides(loadedSlides);
+            return;
+          }
         }
 
         // Fallback: premium businesses with valid images
+        const isAllowedMedia = (url: unknown): url is string =>
+          typeof url === "string" && url.trim().length > 0 && !url.includes("/images/editorial/");
         const res = await axios.get(`${API}/businesses?premiumOnly=true`);
         if (res.data?.success && res.data?.data && res.data.data.length > 0) {
           const loadedSlides: SlideItem[] = [];
           res.data.data.forEach((biz: any) => {
             let img = "";
-            if (biz.metadata?.coverUrl) {
-              if (Array.isArray(biz.metadata.coverUrl) && biz.metadata.coverUrl.length > 0) {
-                img = biz.metadata.coverUrl[0];
-              } else if (typeof biz.metadata.coverUrl === "string") {
-                img = biz.metadata.coverUrl;
-              }
-            } else if (biz.images && biz.images.length > 0) {
-              img = biz.images[0];
-            } else if (biz.logo) {
+            if (Array.isArray(biz.metadata?.coverUrl)) {
+              img = biz.metadata.coverUrl.find(isAllowedMedia) || "";
+            } else if (isAllowedMedia(biz.metadata?.coverUrl)) {
+              img = biz.metadata.coverUrl;
+            }
+            if (!img && Array.isArray(biz.images)) {
+              img = biz.images.find(isAllowedMedia) || "";
+            }
+            if (!img && isAllowedMedia(biz.logo)) {
               img = biz.logo;
             }
 
@@ -137,6 +143,12 @@ export default function HeroSection() {
 
   // Image slides auto-advance after 5s; video slides finish naturally and advance via onEnded
   useEffect(() => {
+    if (slides.length > 0 && current >= slides.length) {
+      setCurrent(0);
+    }
+  }, [slides.length, current]);
+
+  useEffect(() => {
     if (slides.length <= 1 || !isPlaying) return;
     if (slides[current]?.isVideo) return;
 
@@ -199,6 +211,9 @@ export default function HeroSection() {
                 <img
                   src={slide.src}
                   alt={slide.alt}
+                  onError={() => {
+                    setSlides((prev) => prev.filter((item) => item.src !== slide.src));
+                  }}
                   className="w-full h-full object-cover object-center"
                 />
               )}
