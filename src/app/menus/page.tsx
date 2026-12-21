@@ -14,7 +14,8 @@ import {
   Search,
   ChefHat,
   UtensilsCrossed,
-  Sparkles,
+  Award,
+  Tag,
   MapPin,
   Star,
   Store,
@@ -361,7 +362,7 @@ export default function MenusDirectoryPage() {
                 {showGroupLabel && (
                   <div className="px-1 pt-2 pb-1 flex items-center gap-2 text-[10px] font-black uppercase tracking-[0.16em] text-[hsl(var(--muted-foreground))]">
                     {rest.isPromoted ? (
-                      <Sparkles className="w-3 h-3 text-amber-500" />
+                      <Award className="w-3 h-3 text-amber-500" strokeWidth={1.75} />
                     ) : (
                       <Store className="w-3 h-3 text-emerald-500" />
                     )}
@@ -650,7 +651,7 @@ export default function MenusDirectoryPage() {
                               )}
                               {(dish.isSpecialOffer || dish.isPromoted) && (
                                 <span className="ml-auto inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-amber-600/95 text-[#fcfbf8] text-[10px] font-bold">
-                                  <Sparkles className="w-3 h-3" strokeWidth={1.5} />
+                                  <Tag className="w-3 h-3" strokeWidth={1.6} />
                                   {dish.promoBadgeLabel ||
                                     (dish.isSpecialOffer
                                       ? locale === "hy"

@@ -93,16 +93,6 @@ export default function AboutClient() {
 
   return (
     <div className={styles.aboutPage}>
-      {/* ── Stats strip ───────────────────────────────────────────── */}
-      <div className={styles.statsStrip}>
-        {STATS.map((s) => (
-          <div key={s.label} className={styles.statItem}>
-            <span className={styles.statValue}>{s.value}</span>
-            <span className={styles.statLabel}>{s.label}</span>
-          </div>
-        ))}
-      </div>
-
       {/* ── Story ─────────────────────────────────────────────────── */}
       <section className={styles.section}>
         <div className={styles.storyGrid}>
@@ -148,7 +138,15 @@ export default function AboutClient() {
         </div>
       </section>
 
-      <div className={styles.divider} />
+      {/* ── Stats strip ───────────────────────────────────────────── */}
+      <div className={styles.statsStrip}>
+        {STATS.map((s) => (
+          <div key={s.label} className={styles.statItem}>
+            <span className={styles.statValue}>{s.value}</span>
+            <span className={styles.statLabel}>{s.label}</span>
+          </div>
+        ))}
+      </div>
 
       {/* ── User features ─────────────────────────────────────────── */}
       <section className={styles.section}>

@@ -22,12 +22,12 @@ export default function ForgotPasswordPage() {
     try {
       const res = await api.post("/auth/forgot-password", { email, locale });
       if (res.data?.success) {
-        setMessage(res.data.message || "If an account with that email exists, a password reset link has been sent.");
+        setMessage(authT.resetLinkSent || res.data.message || "If an account with that email exists, a password reset link has been sent.");
       } else {
-        setError(res.data?.message || "Failed to request password reset.");
+        setError(res.data?.message || authT.resetRequestFailed || "Failed to request password reset.");
       }
     } catch (err: any) {
-      setError(err.response?.data?.message || "Failed to request password reset. Please try again.");
+      setError(err.response?.data?.message || authT.resetRequestFailed || "Failed to request password reset. Please try again.");
     } finally {
       setLoading(false);
     }

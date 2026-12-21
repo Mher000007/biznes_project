@@ -644,19 +644,33 @@ export const changePassword = asyncHandler(
 // ─── Forgot Password ──────────────────────────────────────────────────────────
 export const forgotPassword = asyncHandler(async (req: Request, res: Response): Promise<void> => {
   const { email } = req.body;
+  const reqLang: 'hy' | 'ru' | 'en' =
+    req.body?.locale === 'hy' ? 'hy' : req.body?.locale === 'ru' ? 'ru' : 'en';
 
   if (!email || typeof email !== 'string') {
-    res.status(400).json({ success: false, message: 'Please provide a valid email address' });
+    const invalidEmailMsg =
+      reqLang === 'hy'
+        ? 'Խնդրում ենք մուտքագրել վավեր էլ․ հասցե'
+        : reqLang === 'ru'
+          ? 'Пожалуйста, укажите корректный email'
+          : 'Please provide a valid email address';
+    res.status(400).json({ success: false, message: invalidEmailMsg });
     return;
   }
 
   const cleanEmail = email.trim().toLowerCase();
   const user = await User.findOne({ email: cleanEmail });
 
+  const resetMessages = {
+    en: 'If an account with that email exists, a password reset link has been sent.',
+    hy: 'Եթե նշված էլ․ հասցեով հաշիվ գոյություն ունի, գաղտնաբառի վերականգնման հղումը ուղարկվել է։',
+    ru: 'Если аккаунт с таким email существует, ссылка для сброса пароля отправлена.',
+  } as const;
+
   // Generic response to prevent user enumeration
   const genericResponse = {
     success: true,
-    message: 'If an account with that email exists, a password reset link has been sent.',
+    message: resetMessages[reqLang],
   };
 
   if (!user) {

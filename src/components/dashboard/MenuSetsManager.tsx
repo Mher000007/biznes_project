@@ -15,7 +15,6 @@ import {
   ImagePlus,
   Scale,
   Users,
-  Sparkles,
   Check,
   X,
   Loader2,
@@ -610,7 +609,7 @@ export default function MenuSetsManager({ mode, businessId }: MenuSetsManagerPro
 
                 {item.isPromoted && (
                   <div className="absolute top-3 left-3 px-2.5 py-1 rounded-full bg-gradient-to-r from-amber-500 to-orange-500 text-white text-[10px] font-bold flex items-center gap-1 shadow-md">
-                    <Sparkles className="w-3 h-3" />
+                    <Tag className="w-3 h-3" />
                     <span>{locale === "hy" ? "Գովազդվող" : "Promoted"}</span>
                   </div>
                 )}
