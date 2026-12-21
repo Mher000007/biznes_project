@@ -5,6 +5,7 @@ export const PLACEMENT_DAILY_RATES: Record<string, number> = {
   recommended_restaurant: 1100,
   menu_showcase_logo: 850,
   discover_badge_map: 800,
+  nearby_map_slider: 750,
   menu_dish_ad: 950,
   vip_package: 2400,
   hero_banner: 1800,
@@ -30,6 +31,11 @@ export const SECTION_FALLBACK_TITLES: Record<string, { hy: string; ru: string; e
     hy: "Discover վերևի դիրք և քարտեզի ոսկե պին",
     ru: "Топ каталога Discover и золотая метка на карте",
     en: "Discover top rank & gold map marker",
+  },
+  nearby_map_slider: {
+    hy: "Քարտեզի «Մոտակայքում» սլայդերի առաջին շարք",
+    ru: "Первые места в слайдере «Рядом» на карте",
+    en: "Top spot in map Nearby Places slider",
   },
   menu_dish_ad: {
     hy: "Ուտեստների հատուկ առաջարկ և հատուկ գին",

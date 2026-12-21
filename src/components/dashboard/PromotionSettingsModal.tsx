@@ -151,6 +151,8 @@ export default function PromotionSettingsModal({
         ? business?.menuShowcase
         : promotion.type === "discover_badge_map"
         ? business?.discoverBoost
+        : promotion.type === "nearby_map_slider"
+        ? business?.nearbySliderBoost
         : null;
 
     const initialStatus =
@@ -689,6 +691,23 @@ export default function PromotionSettingsModal({
                   className="w-full rounded-xl border border-[hsl(var(--border))] bg-[hsl(var(--card))] px-3.5 py-2 text-sm outline-none focus:border-emerald-500"
                 />
               </div>
+            </div>
+          )}
+
+          {/* Pill label control for nearby map slider */}
+          {promotion.type === "nearby_map_slider" && (
+            <div>
+              <label className="block text-xs font-bold text-[hsl(var(--foreground))] mb-1.5">
+                {labels.badgeTextLabel}
+              </label>
+              <input
+                type="text"
+                value={badgeLabel}
+                onChange={(e) => setBadgeLabel(e.target.value)}
+                maxLength={50}
+                placeholder={labels.badgeTextPlaceholder}
+                className="w-full rounded-xl border border-[hsl(var(--border))] bg-[hsl(var(--background))] px-3.5 py-2.5 text-sm outline-none focus:border-emerald-500"
+              />
             </div>
           )}
 

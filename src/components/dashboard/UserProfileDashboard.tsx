@@ -55,7 +55,8 @@ import {
   QrCode,
   X,
   Check,
-  Copy
+  Copy,
+  Bell
   // [AI_DISABLED] Uncomment to restore AI ChatWidget toggle icons
   // Bot,
   // BotOff
@@ -116,12 +117,12 @@ export default function UserProfileDashboard() {
   // const dispatch = useDispatch();
   // const isWidgetVisible = useSelector((state: RootState) => state.chat.isWidgetVisible);
 
-  const [activeTab, setActiveTab] = useState<"profile" | "favorites" | "bookings" | "reviews" | "security" | "transfer" | "invite" | "offers" | "business">("profile");
+  const [activeTab, setActiveTab] = useState<"profile" | "notifications" | "favorites" | "bookings" | "reviews" | "security" | "transfer" | "invite" | "offers" | "business">("profile");
 
   useEffect(() => {
     if (!searchParams) return;
     const tabParam = searchParams.get("tab");
-    if (tabParam && ["profile", "favorites", "bookings", "reviews", "security", "transfer", "invite", "offers", "business"].includes(tabParam)) {
+    if (tabParam && ["profile", "notifications", "favorites", "bookings", "reviews", "security", "transfer", "invite", "offers", "business"].includes(tabParam)) {
       setActiveTab(tabParam as any);
     }
   }, [searchParams]);
@@ -155,6 +156,7 @@ export default function UserProfileDashboard() {
   const [userReviewsCount, setUserReviewsCount] = useState<number>(0);
   const [userReviewsList, setUserReviewsList] = useState<any[]>([]);
   const [claimedOffers, setClaimedOffers] = useState<any[]>([]);
+  const [userNotifications, setUserNotifications] = useState<any[]>([]);
   const [selectedCoupon, setSelectedCoupon] = useState<any>(null);
   const [copiedCouponCode, setCopiedCouponCode] = useState<string | null>(null);
   const [copiedInviteCode, setCopiedInviteCode] = useState(false);
@@ -930,18 +932,44 @@ export default function UserProfileDashboard() {
     }
   };
 
+  const loadUserNotifications = useCallback(async () => {
+    try {
+      const res = await api.get("/notifications");
+      if (res.data?.success && Array.isArray(res.data.data)) {
+        setUserNotifications(res.data.data);
+      }
+    } catch {}
+  }, []);
+
+  const markUserNotificationRead = async (notifId: string) => {
+    const uid = String((currentUser as any)?.id || (currentUser as any)?._id || "");
+    if (!uid) return;
+    try {
+      await api.put(`/notifications/${notifId}/read`, {});
+      setUserNotifications((prev) =>
+        prev.map((n) =>
+          n._id === notifId
+            ? { ...n, readBy: Array.isArray(n.readBy) && !n.readBy.includes(uid) ? [...n.readBy, uid] : n.readBy || [uid] }
+            : n
+        )
+      );
+    } catch {}
+  };
+
   // Load Saved Favorites, Bookings, Reviews & Claimed Offers from LocalStorage / Backend
   useEffect(() => {
     loadFavorites();
     loadUserBookings();
     loadUserReviews();
     loadClaimedOffers();
+    void loadUserNotifications();
 
     const handleUpdate = () => {
       loadFavorites();
       loadUserBookings();
       loadUserReviews();
       loadClaimedOffers();
+      void loadUserNotifications();
     };
 
     if (typeof window !== "undefined") {
@@ -1496,6 +1524,38 @@ export default function UserProfileDashboard() {
               {claimedOffers.length}
             </span>
           </button>
+
+          {(() => {
+            const uid = String((currentUser as any)?.id || (currentUser as any)?._id || "");
+            const unreadCount = userNotifications.filter(
+              (n) => !Array.isArray(n.readBy) || !n.readBy.includes(uid)
+            ).length;
+            return (
+              <button
+                onClick={() => {
+                  setActiveTab("notifications");
+                  void loadUserNotifications();
+                }}
+                className={`px-4 py-2.5 text-xs font-bold rounded-xl transition-all flex items-center justify-center md:justify-start gap-2 md:gap-3 shrink-0 border cursor-pointer w-auto md:w-full text-center md:text-left ${activeTab === "notifications"
+                  ? "bg-[hsl(var(--foreground))] text-[hsl(var(--background))] border-[hsl(var(--foreground))] shadow-sm"
+                  : "bg-[hsl(var(--card))] text-[hsl(var(--muted-foreground))] border-[hsl(var(--border))] hover:bg-[hsl(var(--muted))] hover:text-[hsl(var(--foreground))]"
+                  }`}
+              >
+                <Bell className="w-3.5 h-3.5 text-emerald-500" />
+                {locale === "hy" ? "Ծանուցումներ Treeo-ից" : locale === "ru" ? "Уведомления Treeo" : "Treeo Messages"}
+                {userNotifications.length > 0 && (
+                  <span className={`px-2 py-0.5 rounded-full text-[11px] font-bold transition-colors ${activeTab === "notifications"
+                    ? "bg-[hsl(var(--primary))] text-[hsl(var(--primary-foreground))]"
+                    : unreadCount > 0
+                      ? "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400"
+                      : "bg-[hsl(var(--muted))] text-[hsl(var(--foreground))]"
+                    }`}>
+                    {unreadCount > 0 ? unreadCount : userNotifications.length}
+                  </span>
+                )}
+              </button>
+            );
+          })()}
 
 
           <button
@@ -2723,6 +2783,83 @@ export default function UserProfileDashboard() {
                 )}
               </div>
 
+            </div>
+          </div>
+        )}
+
+        {activeTab === "notifications" && (
+          <div className="space-y-4">
+            <div className="bg-[hsl(var(--card))] border border-[hsl(var(--border))] rounded-2xl p-6 shadow-sm space-y-5">
+              <div className="flex items-center justify-between gap-3 flex-wrap">
+                <div>
+                  <h2 className="text-lg font-bold tracking-tight text-[hsl(var(--foreground))] flex items-center gap-2">
+                    <Bell className="w-5 h-5 text-emerald-500" />
+                    <span>
+                      {locale === "hy" ? "Նորություններ և առաջարկներ Treeo-ից" : locale === "ru" ? "Новости и предложения от Treeo" : "News & Offers from Treeo"}
+                    </span>
+                  </h2>
+                  <p className="text-xs text-[hsl(var(--muted-foreground))] mt-1">
+                    {locale === "hy"
+                      ? "Treeo ընկերության կողմից ուղարկված հաղորդագրություններն ու նոր առաջարկները"
+                      : "Official announcements, special offers, and news from Treeo."}
+                  </p>
+                </div>
+              </div>
+
+              {userNotifications.length === 0 ? (
+                <div className="py-12 text-center border border-dashed border-[hsl(var(--border))] rounded-2xl space-y-2 text-[hsl(var(--muted-foreground))]">
+                  <Bell className="w-8 h-8 mx-auto opacity-35" />
+                  <p className="text-sm font-semibold">
+                    {locale === "hy" ? "Առայժմ ծանուցումներ չկան" : locale === "ru" ? "Пока нет уведомлений" : "No messages yet"}
+                  </p>
+                </div>
+              ) : (
+                <div className="space-y-3">
+                  {userNotifications.map((notif: any) => {
+                    const uid = String((currentUser as any)?.id || (currentUser as any)?._id || "");
+                    const unread = !Array.isArray(notif.readBy) || !notif.readBy.includes(uid);
+                    const catLabel =
+                      notif.category === "offer"
+                        ? locale === "hy" ? "Առաջարկ" : locale === "ru" ? "Предложение" : "Offer"
+                        : notif.category === "news"
+                          ? locale === "hy" ? "Նորություն" : locale === "ru" ? "Новость" : "News"
+                          : locale === "hy" ? "Ծանուցում" : "System";
+
+                    return (
+                      <div
+                        key={notif._id}
+                        onClick={() => unread && void markUserNotificationRead(notif._id)}
+                        className={`p-4 rounded-2xl border transition-all cursor-pointer ${
+                          unread
+                            ? "border-emerald-500/40 bg-emerald-500/[0.06]"
+                            : "border-[hsl(var(--border))] bg-[hsl(var(--background))]/60"
+                        }`}
+                      >
+                        <div className="flex items-center justify-between gap-2 flex-wrap mb-2">
+                          <div className="flex items-center gap-2">
+                            <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/25">
+                              {notif.senderLabel || "Treeo"}
+                            </span>
+                            <span className="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-[hsl(var(--muted))] text-[hsl(var(--muted-foreground))]">
+                              {catLabel}
+                            </span>
+                            {unread && (
+                              <span className="w-2 h-2 rounded-full bg-emerald-500 inline-block" />
+                            )}
+                          </div>
+                          <span className="text-[11px] text-[hsl(var(--muted-foreground))] tabular-nums">
+                            {new Date(notif.createdAt).toLocaleString()}
+                          </span>
+                        </div>
+                        <h3 className="text-sm font-bold text-[hsl(var(--foreground))]">{notif.title}</h3>
+                        <p className="text-xs sm:text-sm text-[hsl(var(--muted-foreground))] mt-1 leading-relaxed whitespace-pre-line">
+                          {notif.message}
+                        </p>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
             </div>
           </div>
         )}

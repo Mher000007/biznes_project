@@ -16,10 +16,11 @@ import {
   ChevronDown,
   List as ListIcon,
   LayoutGrid,
-  Sparkles,
+  Award,
 } from "lucide-react";
 import ThemeToggle from "./ThemeToggle";
 import LanguageSwitcher from "./LanguageSwitcher";
+import NotificationsDropdown from "@/components/NotificationsDropdown";
 import { useI18n } from "@/i18n";
 import { useAuth } from "@/context/AuthContext";
 import axios from "axios";
@@ -669,6 +670,7 @@ export default function Navbar() {
               {/* Auth / Profile & CTA */}
               {currentUser ? (
                 <div className="flex items-center gap-2">
+                  <NotificationsDropdown />
                   <div
                     className={`relative ${isBusinessUser ? '' : 'group/fav'} flex items-center`}
                     onMouseEnter={() => setIsFavOpen(true)}
@@ -813,7 +815,7 @@ export default function Navbar() {
                           aria-pressed={filters.featuredOnly}
                           className={`${styles.filterChip} ${filters.featuredOnly ? styles.filterChipActive : ""} shrink-0 gap-1.5`}
                         >
-                          <Sparkles className="h-3.5 w-3.5 shrink-0" />
+                          <Award className="h-3.5 w-3.5 shrink-0" strokeWidth={1.75} />
                           <span>
                             {locale === "hy"
                               ? "Հատուկ առաջարկվող"

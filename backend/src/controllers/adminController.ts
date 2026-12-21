@@ -19,6 +19,8 @@ import SiteSettings from '../models/SiteSettings.js';
 import { asyncHandler } from '../middleware/errorHandler.js';
 import { AuthRequest } from '../middleware/auth.js';
 import { sendReportResolutionEmail } from '../utils/emailService.js';
+import { sendEmail } from '../utils/sendEmail.js';
+import { isSmsGatewayConfigured, sendCampaignSms } from '../utils/smsService.js';
 import { haversineDistanceMeters, normalizePlaceSearchName } from '../utils/externalPlaceHelper.js';
 import { normalizePhoneE164 } from '../utils/validators.js';
 import {
@@ -1062,39 +1064,242 @@ export const deletePromoCode = asyncHandler(
   }
 );
 
-// ─── SEND NOTIFICATION ───────────────────────────────────────────────────────
+// ─── SEND NOTIFICATION & TREEO CUSTOMER SMS/EMAIL CAMPAIGN ──────────────────
 export const sendNotification = asyncHandler(
   async (req: AuthRequest, res: Response): Promise<void> => {
-    const { title, message, userIds } = req.body;
+    const {
+      title,
+      message,
+      userIds,
+      category,
+      targetAudience,
+      sendInApp = true,
+      sendSms = false,
+      sendEmail: shouldSendEmail = false,
+    } = req.body;
 
-    if (!title || !message || !userIds || !Array.isArray(userIds)) {
-      res.status(400).json({ success: false, message: 'Please provide title, message, and userIds array' });
+    const cleanTitle = typeof title === 'string' ? title.trim() : '';
+    const cleanMessage = typeof message === 'string' ? message.trim() : '';
+
+    if (!cleanTitle || !cleanMessage) {
+      res.status(400).json({
+        success: false,
+        message: 'Խնդրում ենք լրացնել հաղորդագրության վերնագիրը և տեքստը։',
+      });
       return;
     }
 
-    const isBroadcast = userIds.includes('all');
+    const resolvedAudience: 'verified_customers' | 'all' | 'selected' =
+      targetAudience === 'verified_customers'
+        ? 'verified_customers'
+        : targetAudience === 'all' || (Array.isArray(userIds) && userIds.includes('all'))
+          ? 'all'
+          : 'selected';
 
-    const notification = new Notification({
-      title,
-      message,
-      recipients: isBroadcast ? [] : userIds,
-      broadcast: isBroadcast,
-      readBy: [],
-    });
+    if (
+      resolvedAudience === 'selected' &&
+      (!Array.isArray(userIds) || userIds.length === 0)
+    ) {
+      res.status(400).json({
+        success: false,
+        message: 'Ընտրեք առնվազն մեկ ստացող կամ նշեք «Լիարժեք գրանցված հաճախորդներ»։',
+      });
+      return;
+    }
 
-    await notification.save();
+    if (!sendInApp && !sendSms && !shouldSendEmail) {
+      res.status(400).json({
+        success: false,
+        message: 'Ընտրեք առաքման առնվազն մեկ եղանակ (Հաշիվ, SMS կամ Էլ. փոստ)։',
+      });
+      return;
+    }
+
+    let matchedUsers: any[] = [];
+    if (resolvedAudience === 'verified_customers') {
+      matchedUsers = await User.find({
+        role: 'user',
+        verified: true,
+        accountStatus: { $nin: ['frozen', 'pending_deletion'] },
+      })
+        .select('_id name email phone locale')
+        .lean();
+    } else if (resolvedAudience === 'all') {
+      matchedUsers = await User.find({
+        accountStatus: { $nin: ['frozen', 'pending_deletion'] },
+      })
+        .select('_id name email phone locale')
+        .lean();
+    } else {
+      const validIds = (userIds as any[]).filter((id) =>
+        mongoose.Types.ObjectId.isValid(String(id))
+      );
+      matchedUsers =
+        validIds.length > 0
+          ? await User.find({
+              _id: { $in: validIds },
+              accountStatus: { $nin: ['frozen', 'pending_deletion'] },
+            })
+              .select('_id name email phone locale')
+              .lean()
+          : [];
+    }
+
+    const validCategory =
+      category === 'news' || category === 'offer' ? category : 'system';
+
+    // Deduplicate customer phone numbers & emails
+    const phoneTargetsMap = new Map<string, { phone: string; locale?: 'hy' | 'en' | 'ru' }>();
+    const emailTargetsMap = new Map<string, { email: string; name?: string }>();
+
+    for (const u of matchedUsers) {
+      const rawPhone = typeof u.phone === 'string' ? u.phone.trim() : '';
+      if (rawPhone) {
+        const normalized = normalizePhoneE164(rawPhone) || rawPhone;
+        if (!phoneTargetsMap.has(normalized)) {
+          phoneTargetsMap.set(normalized, {
+            phone: normalized,
+            locale: u.locale === 'ru' || u.locale === 'en' ? u.locale : 'hy',
+          });
+        }
+      }
+      const rawEmail = typeof u.email === 'string' ? u.email.trim().toLowerCase() : '';
+      if (rawEmail && rawEmail.includes('@') && !rawEmail.endsWith('.oauth')) {
+        if (!emailTargetsMap.has(rawEmail)) {
+          emailTargetsMap.set(rawEmail, { email: rawEmail, name: u.name });
+        }
+      }
+    }
+
+    const phoneTargets = Array.from(phoneTargetsMap.values());
+    let smsDelivered = 0;
+    let smsMockLogged = 0;
+    let smsFailed = 0;
+
+    if (sendSms && phoneTargets.length > 0) {
+      const BATCH_SIZE = 10;
+      for (let i = 0; i < phoneTargets.length; i += BATCH_SIZE) {
+        const batch = phoneTargets.slice(i, i + BATCH_SIZE);
+        const batchResults = await Promise.allSettled(
+          batch.map((t) =>
+            sendCampaignSms({
+              phone: t.phone,
+              title: cleanTitle,
+              message: cleanMessage,
+              senderName: 'Treeo',
+              locale: t.locale || 'hy',
+            })
+          )
+        );
+        for (const r of batchResults) {
+          if (r.status === 'fulfilled' && r.value?.delivered) {
+            if (r.value.mock) smsMockLogged++;
+            else smsDelivered++;
+          } else {
+            smsFailed++;
+          }
+        }
+      }
+    }
+
+    let emailsSent = 0;
+    if (shouldSendEmail && emailTargetsMap.size > 0) {
+      const emailTargets = Array.from(emailTargetsMap.values());
+      const BATCH_SIZE = 10;
+      for (let i = 0; i < emailTargets.length; i += BATCH_SIZE) {
+        const batch = emailTargets.slice(i, i + BATCH_SIZE);
+        const batchResults = await Promise.allSettled(
+          batch.map((t) =>
+            sendEmail({
+              email: t.email,
+              subject: `Treeo՝ ${cleanTitle}`,
+              message: `${cleanMessage}\n\nՀարգանքով՝ Treeo թիմ`,
+              html: `<div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; max-width: 560px; margin: 0 auto; padding: 24px; border: 1px solid #e5e7eb; border-radius: 14px; background: #ffffff;">
+                <div style="font-size: 12px; font-weight: 800; color: #10b981; text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 8px;">Treeo · ${validCategory === 'offer' ? 'Հատուկ Առաջարկ' : validCategory === 'news' ? 'Նորություն' : 'Ծանուցում'}</div>
+                <h2 style="margin: 0 0 12px; font-size: 20px; color: #111827;">${cleanTitle}</h2>
+                <p style="margin: 0 0 20px; font-size: 14px; line-height: 1.65; color: #374151; white-space: pre-line;">${cleanMessage}</p>
+                <div style="border-top: 1px solid #e5e7eb; padding-top: 12px; font-size: 12px; color: #6b7280;">Ուղարկված է <strong>Treeo</strong> ընկերության կողմից</div>
+              </div>`,
+            })
+          )
+        );
+        for (const r of batchResults) {
+          if (r.status === 'fulfilled' && r.value) emailsSent++;
+        }
+      }
+    }
+
+    let notification: any = null;
+    if (sendInApp) {
+      const isBroadcastAll = resolvedAudience === 'all';
+      notification = new Notification({
+        title: cleanTitle,
+        message: cleanMessage,
+        category: validCategory,
+        senderLabel: 'Treeo',
+        recipients: isBroadcastAll ? [] : matchedUsers.map((u) => u._id),
+        broadcast: isBroadcastAll,
+        readBy: [],
+        channels: {
+          inApp: true,
+          sms: Boolean(sendSms),
+          email: Boolean(shouldSendEmail),
+        },
+        smsStats: {
+          targetedUsers: matchedUsers.length,
+          phonesFound: phoneTargets.length,
+          deliveredCount: smsDelivered,
+          mockCount: smsMockLogged,
+          failedCount: smsFailed,
+        },
+      });
+      await notification.save();
+    }
+
+    const audienceSummaryLabel =
+      resolvedAudience === 'verified_customers'
+        ? `լիարժեք գրանցված ${matchedUsers.length} հաճախորդների`
+        : resolvedAudience === 'all'
+          ? 'բոլոր օգտատերերի'
+          : `${matchedUsers.length} ընտրված օգտատերերի`;
 
     await logAdminAudit(req, {
       action: 'SEND_NOTIFICATION',
       category: 'notification',
       targetType: 'Notification',
-      targetId: notification._id,
-      targetName: title,
-      summary: `Ուղարկվեց ծանուցում «${title}» (${isBroadcast ? 'բոլորին' : `${userIds.length} ստացող`})`,
-      details: { title, broadcast: isBroadcast, recipientCount: isBroadcast ? 'all' : userIds.length },
+      targetId: notification?._id,
+      targetName: cleanTitle,
+      summary: `Treeo-ի կողմից ուղարկվեց հաղորդագրություն «${cleanTitle}» (${audienceSummaryLabel}, SMS՝ ${smsDelivered + smsMockLogged}/${phoneTargets.length} համար)`,
+      details: {
+        title: cleanTitle,
+        category: validCategory,
+        targetAudience: resolvedAudience,
+        targetedUsers: matchedUsers.length,
+        inAppSent: Boolean(sendInApp),
+        phonesFound: phoneTargets.length,
+        smsDelivered,
+        smsMockLogged,
+        smsFailed,
+        emailsSent,
+      },
     });
 
-    res.status(201).json({ success: true, message: 'Notification sent successfully', data: notification });
+    res.status(201).json({
+      success: true,
+      message: 'Notification campaign processed successfully',
+      data: notification,
+      deliverySummary: {
+        targetAudience: resolvedAudience,
+        targetedUsers: matchedUsers.length,
+        inAppSent: Boolean(sendInApp),
+        phonesFound: phoneTargets.length,
+        smsDelivered,
+        smsMockLogged,
+        smsFailed,
+        emailsSent,
+        smsGatewayConfigured: isSmsGatewayConfigured(),
+      },
+    });
   }
 );
 
@@ -1573,6 +1778,7 @@ const ADMIN_AD_SECTIONS = [
   'recommended_restaurant',
   'menu_showcase_logo',
   'discover_badge_map',
+  'nearby_map_slider',
   'menu_dish_ad',
   'hero_banner',
 ] as const;
@@ -1584,6 +1790,7 @@ const SECTION_DEFAULT_TITLES: Record<AdminAdSection, string> = {
   recommended_restaurant: '«Առաջարկվող բիզնեսներ» բաժին և պիտակ',
   menu_showcase_logo: '«Մենյու և առաջարկներ» բաժնում լոգո և տարբերանշան',
   discover_badge_map: 'Discover վերևի դիրք և քարտեզի ոսկե պին',
+  nearby_map_slider: 'Քարտեզի «Մոտակայքում» սլայդերի առաջին շարք',
   menu_dish_ad: 'Մենյուի հատուկ առաջարկ',
   hero_banner: 'Գլխավոր Hero բաններ',
 };
@@ -1698,6 +1905,18 @@ export const grantAdminAd = asyncHandler(
         isPinned: Boolean(isPinned),
         pinnedPosition: Boolean(isPinned) ? parsedPinnedPos ?? 0 : undefined,
         badgeLabel: badgeLabel || statusLabel || business.discoverBoost?.badgeLabel || '',
+        grantedByRole: attr.grantedByRole,
+        grantedByName: attr.grantedByName,
+      };
+    } else if (section === 'nearby_map_slider') {
+      business.nearbySliderBoost = {
+        ...(business.nearbySliderBoost || {}),
+        active: true,
+        expiresAt,
+        order: parsedPinnedPos ?? business.nearbySliderBoost?.order ?? 9999,
+        isPinned: Boolean(isPinned),
+        pinnedPosition: Boolean(isPinned) ? parsedPinnedPos ?? 0 : undefined,
+        badgeLabel: badgeLabel || statusLabel || business.nearbySliderBoost?.badgeLabel || '',
         grantedByRole: attr.grantedByRole,
         grantedByName: attr.grantedByName,
       };
@@ -1884,6 +2103,7 @@ export const reorderSectionAds = asyncHandler(
       recommended_restaurant: 'featuredSlider',
       menu_showcase_logo: 'menuShowcase',
       discover_badge_map: 'discoverBoost',
+      nearby_map_slider: 'nearbySliderBoost',
     };
 
     if (section === 'menu_dish_ad') {
@@ -2076,6 +2296,14 @@ export const revokeAdminAd = asyncHandler(
     if (section === 'discover_badge_map') {
       business.discoverBoost = {
         ...(business.discoverBoost || {}),
+        active: false,
+        isPinned: false,
+        pinnedPosition: undefined,
+      };
+    }
+    if (section === 'nearby_map_slider') {
+      business.nearbySliderBoost = {
+        ...(business.nearbySliderBoost || {}),
         active: false,
         isPinned: false,
         pinnedPosition: undefined,

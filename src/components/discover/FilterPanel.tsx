@@ -4,7 +4,7 @@ import { RootState } from "@/store/store";
 import { setCategory, setCity, setFeaturedOnly, resetFilters } from "@/store/slices/filterSlice";
 import { CATEGORIES } from "@/lib/constants";
 import { LocationSelect } from "@/components/ui/LocationSelect";
-import { SlidersHorizontal, Sparkles, X } from "lucide-react";
+import { SlidersHorizontal, Award, X } from "lucide-react";
 import { useI18n } from "@/i18n";
 
 export default function FilterPanel() {
@@ -54,7 +54,7 @@ export default function FilterPanel() {
         }`}
       >
         <span className="inline-flex items-center gap-2">
-          <Sparkles className="h-4 w-4 text-emerald-500" />
+          <Award className="h-4 w-4 text-emerald-500" strokeWidth={1.75} />
           <span>
             {locale === "hy"
               ? "Հատուկ առաջարկվող"

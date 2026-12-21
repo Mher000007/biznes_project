@@ -101,11 +101,13 @@ export default function BusinessCard({
   viewMode = "list",
   onShowMap,
   promoTrackType,
+  dimmed = false,
 }: {
   business: Business;
   viewMode?: "list" | "grid";
   onShowMap?: () => void;
   promoTrackType?: AdPlacementTrackType;
+  dimmed?: boolean;
 }) {
   const { t, locale } = useI18n();
   const { currentUser } = useAuth();
@@ -235,9 +237,9 @@ export default function BusinessCard({
 
   return (
     <div
-      className={`relative ${viewMode === "grid" ? styles.cardGrid : styles.cardList} ${
+      className={`relative transition-[opacity,filter] duration-200 ${viewMode === "grid" ? styles.cardGrid : styles.cardList} ${
         resolvedBadge ? "!rounded-2xl border shadow-md" : ""
-      }`}
+      } ${dimmed ? "opacity-45 saturate-[0.72] hover:opacity-90 hover:saturate-100" : ""}`}
       style={
         resolvedBadge
           ? {

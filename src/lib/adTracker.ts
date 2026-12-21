@@ -7,6 +7,7 @@ export type AdPlacementTrackType =
   | "recommended_restaurant"
   | "menu_showcase_logo"
   | "discover_badge_map"
+  | "nearby_map_slider"
   | "menu_dish_ad";
 
 export interface AdTrackItem {

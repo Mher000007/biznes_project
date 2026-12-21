@@ -10,6 +10,7 @@ import {
   Utensils,
   Star,
   Layers,
+  Radar,
   Clock,
   CreditCard,
   Lock,
@@ -36,12 +37,13 @@ type PlacementId =
   | "recommended_restaurant"
   | "menu_showcase_logo"
   | "discover_badge_map"
+  | "nearby_map_slider"
   | "menu_dish_ad";
 
 interface PlacementConfig {
   id: PlacementId;
   dailyRate: number;
-  iconName: "layers" | "star" | "award" | "map" | "utensils";
+  iconName: "layers" | "star" | "award" | "map" | "radar" | "utensils";
   title: { hy: string; ru: string; en: string };
   locationHint: { hy: string; ru: string; en: string };
   desc: { hy: string; ru: string; en: string };
@@ -179,6 +181,31 @@ const AD_PLACEMENTS: PlacementConfig[] = [
     },
   },
   {
+    id: "nearby_map_slider",
+    dailyRate: 750,
+    iconName: "radar",
+    title: {
+      hy: "Քարտեզի «Մոտակայքում» սլայդերի առաջին շարք",
+      ru: "Первые места в слайдере «Рядом» на карте",
+      en: "Top spot in map Nearby Places slider",
+    },
+    locationHint: {
+      hy: "Քարտեզ • «Մոտակայքում» ներքևի քարտերի շարք",
+      ru: "Карта • Нижняя лента заведений рядом",
+      en: "Map • Bottom Nearby Places card slider",
+    },
+    desc: {
+      hy: "Երբ հաճախորդը քարտեզի վրա որոնում է մոտակա վայրերը, ձեր բիզնեսի քարտը ցուցադրվում է ներքևի սլայդերի առաջին տեղում՝ անկախ հեռավորությունից։",
+      ru: "При поиске заведений рядом на карте ваша карточка показывается самой первой в нижней ленте независимо от расстояния.",
+      en: "When visitors search nearby places on the map, your business card appears first in the bottom slider regardless of distance.",
+    },
+    valueNote: {
+      hy: "Ձեզ են տեսնում ամենաառաջինը հենց այն պահին, երբ հարևանությամբ տեղ են փնտրում",
+      ru: "Вы оказываетесь на первом экране, когда гости ищут заведение поблизости",
+      en: "Puts your card first right when nearby visitors open the map slider",
+    },
+  },
+  {
     id: "menu_dish_ad",
     dailyRate: 950,
     iconName: "utensils",
@@ -286,7 +313,8 @@ function getDurationDiscountRate(days: number): number {
 }
 
 function getComboDiscountRate(count: number): number {
-  if (count >= 5) return 0.25;
+  if (count >= 6) return 0.3;
+  if (count === 5) return 0.25;
   if (count === 4) return 0.2;
   if (count === 3) return 0.15;
   if (count === 2) return 0.1;
@@ -408,14 +436,26 @@ function getSmartRecommendation(
     const missing = AD_PLACEMENTS.find((p) => !has(p.id))!;
     recommendedId = missing.id;
     headline = {
-      hy: `Մնաց 1 հատված՝ «${missing.title.hy}» (-25% կոմբո զեղչով)`,
-      ru: `Остался 1 блок — «${missing.title.ru}» (скидка -25% на всё)`,
-      en: `1 placement left: ${missing.title.en} (-25% full combo)`,
+      hy: `Մնաց 1 հատված՝ «${missing.title.hy}» (-30% կոմբո զեղչով)`,
+      ru: `Остался 1 блок — «${missing.title.ru}» (скидка -30% на всё)`,
+      en: `1 placement left: ${missing.title.en} (-30% full combo)`,
     };
     reason = {
-      hy: "Վերջին հատվածը միացնելիս ամբողջ արշավի կոմբո զեղչը -20%-ից բարձրանում է -25%-ի, ինչի արդյունքում ավելացված տեղադրումը նստում է շատ ավելի մատչելի։",
-      ru: "Добавление последнего блока повышает комбо-скидку с -20% до -25%, значительно снижая цену всего набора.",
-      en: "Adding the final placement lifts your bundle discount from -20% to -25% across the campaign.",
+      hy: "Վերջին հատվածը միացնելիս ամբողջ արշավի կոմբո զեղչը -25%-ից բարձրանում է -30%-ի, ինչի արդյունքում ավելացված տեղադրումը նստում է շատ ավելի մատչելի։",
+      ru: "Добавление последнего блока повышает комбо-скидку с -25% до -30%, значительно снижая цену всего набора.",
+      en: "Adding the final placement lifts your bundle discount from -25% to -30% across the campaign.",
+    };
+  } else if (has("discover_badge_map") && !has("nearby_map_slider")) {
+    recommendedId = "nearby_map_slider";
+    headline = {
+      hy: "Ամրացրեք առաջին դիրքը նաև քարտեզի «Մոտակայքում» սլայդերում",
+      ru: "Закрепите первое место и в слайдере «Рядом» на карте",
+      en: "Pair gold map pin with #1 in Nearby slider",
+    };
+    reason = {
+      hy: "Ոսկե պինը գրավում է քարտեզի վրա, իսկ մոտակա որոնում բացող օգտատերը միանգամից տեսնում է ձեր քարտը ներքևի սլայդերի ամենասկզբում։",
+      ru: "Золотая метка выделяет вас на карте, а при поиске заведений поблизости ваша карточка сразу открывается первой в нижней ленте.",
+      en: "Your gold pin stands out on the map while the bottom radar slider shows your card first to nearby guests.",
     };
   } else if (has("menu_dish_ad") && !has("menu_showcase_logo")) {
     recommendedId = "menu_showcase_logo";
@@ -1063,6 +1103,12 @@ export default function DashboardAdsPage() {
   ) {
     activeTypeSet.add("discover_badge_map");
   }
+  if (
+    business.nearbySliderBoost?.active &&
+    (!business.nearbySliderBoost.expiresAt || new Date(business.nearbySliderBoost.expiresAt) > now)
+  ) {
+    activeTypeSet.add("nearby_map_slider");
+  }
 
   return (
     <div className="max-w-6xl mx-auto space-y-6 pb-14">
@@ -1496,10 +1542,10 @@ export default function DashboardAdsPage() {
                 className="text-xs font-medium text-emerald-600 dark:text-emerald-400 hover:underline cursor-pointer"
               >
                 {locale === "hy"
-                  ? "Ընտրել բոլորը (-25%)"
+                  ? "Ընտրել բոլորը (-30%)"
                   : locale === "ru"
-                    ? "Выбрать все (-25%)"
-                    : "Select all (-25%)"}
+                    ? "Выбрать все (-30%)"
+                    : "Select all (-30%)"}
               </button>
             ) : (
               <button
@@ -1562,6 +1608,7 @@ export default function DashboardAdsPage() {
                       {placement.iconName === "star" && <Star className="w-4 h-4" />}
                       {placement.iconName === "award" && <Award className="w-4 h-4" />}
                       {placement.iconName === "map" && <MapPin className="w-4 h-4" />}
+                      {placement.iconName === "radar" && <Radar className="w-4 h-4" />}
                       {placement.iconName === "utensils" && <Utensils className="w-4 h-4" />}
                     </div>
 

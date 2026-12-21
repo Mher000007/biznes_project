@@ -1,5 +1,5 @@
 "use client";
-import React, { useState, useEffect, useCallback, useRef } from "react";
+import React, { useState, useEffect, useCallback, useRef, useMemo } from "react";
 import axios from "axios";
 import api from "@/lib/api";
 import { getApiUrl, isHeroVideoUrl } from "@/lib/utils";
@@ -330,9 +330,29 @@ interface Review {
   author?: { name: string; email: string };
   business?: { _id: string; name: string; slug: string; email?: string };
 }
+type UserRoleFilterKey =
+  | "all"
+  | "business_owner"
+  | "staff"
+  | "verified_customers"
+  | "unverified_customers"
+  | "admin";
+
 interface User {
-  _id: string; name: string; username?: string; email?: string;
-  phone?: string; role: "user" | "business_owner" | "staff" | "admin"; staffTitle?: string; treeoCoins?: number; createdAt: string;
+  _id: string;
+  name: string;
+  username?: string;
+  email?: string;
+  phone?: string;
+  phoneVerified?: boolean;
+  verified?: boolean;
+  accountType?: "personal" | "business";
+  accountStatus?: "active" | "frozen" | "pending_deletion";
+  role: "user" | "business_owner" | "staff" | "admin";
+  staffTitle?: string;
+  staffAccessEnabled?: boolean;
+  treeoCoins?: number;
+  createdAt: string;
 }
 interface Stats {
   totalBusinesses: number; pendingBusinesses: number; verifiedBusinesses: number;
@@ -471,7 +491,7 @@ function AdminDashboard({ portalMode, onLogout }: { portalMode: PortalMode; onLo
   const [usersHoverOpen, setUsersHoverOpen] = useState(false);
   const [dropdownPos, setDropdownPos] = useState<{ top: number; left: number }>({ top: 0, left: 0 });
   const hoverTimeoutRef = useRef<NodeJS.Timeout | null>(null);
-  const [userRoleFilter, setUserRoleFilter] = useState<"all" | "user" | "business_owner" | "admin">("all");
+  const [userRoleFilter, setUserRoleFilter] = useState<UserRoleFilterKey>("all");
   const [userSearchQuery, setUserSearchQuery] = useState("");
 
   const { showAlert } = useAlert();
@@ -620,6 +640,13 @@ function AdminDashboard({ portalMode, onLogout }: { portalMode: PortalMode; onLo
 
   // Messaging state
   const [selectedMsgUsers, setSelectedMsgUsers] = useState<string[]>([]);
+  const [msgAudience, setMsgAudience] = useState<"verified_customers" | "selected" | "all">("verified_customers");
+  const [msgCategory, setMsgCategory] = useState<"offer" | "news" | "system">("offer");
+  const [msgSendInApp, setMsgSendInApp] = useState(true);
+  const [msgSendSms, setMsgSendSms] = useState(true);
+  const [msgSendEmail, setMsgSendEmail] = useState(false);
+  const [msgUserFilter, setMsgUserFilter] = useState<"verified_customers" | "with_phone" | "all">("verified_customers");
+  const [msgSearchQuery, setMsgSearchQuery] = useState("");
   const [msgModalOpen, setMsgModalOpen] = useState(false);
   const [msgTitle, setMsgTitle] = useState("");
   const [msgContent, setMsgContent] = useState("");
@@ -1149,28 +1176,62 @@ function AdminDashboard({ portalMode, onLogout }: { portalMode: PortalMode; onLo
 
   const handleSendMsg = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!msgTitle.trim() || !msgContent.trim() || selectedMsgUsers.length === 0) return;
+    if (!msgTitle.trim() || !msgContent.trim()) return;
+    if (msgAudience === "selected" && selectedMsgUsers.length === 0) {
+      setMsgError("Ընտրեք առնվազն մեկ ստացող ցուցակից կամ նշեք «Լիարժեք գրանցված հաճախորդներ»։");
+      return;
+    }
+    if (!msgSendInApp && !msgSendSms && !msgSendEmail) {
+      setMsgError("Նշեք առաքման առնվազն մեկ եղանակ (Հաշիվ, SMS կամ Էլ. փոստ)։");
+      return;
+    }
 
     setSendingMsg(true);
     setMsgError("");
     setMsgSuccess("");
     try {
+      const payload = {
+        title: msgTitle.trim(),
+        message: msgContent.trim(),
+        category: msgCategory,
+        targetAudience: msgAudience,
+        userIds:
+          msgAudience === "selected"
+            ? selectedMsgUsers
+            : msgAudience === "all"
+              ? ["all"]
+              : [],
+        sendInApp: msgSendInApp,
+        sendSms: msgSendSms,
+        sendEmail: msgSendEmail,
+      };
       const res = await axios.post(
         `${API}/admin/notifications/send`,
-        { title: msgTitle, message: msgContent, userIds: selectedMsgUsers },
+        payload,
         { headers: authHeaders() }
       );
       if (res.data?.success) {
-        setMsgSuccess("Message sent successfully!");
+        const ds = res.data.deliverySummary || {};
+        const totalSms = Number(ds.smsDelivered || 0) + Number(ds.smsMockLogged || 0);
+        const smsNote = msgSendSms
+          ? ds.smsGatewayConfigured
+            ? ` • SMS՝ ${ds.smsDelivered || 0}/${ds.phonesFound || 0} հեռախոսահամարի`
+            : ` • SMS՝ ${totalSms}/${ds.phonesFound || 0} համար (թեստային log ռեժիմ, SMS gateway կարգավորված չէ)`
+          : "";
+        const inAppNote = msgSendInApp ? `Հաշիվներ՝ ${ds.targetedUsers ?? 0}` : "";
+        const emailNote = msgSendEmail ? ` • Էլ. փոստ՝ ${ds.emailsSent ?? 0}` : "";
+        setMsgSuccess(
+          `Հաղորդագրությունը Treeo-ի անունից ուղարկվեց (${inAppNote}${smsNote}${emailNote})։`
+        );
+        setMsgTitle("");
+        setMsgContent("");
+        if (msgAudience === "selected") setSelectedMsgUsers([]);
         setTimeout(() => {
           setMsgSuccess("");
-          setMsgTitle("");
-          setMsgContent("");
-          setSelectedMsgUsers([]);
-        }, 1500);
+        }, 6500);
       }
     } catch (err: any) {
-      setMsgError(err.response?.data?.message || "Failed to send message");
+      setMsgError(err.response?.data?.message || "Չհաջողվեց ուղարկել հաղորդագրությունը");
     } finally {
       setSendingMsg(false);
     }
@@ -1215,14 +1276,82 @@ function AdminDashboard({ portalMode, onLogout }: { portalMode: PortalMode; onLo
     return true;
   });
 
+  const userBreakdown = useMemo(() => {
+    let partnersTotal = 0;
+    let partnersVerified = 0;
+    let staffTotal = 0;
+    let staffActive = 0;
+    let customersTotal = 0;
+    let customersFullyRegistered = 0;
+    let customersUnverified = 0;
+    let adminsTotal = 0;
+    let inactiveAccounts = 0;
+
+    for (const u of allUsers) {
+      const isInactiveStatus =
+        u.accountStatus === "frozen" || u.accountStatus === "pending_deletion";
+      if (isInactiveStatus) inactiveAccounts++;
+
+      if (u.role === "business_owner") {
+        partnersTotal++;
+        if (u.verified) partnersVerified++;
+      } else if (u.role === "staff") {
+        staffTotal++;
+        if (u.staffAccessEnabled !== false && !isInactiveStatus) staffActive++;
+      } else if (u.role === "admin") {
+        adminsTotal++;
+      } else if (u.role === "user") {
+        customersTotal++;
+        if (u.verified && !isInactiveStatus) {
+          customersFullyRegistered++;
+        } else if (!u.verified) {
+          customersUnverified++;
+        }
+      }
+    }
+
+    return {
+      all: allUsers.length,
+      partnersTotal,
+      partnersVerified,
+      staffTotal,
+      staffActive,
+      customersTotal,
+      customersFullyRegistered,
+      customersUnverified,
+      adminsTotal,
+      inactiveAccounts,
+    };
+  }, [allUsers]);
+
+  const matchesUserFilter = (u: User, filter: UserRoleFilterKey): boolean => {
+    if (filter === "all") return true;
+    if (filter === "business_owner") return u.role === "business_owner";
+    if (filter === "staff") return u.role === "staff";
+    if (filter === "admin") return u.role === "admin";
+    if (filter === "verified_customers") {
+      return (
+        u.role === "user" &&
+        Boolean(u.verified) &&
+        u.accountStatus !== "frozen" &&
+        u.accountStatus !== "pending_deletion"
+      );
+    }
+    if (filter === "unverified_customers") {
+      return u.role === "user" && !u.verified;
+    }
+    return true;
+  };
+
   const filteredUsers = allUsers.filter(u => {
-    if (userRoleFilter !== "all" && u.role !== userRoleFilter) return false;
+    if (!matchesUserFilter(u, userRoleFilter)) return false;
     if (userSearchQuery.trim()) {
       const q = userSearchQuery.toLowerCase().trim();
       const nameMatch = u.name?.toLowerCase().includes(q);
       const emailMatch = u.email?.toLowerCase().includes(q);
       const usernameMatch = u.username?.toLowerCase().includes(q);
-      return nameMatch || emailMatch || usernameMatch;
+      const titleMatch = u.staffTitle?.toLowerCase().includes(q);
+      return nameMatch || emailMatch || usernameMatch || titleMatch;
     }
     return true;
   });
@@ -1269,10 +1398,12 @@ function AdminDashboard({ portalMode, onLogout }: { portalMode: PortalMode; onLo
 
     if (t.key === "users") {
       const userCounts = {
-        all: allUsers.length,
-        user: allUsers.filter(u => u.role === "user").length,
-        business_owner: allUsers.filter(u => u.role === "business_owner").length,
-        admin: allUsers.filter(u => u.role === "admin").length,
+        all: userBreakdown.all,
+        business_owner: userBreakdown.partnersTotal,
+        staff: userBreakdown.staffTotal,
+        verified_customers: userBreakdown.customersFullyRegistered,
+        unverified_customers: userBreakdown.customersUnverified,
+        admin: userBreakdown.adminsTotal,
       };
 
       return (
@@ -1308,11 +1439,15 @@ function AdminDashboard({ portalMode, onLogout }: { portalMode: PortalMode; onLo
                       textTransform: "uppercase",
                     }}
                   >
-                    {userRoleFilter === "user"
-                      ? "Օգտ․"
-                      : userRoleFilter === "business_owner"
-                        ? "Բիզ․"
-                        : "Ադմ․"}
+                    {userRoleFilter === "verified_customers"
+                      ? "Հաճ․"
+                      : userRoleFilter === "unverified_customers"
+                        ? "Անավ․"
+                        : userRoleFilter === "business_owner"
+                          ? "Գործ․"
+                          : userRoleFilter === "staff"
+                            ? "Աշխ․"
+                            : "Ադմ․"}
                   </span>
                 )}
                 {allUsers.length > 0 && (
@@ -1333,7 +1468,7 @@ function AdminDashboard({ portalMode, onLogout }: { portalMode: PortalMode; onLo
                 position: "fixed",
                 top: dropdownPos.top,
                 left: dropdownPos.left,
-                minWidth: 225,
+                minWidth: 255,
                 padding: 6,
                 zIndex: 99999,
                 display: "flex",
@@ -1351,13 +1486,15 @@ function AdminDashboard({ portalMode, onLogout }: { portalMode: PortalMode; onLo
                   letterSpacing: "0.06em",
                 }}
               >
-                Ֆիլտրել ըստ Դերի
+                Ֆիլտրել ըստ Կարգավիճակի
               </div>
               {[
-                { key: "all", label: "Բոլոր Օգտ․", count: userCounts.all, icon: Users, color: C.emerald },
-                { key: "user", label: "Սովորական Օգտ․", count: userCounts.user, icon: UserCircle2, color: C.muted },
-                { key: "business_owner", label: "Բիզնես Տերեր", count: userCounts.business_owner, icon: Briefcase, color: C.sky },
-                { key: "admin", label: "Ադմինիստրատորներ", count: userCounts.admin, icon: Crown, color: C.amber },
+                { key: "all", label: "Բոլոր Հաշիվները", count: userCounts.all, icon: Users, color: C.emerald },
+                { key: "business_owner", label: "Գործընկերներ (Բիզնես)", count: userCounts.business_owner, icon: Briefcase, color: C.sky },
+                { key: "staff", label: "Աշխատակիցներ", count: userCounts.staff, icon: UserCog, color: C.emerald },
+                { key: "verified_customers", label: "Լիարժեք Գրանցված Հաճ․", count: userCounts.verified_customers, icon: CheckCircle2, color: C.green },
+                { key: "unverified_customers", label: "Չհաստատված Հաճախորդներ", count: userCounts.unverified_customers, icon: UserCircle2, color: C.amber },
+                { key: "admin", label: "Ադմինիստրատորներ", count: userCounts.admin, icon: Crown, color: C.violet },
               ].map((item) => {
                 const isSelected = active && userRoleFilter === item.key;
                 const ItemIcon = item.icon;
@@ -2546,26 +2683,117 @@ function AdminDashboard({ portalMode, onLogout }: { portalMode: PortalMode; onLo
               <div>
                 <div style={{
                   display: "flex", justifyContent: "space-between", alignItems: "center",
-                  flexWrap: "wrap", gap: 16, marginBottom: 16
+                  flexWrap: "wrap", gap: 16, marginBottom: 18
                 }}>
-                  {sectionHead("Users & Accounts", `View and moderate registered accounts (${filteredUsers.length} shown).`)}
+                  {sectionHead(
+                    "Users & Accounts",
+                    `Գործընկերներ, աշխատակիցներ և լիարժեք գրանցված հաճախորդներ (${filteredUsers.length} ցուցադրված)`
+                  )}
+                </div>
 
-                  {/* Role filter subtabs */}
+                {/* Summary Breakdown KPI Strip (Partners / Staff / Fully Registered Customers / All Accounts) */}
+                <div style={{
+                  display: "grid",
+                  gridTemplateColumns: "repeat(auto-fit, minmax(210px, 1fr))",
+                  gap: 12,
+                  marginBottom: 18,
+                }}>
+                  {[
+                    {
+                      key: "business_owner" as UserRoleFilterKey,
+                      title: "Գործընկերներ",
+                      value: userBreakdown.partnersTotal,
+                      sub: `${userBreakdown.partnersVerified} հաստատված • ${Math.max(0, userBreakdown.partnersTotal - userBreakdown.partnersVerified)} սպասող`,
+                      accent: C.sky,
+                      Icon: Briefcase,
+                    },
+                    {
+                      key: "staff" as UserRoleFilterKey,
+                      title: "Աշխատակիցներ",
+                      value: userBreakdown.staffTotal,
+                      sub: `${userBreakdown.staffActive} ակտիվ • ${Math.max(0, userBreakdown.staffTotal - userBreakdown.staffActive)} կասեցված`,
+                      accent: C.emerald,
+                      Icon: UserCog,
+                    },
+                    {
+                      key: "verified_customers" as UserRoleFilterKey,
+                      title: "Լիարժեք Գրանցված Հաճախորդներ",
+                      value: userBreakdown.customersFullyRegistered,
+                      sub: `ընդհանուր ${userBreakdown.customersTotal} հաճախորդից${userBreakdown.customersUnverified > 0 ? ` • ${userBreakdown.customersUnverified} չհաստ.` : ""}`,
+                      accent: C.green,
+                      Icon: CheckCircle2,
+                    },
+                    {
+                      key: "all" as UserRoleFilterKey,
+                      title: "Ընդհանուր Հաշիվներ",
+                      value: userBreakdown.all,
+                      sub: `${userBreakdown.adminsTotal} ադմին${userBreakdown.inactiveAccounts > 0 ? ` • ${userBreakdown.inactiveAccounts} սառեցված` : ""}`,
+                      accent: C.violet,
+                      Icon: Users,
+                    },
+                  ].map((card) => {
+                    const selected = userRoleFilter === card.key;
+                    const CardIcon = card.Icon;
+                    return (
+                      <button
+                        key={card.key}
+                        type="button"
+                        onClick={() => setUserRoleFilter(card.key)}
+                        style={{
+                          textAlign: "left",
+                          background: selected ? "rgba(255,255,255,0.06)" : C.card,
+                          borderRadius: 16,
+                          padding: "16px 18px",
+                          border: selected ? `1px solid ${card.accent}` : `1px solid ${C.border}`,
+                          cursor: "pointer",
+                          transition: "all 0.16s ease",
+                          display: "flex",
+                          flexDirection: "column",
+                          gap: 8,
+                        }}
+                      >
+                        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
+                          <span style={{ fontSize: 11, fontWeight: 800, color: card.accent, textTransform: "uppercase", letterSpacing: "0.04em" }}>
+                            {card.title}
+                          </span>
+                          <CardIcon size={15} color={card.accent} />
+                        </div>
+                        <div style={{ fontSize: 26, fontWeight: 900, color: C.text, lineHeight: 1.1 }}>
+                          {card.value.toLocaleString()}
+                        </div>
+                        <div style={{ fontSize: 11, color: C.muted }}>
+                          {card.sub}
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
+
+                {/* Role filter subtabs + Search Bar */}
+                <div style={{
+                  display: "flex", justifyContent: "space-between", alignItems: "center",
+                  flexWrap: "wrap", gap: 12, marginBottom: 18
+                }}>
                   <div style={{
                     display: "flex", background: "rgba(255,255,255,0.05)",
-                    borderRadius: 10, padding: 4, gap: 2, alignItems: "center", flexWrap: "wrap"
+                    borderRadius: 10, padding: 4, gap: 3, alignItems: "center", flexWrap: "wrap"
                   }}>
                     {[
-                      { key: "all", label: "Բոլորը", count: allUsers.length },
-                      { key: "user", label: "Օգտ.", count: allUsers.filter(u => u.role === "user").length },
-                      { key: "business_owner", label: "Բիզ. Տերեր", count: allUsers.filter(u => u.role === "business_owner").length },
-                      { key: "admin", label: "Ադմ.", count: allUsers.filter(u => u.role === "admin").length },
+                      { key: "all" as UserRoleFilterKey, label: "Բոլորը", count: userBreakdown.all },
+                      { key: "business_owner" as UserRoleFilterKey, label: "Գործընկերներ", count: userBreakdown.partnersTotal },
+                      { key: "staff" as UserRoleFilterKey, label: "Աշխատակիցներ", count: userBreakdown.staffTotal },
+                      { key: "verified_customers" as UserRoleFilterKey, label: "Լիարժեք Հաճախորդներ", count: userBreakdown.customersFullyRegistered },
+                      ...(userBreakdown.customersUnverified > 0
+                        ? [{ key: "unverified_customers" as UserRoleFilterKey, label: "Չհաստատված", count: userBreakdown.customersUnverified }]
+                        : []),
+                      { key: "admin" as UserRoleFilterKey, label: "Ադմին", count: userBreakdown.adminsTotal },
                     ].map(f => (
                       <button
                         key={f.key}
-                        onClick={() => setUserRoleFilter(f.key as any)}
+                        type="button"
+                        onClick={() => setUserRoleFilter(f.key)}
                         style={{
-                          padding: "6px 14px", borderRadius: 8, border: "none",
+                          padding: "6px 12px", borderRadius: 8, border: "none",
                           cursor: "pointer", fontSize: 12, fontWeight: 700,
                           background: userRoleFilter === f.key ? "rgba(167,139,250,0.22)" : "transparent",
                           color: userRoleFilter === f.key ? C.violet : C.muted,
@@ -2583,34 +2811,34 @@ function AdminDashboard({ portalMode, onLogout }: { portalMode: PortalMode; onLo
                       </button>
                     ))}
                   </div>
-                </div>
 
-                {/* Search Bar */}
-                <div style={{ marginBottom: 20, position: "relative", maxWidth: 400 }}>
-                  <input
-                    type="text"
-                    value={userSearchQuery}
-                    onChange={e => setUserSearchQuery(e.target.value)}
-                    placeholder="Search by name, email, or @username..."
-                    style={{
-                      width: "100%", background: C.card, border: `1px solid ${C.border}`,
-                      borderRadius: 12, padding: "10px 14px 10px 38px", fontSize: 13,
-                      color: C.text, outline: "none", boxSizing: "border-box"
-                    }}
-                  />
-                  <UserCircle2 size={16} color={C.muted} style={{ position: "absolute", left: 12, top: "50%", transform: "translateY(-50%)" }} />
-                  {userSearchQuery && (
-                    <button
-                      type="button"
-                      onClick={() => setUserSearchQuery("")}
+                  {/* Search Bar */}
+                  <div style={{ position: "relative", minWidth: 260, flex: "1 1 280px", maxWidth: 380 }}>
+                    <input
+                      type="text"
+                      value={userSearchQuery}
+                      onChange={e => setUserSearchQuery(e.target.value)}
+                      placeholder="Փնտրել անունով, էլ. փոստով կամ @username..."
                       style={{
-                        position: "absolute", right: 12, top: "50%", transform: "translateY(-50%)",
-                        background: "none", border: "none", color: C.muted, cursor: "pointer", padding: 0
+                        width: "100%", background: C.card, border: `1px solid ${C.border}`,
+                        borderRadius: 12, padding: "9px 32px 9px 36px", fontSize: 13,
+                        color: C.text, outline: "none", boxSizing: "border-box"
                       }}
-                    >
-                      <X size={15} />
-                    </button>
-                  )}
+                    />
+                    <UserCircle2 size={16} color={C.muted} style={{ position: "absolute", left: 12, top: "50%", transform: "translateY(-50%)" }} />
+                    {userSearchQuery && (
+                      <button
+                        type="button"
+                        onClick={() => setUserSearchQuery("")}
+                        style={{
+                          position: "absolute", right: 10, top: "50%", transform: "translateY(-50%)",
+                          background: "none", border: "none", color: C.muted, cursor: "pointer", padding: 0
+                        }}
+                      >
+                        <X size={15} />
+                      </button>
+                    )}
+                  </div>
                 </div>
 
                 {allUsers.length === 0 ? emptyState(Users, "Գրանցված օգտ. չկան") : filteredUsers.length === 0 ? (
@@ -2619,14 +2847,29 @@ function AdminDashboard({ portalMode, onLogout }: { portalMode: PortalMode; onLo
                   <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
                     {filteredUsers.map(u => {
                       const isAdmin = u.role === "admin";
-                      const Icon = isAdmin ? Crown : u.role === "business_owner" ? Briefcase : UserCircle2;
-                      const badgeColor = isAdmin ? C.violet : u.role === "business_owner" ? C.sky : C.muted;
-                      const badgeDim = isAdmin ? C.violetDim : u.role === "business_owner" ? "rgba(56,189,248,0.12)" : "rgba(255,255,255,0.06)";
+                      const isPartner = u.role === "business_owner";
+                      const isStaff = u.role === "staff";
+                      const Icon = isAdmin ? Crown : isPartner ? Briefcase : isStaff ? UserCog : UserCircle2;
+                      const badgeColor = isAdmin ? C.violet : isPartner ? C.sky : isStaff ? C.emerald : C.muted;
+                      const badgeDim = isAdmin
+                        ? C.violetDim
+                        : isPartner
+                          ? "rgba(56,189,248,0.12)"
+                          : isStaff
+                            ? "rgba(16,185,129,0.14)"
+                            : "rgba(255,255,255,0.06)";
+                      const roleLabel = isAdmin
+                        ? "Ադմին"
+                        : isPartner
+                          ? "Գործընկեր"
+                          : isStaff
+                            ? (u.staffTitle ? `Աշխատակից · ${u.staffTitle}` : "Աշխատակից")
+                            : "Հաճախորդ";
                       return (
                         <div key={u._id} style={{
                           background: C.card, borderRadius: 16, padding: 18,
                           border: `1px solid ${C.border}`, display: "flex",
-                          justifyContent: "space-between", alignItems: "center", gap: 16
+                          justifyContent: "space-between", alignItems: "center", gap: 16, flexWrap: "wrap"
                         }}>
                           <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
                             <div style={{
@@ -2634,15 +2877,39 @@ function AdminDashboard({ portalMode, onLogout }: { portalMode: PortalMode; onLo
                               background: "rgba(255,255,255,0.06)", display: "flex",
                               alignItems: "center", justifyContent: "center", flexShrink: 0
                             }}>
-                              <Icon size={16} color={C.muted} />
+                              <Icon size={16} color={badgeColor} />
                             </div>
                             <div>
-                              <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                              <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
                                 <span style={{ fontWeight: 700, fontSize: 14, color: C.text }}>{u.name}</span>
                                 {u.username && <span style={{ fontSize: 12, color: C.muted }}>@{u.username}</span>}
+                                {u.role === "user" && (
+                                  <span style={{
+                                    fontSize: 10,
+                                    fontWeight: 700,
+                                    padding: "2px 7px",
+                                    borderRadius: 99,
+                                    background: u.verified ? C.greenDim : C.amberDim,
+                                    color: u.verified ? C.green : C.amber,
+                                  }}>
+                                    {u.verified ? "Լիարժեք գրանցված" : "Չհաստատված"}
+                                  </span>
+                                )}
+                                {isStaff && u.staffAccessEnabled === false && (
+                                  <span style={{
+                                    fontSize: 10,
+                                    fontWeight: 700,
+                                    padding: "2px 7px",
+                                    borderRadius: 99,
+                                    background: C.redDim,
+                                    color: C.red,
+                                  }}>
+                                    Կասեցված
+                                  </span>
+                                )}
                               </div>
                               <p style={{ fontSize: 12, color: C.muted, margin: "3px 0 0" }}>
-                                {u.email} • Joined {new Date(u.createdAt).toLocaleDateString()}
+                                {u.email} • Միացել է {new Date(u.createdAt).toLocaleDateString()}
                               </p>
                             </div>
                           </div>
@@ -2674,7 +2941,7 @@ function AdminDashboard({ portalMode, onLogout }: { portalMode: PortalMode; onLo
                               borderRadius: 99, background: badgeDim, color: badgeColor,
                               textTransform: "uppercase"
                             }}>
-                              {u.role.replace("_", " ")}
+                              {roleLabel}
                             </span>
                             {!isAdmin && iconBtn(() => deleteUserById(u._id), <Trash2 size={14} />, C.red, C.redDim, "Ջնջել օգտ.")}
                           </div>
@@ -2687,63 +2954,247 @@ function AdminDashboard({ portalMode, onLogout }: { portalMode: PortalMode; onLo
             )}
 
             {/* MESSAGES */}
-            {tab === "messages" && (
+            {tab === "messages" && (() => {
+              const verifiedCustomerList = allUsers.filter((u) =>
+                matchesUserFilter(u, "verified_customers")
+              );
+              const verifiedWithPhonesCount = verifiedCustomerList.filter((u) =>
+                Boolean(u.phone?.trim())
+              ).length;
+              const allWithPhonesCount = allUsers.filter((u) => Boolean(u.phone?.trim())).length;
+              const selectedUserObjs = allUsers.filter((u) => selectedMsgUsers.includes(u._id));
+              const selectedPhonesCount = selectedUserObjs.filter((u) =>
+                Boolean(u.phone?.trim())
+              ).length;
+
+              const activeRecipientCount =
+                msgAudience === "verified_customers"
+                  ? verifiedCustomerList.length
+                  : msgAudience === "all"
+                    ? allUsers.length
+                    : selectedUserObjs.length;
+              const activePhoneCount =
+                msgAudience === "verified_customers"
+                  ? verifiedWithPhonesCount
+                  : msgAudience === "all"
+                    ? allWithPhonesCount
+                    : selectedPhonesCount;
+
+              const displayedMsgUsers = allUsers.filter((u) => {
+                if (msgUserFilter === "verified_customers" && !matchesUserFilter(u, "verified_customers")) {
+                  return false;
+                }
+                if (msgUserFilter === "with_phone" && !u.phone?.trim()) {
+                  return false;
+                }
+                if (msgSearchQuery.trim()) {
+                  const q = msgSearchQuery.trim().toLowerCase();
+                  return (
+                    u.name?.toLowerCase().includes(q) ||
+                    u.email?.toLowerCase().includes(q) ||
+                    u.phone?.toLowerCase().includes(q) ||
+                    u.username?.toLowerCase().includes(q)
+                  );
+                }
+                return true;
+              });
+
+              const smsPreviewText = msgTitle.trim() || msgContent.trim()
+                ? `Treeo՝ ${msgTitle.trim()}${msgTitle.trim() && msgContent.trim() ? " — " : ""}${msgContent.trim()}`
+                : "Treeo՝ Նոր առաջարկներ կայքում — Ամրագրեք սեղան կամ միջոցառման փաթեթ և կուտակեք Treeo Coin-ներ։";
+
+              return (
               <div style={{ animation: "fadeIn 0.3s ease" }}>
-                {/* Header Section */}
+                {/* Header & Campaign Form */}
                 <form onSubmit={handleSendMsg} style={{
-                  background: `linear-gradient(135deg, ${C.card} 0%, rgba(124, 58, 237, 0.1) 100%)`,
+                  background: C.card,
                   borderRadius: 20, padding: 24, marginBottom: 24,
-                  border: `1px solid ${C.border}`, boxShadow: "0 8px 32px rgba(0,0,0,0.2)",
-                  display: "flex", flexDirection: "column", gap: 20
+                  border: `1px solid ${C.border}`,
+                  display: "flex", flexDirection: "column", gap: 18
                 }}>
-                  <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", flexWrap: "wrap", gap: 20 }}>
+                  <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", flexWrap: "wrap", gap: 16 }}>
                     <div>
-                      <h2 style={{ fontSize: 22, fontWeight: 900, color: "#fff", margin: 0, display: "flex", alignItems: "center", gap: 10 }}>
-                        <MessageSquare size={22} color={C.violet} />
-                        Messaging Hub
+                      <h2 style={{ fontSize: 20, fontWeight: 800, color: C.text, margin: 0, display: "flex", alignItems: "center", gap: 10 }}>
+                        <MessageSquare size={20} color={C.emerald} />
+                        Հաճախորդների SMS և Ծանուցումների Կենտրոն (Treeo)
                       </h2>
-                      <p style={{ fontSize: 13, color: C.muted, marginTop: 6, maxWidth: 500, lineHeight: 1.5 }}>
-                        Select users below to send direct notifications. Broadcast system updates or targeted messages directly to their in-app inbox.
+                      <p style={{ fontSize: 12.5, color: C.muted, marginTop: 6, maxWidth: 620, lineHeight: 1.55 }}>
+                        Ուղարկեք նորությունների և հատուկ առաջարկների մասին նամակներ **Treeo** ընկերության կողմից՝ միաժամանակ հաճախորդների հեռախոսահամարներին (SMS) և անձնական հաշիվներին։
                       </p>
                     </div>
 
-                    <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-end", gap: 12 }}>
-                      <div style={{ display: "flex", gap: 12, alignItems: "center" }}>
-                        <button type="button" onClick={toggleAllMsgUsers} style={{
-                          display: "flex", alignItems: "center", gap: 8,
-                          background: selectedMsgUsers.includes('all') ? "rgba(124, 58, 237, 0.15)" : "rgba(255,255,255,0.05)",
-                          border: `1px solid ${selectedMsgUsers.includes('all') ? C.violet : C.border}`,
-                          borderRadius: 12, padding: "10px 16px", color: selectedMsgUsers.includes('all') ? C.violet : C.text,
-                          cursor: "pointer", transition: "all 0.2s", fontWeight: 700, fontSize: 13
-                        }}>
-                          {selectedMsgUsers.includes('all') ? <CheckSquare size={16} /> : <Square size={16} />}
-                          Select All Users
-                        </button>
+                    <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-end", gap: 8 }}>
+                      <button
+                        type="submit"
+                        disabled={
+                          sendingMsg ||
+                          (!msgSendInApp && !msgSendSms && !msgSendEmail) ||
+                          (msgAudience === "selected" && selectedMsgUsers.length === 0)
+                        }
+                        style={{
+                          padding: "11px 22px", borderRadius: 12,
+                          background:
+                            sendingMsg ||
+                            (!msgSendInApp && !msgSendSms && !msgSendEmail) ||
+                            (msgAudience === "selected" && selectedMsgUsers.length === 0)
+                              ? "rgba(255,255,255,0.1)"
+                              : "#059669",
+                          border: "none",
+                          color:
+                            sendingMsg ||
+                            (!msgSendInApp && !msgSendSms && !msgSendEmail) ||
+                            (msgAudience === "selected" && selectedMsgUsers.length === 0)
+                              ? C.muted
+                              : "#fff",
+                          cursor:
+                            sendingMsg ||
+                            (!msgSendInApp && !msgSendSms && !msgSendEmail) ||
+                            (msgAudience === "selected" && selectedMsgUsers.length === 0)
+                              ? "not-allowed"
+                              : "pointer",
+                          fontWeight: 800, fontSize: 13, display: "flex", alignItems: "center", gap: 8,
+                        }}
+                      >
+                        <Send size={15} />
+                        {sendingMsg ? "Ուղարկվում է..." : "Ուղարկել Treeo-ի անունից"}
+                      </button>
 
+                      <div style={{ fontSize: 11.5, color: C.emerald, fontWeight: 700, display: "flex", alignItems: "center", gap: 6 }}>
+                        <CheckCircle2 size={14} />
+                        <span>
+                          {activeRecipientCount} հաշիվ • {activePhoneCount} հեռախոսահամար
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Audience Selector */}
+                  {!isStaffPortal ? (
+                    <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(210px, 1fr))", gap: 10 }}>
+                      {[
+                        {
+                          key: "verified_customers" as const,
+                          title: "Լիարժեք գրանցված հաճախորդներ",
+                          desc: `${verifiedCustomerList.length} հաճախորդ • ${verifiedWithPhonesCount} հեռախոսահամար`,
+                          accent: C.emerald,
+                        },
+                        {
+                          key: "selected" as const,
+                          title: "Ընտրել ցուցակից",
+                          desc: `${selectedUserObjs.length} ընտրված (${selectedPhonesCount} համար)`,
+                          accent: C.violet,
+                        },
+                        {
+                          key: "all" as const,
+                          title: "Բոլոր օգտատերերը",
+                          desc: `${allUsers.length} հաշիվ • ${allWithPhonesCount} հեռախոսահամար`,
+                          accent: C.sky,
+                        },
+                      ].map((opt) => {
+                        const activeOpt = msgAudience === opt.key;
+                        return (
+                          <button
+                            key={opt.key}
+                            type="button"
+                            onClick={() => setMsgAudience(opt.key)}
+                            style={{
+                              textAlign: "left",
+                              padding: "12px 14px",
+                              borderRadius: 12,
+                              background: activeOpt ? "rgba(255,255,255,0.06)" : C.surface,
+                              border: activeOpt ? `1px solid ${opt.accent}` : `1px solid ${C.border}`,
+                              cursor: "pointer",
+                              display: "flex",
+                              flexDirection: "column",
+                              gap: 4,
+                            }}
+                          >
+                            <span style={{ fontSize: 12.5, fontWeight: 800, color: activeOpt ? opt.accent : C.text }}>
+                              {opt.title}
+                            </span>
+                            <span style={{ fontSize: 11, color: C.muted }}>{opt.desc}</span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  ) : (
+                    <div style={{ display: "flex", gap: 10, flexWrap: "wrap", alignItems: "center" }}>
+                      <button type="button" onClick={() => setMsgAudience("selected")} style={{
+                        padding: "8px 14px", borderRadius: 10, cursor: "pointer", fontSize: 12, fontWeight: 700,
+                        border: `1px solid ${msgAudience === "selected" ? C.violet : C.border}`,
+                        background: msgAudience === "selected" ? "rgba(167,139,250,0.16)" : C.surface,
+                        color: msgAudience === "selected" ? C.violet : C.text,
+                      }}>
+                        Ընտրվածներ ({selectedMsgUsers.length})
+                      </button>
+                      <button type="button" onClick={() => setMsgAudience("all")} style={{
+                        padding: "8px 14px", borderRadius: 10, cursor: "pointer", fontSize: 12, fontWeight: 700,
+                        border: `1px solid ${msgAudience === "all" ? C.emerald : C.border}`,
+                        background: msgAudience === "all" ? "rgba(16,185,129,0.16)" : C.surface,
+                        color: msgAudience === "all" ? C.emerald : C.text,
+                      }}>
+                        Բոլոր օգտատերերը
+                      </button>
+                    </div>
+                  )}
+
+                  {/* Category + Channels Row */}
+                  <div style={{
+                    display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between",
+                    gap: 12, padding: "12px 14px", borderRadius: 12,
+                    background: C.surface, border: `1px solid ${C.border}`
+                  }}>
+                    <div style={{ display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
+                      <span style={{ fontSize: 11, fontWeight: 700, color: C.muted, marginRight: 4 }}>Տեսակը՝</span>
+                      {[
+                        { key: "offer" as const, label: "Առաջարկ" },
+                        { key: "news" as const, label: "Նորություն" },
+                        { key: "system" as const, label: "Ծանուցում" },
+                      ].map((cat) => (
                         <button
-                          type="submit"
-                          disabled={selectedMsgUsers.length === 0 || sendingMsg}
+                          key={cat.key}
+                          type="button"
+                          onClick={() => setMsgCategory(cat.key)}
                           style={{
-                            padding: "10px 20px", borderRadius: 12,
-                            background: selectedMsgUsers.length > 0 ? "linear-gradient(135deg, #7c3aed, #4f46e5)" : "rgba(255,255,255,0.1)",
-                            border: "none", color: selectedMsgUsers.length > 0 ? "#fff" : C.muted,
-                            cursor: selectedMsgUsers.length > 0 && !sendingMsg ? "pointer" : "not-allowed",
-                            fontWeight: 800, fontSize: 13, display: "flex", alignItems: "center", gap: 8,
-                            boxShadow: selectedMsgUsers.length > 0 ? "0 4px 12px rgba(124, 58, 237, 0.4)" : "none",
-                            transition: "all 0.2s", opacity: sendingMsg ? 0.7 : 1
+                            padding: "5px 12px", borderRadius: 8, border: "none", cursor: "pointer",
+                            fontSize: 12, fontWeight: 700,
+                            background: msgCategory === cat.key ? "rgba(16,185,129,0.2)" : "rgba(255,255,255,0.04)",
+                            color: msgCategory === cat.key ? C.emerald : C.muted,
                           }}
                         >
-                          <Send size={15} />
-                          {sendingMsg ? "Ուղարկվում..." : "Ուղարկել"}
+                          {cat.label}
                         </button>
-                      </div>
+                      ))}
+                    </div>
 
-                      {selectedMsgUsers.length > 0 && (
-                        <span style={{ fontSize: 12, color: C.green, fontWeight: 700, display: "flex", alignItems: "center", gap: 4 }}>
-                          <CheckCircle2 size={14} />
-                          {selectedMsgUsers.includes('all') ? 'All Users' : `${selectedMsgUsers.length} User(s)`} Selected
-                        </span>
-                      )}
+                    <div style={{ display: "flex", alignItems: "center", gap: 14, flexWrap: "wrap", fontSize: 12 }}>
+                      <label style={{ display: "inline-flex", alignItems: "center", gap: 6, cursor: "pointer", color: C.text, fontWeight: 600 }}>
+                        <input
+                          type="checkbox"
+                          checked={msgSendInApp}
+                          onChange={(e) => setMsgSendInApp(e.target.checked)}
+                          style={{ accentColor: "#10b981" }}
+                        />
+                        <span>Կայքի հաշիվ (Inbox)</span>
+                      </label>
+                      <label style={{ display: "inline-flex", alignItems: "center", gap: 6, cursor: "pointer", color: C.text, fontWeight: 600 }}>
+                        <input
+                          type="checkbox"
+                          checked={msgSendSms}
+                          onChange={(e) => setMsgSendSms(e.target.checked)}
+                          style={{ accentColor: "#10b981" }}
+                        />
+                        <span>SMS հեռախոսահամարին (Treeo)</span>
+                      </label>
+                      <label style={{ display: "inline-flex", alignItems: "center", gap: 6, cursor: "pointer", color: C.muted, fontWeight: 600 }}>
+                        <input
+                          type="checkbox"
+                          checked={msgSendEmail}
+                          onChange={(e) => setMsgSendEmail(e.target.checked)}
+                          style={{ accentColor: "#10b981" }}
+                        />
+                        <span>Նաև էլ․ փոստին</span>
+                      </label>
                     </div>
                   </div>
 
@@ -2752,78 +3203,160 @@ function AdminDashboard({ portalMode, onLogout }: { portalMode: PortalMode; onLo
 
                   <div style={{ display: "grid", gridTemplateColumns: "1fr 2fr", gap: 16 }}>
                     <div>
-                      <label style={{ display: "block", fontSize: 12, fontWeight: 700, color: C.faint, marginBottom: 6 }}>Notification Title</label>
+                      <label style={{ display: "block", fontSize: 12, fontWeight: 700, color: C.muted, marginBottom: 6 }}>Վերնագիր *</label>
                       <input
-                        type="text" required value={msgTitle} onChange={e => setMsgTitle(e.target.value)}
-                        style={{ width: "100%", background: "rgba(0,0,0,0.2)", border: `1px solid ${C.border}`, borderRadius: 10, padding: "12px 14px", color: C.text, fontSize: 14 }}
-                        placeholder="E.g., System Update"
+                        type="text"
+                        required
+                        value={msgTitle}
+                        onChange={e => setMsgTitle(e.target.value)}
+                        style={{ width: "100%", background: C.surface, border: `1px solid ${C.border}`, borderRadius: 10, padding: "11px 14px", color: C.text, fontSize: 13.5, boxSizing: "border-box" }}
+                        placeholder="օր. Նոր հատուկ առաջարկներ Treeo-ում"
                       />
                     </div>
                     <div>
-                      <label style={{ display: "block", fontSize: 12, fontWeight: 700, color: C.faint, marginBottom: 6 }}>Message Content</label>
-                      <input
-                        type="text" required value={msgContent} onChange={e => setMsgContent(e.target.value)}
-                        style={{ width: "100%", background: "rgba(0,0,0,0.2)", border: `1px solid ${C.border}`, borderRadius: 10, padding: "12px 14px", color: C.text, fontSize: 14 }}
-                        placeholder="Type your message here..."
+                      <label style={{ display: "block", fontSize: 12, fontWeight: 700, color: C.muted, marginBottom: 6 }}>Հաղորդագրության տեքստ *</label>
+                      <textarea
+                        rows={2}
+                        required
+                        value={msgContent}
+                        onChange={e => setMsgContent(e.target.value)}
+                        style={{ width: "100%", background: C.surface, border: `1px solid ${C.border}`, borderRadius: 10, padding: "11px 14px", color: C.text, fontSize: 13.5, resize: "vertical", boxSizing: "border-box" }}
+                        placeholder="Գրեք նորության կամ առաջարկի մանրամասները..."
                       />
                     </div>
                   </div>
+
+                  {msgSendSms && (
+                    <div style={{
+                      padding: "10px 14px", borderRadius: 10,
+                      background: "rgba(16,185,129,0.08)", border: "1px solid rgba(16,185,129,0.22)",
+                      fontSize: 12, color: C.muted, display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, flexWrap: "wrap"
+                    }}>
+                      <div>
+                        <span style={{ fontWeight: 800, color: C.emerald, marginRight: 8 }}>SMS Նախադիտում:</span>
+                        <span style={{ color: C.text }}>{smsPreviewText}</span>
+                      </div>
+                      <span style={{ fontSize: 11, color: C.muted }}>
+                        Կուղարկվի {activePhoneCount} համարին
+                      </span>
+                    </div>
+                  )}
                 </form>
 
+                {/* Users Filter Strip for Selection / Inspection */}
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 12, marginBottom: 16 }}>
+                  <div style={{ display: "flex", background: "rgba(255,255,255,0.05)", borderRadius: 10, padding: 4, gap: 4, flexWrap: "wrap" }}>
+                    {[
+                      { key: "verified_customers" as const, label: `Լիարժեք հաճախորդներ (${verifiedCustomerList.length})` },
+                      { key: "with_phone" as const, label: `Հեռախոսահամարով (${allWithPhonesCount})` },
+                      { key: "all" as const, label: `Բոլորը (${allUsers.length})` },
+                    ].map((flt) => (
+                      <button
+                        key={flt.key}
+                        type="button"
+                        onClick={() => setMsgUserFilter(flt.key)}
+                        style={{
+                          padding: "6px 12px", borderRadius: 8, border: "none", cursor: "pointer",
+                          fontSize: 12, fontWeight: 700,
+                          background: msgUserFilter === flt.key ? "rgba(167,139,250,0.22)" : "transparent",
+                          color: msgUserFilter === flt.key ? C.violet : C.muted,
+                        }}
+                      >
+                        {flt.label}
+                      </button>
+                    ))}
+                  </div>
+
+                  <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
+                    <input
+                      type="text"
+                      value={msgSearchQuery}
+                      onChange={(e) => setMsgSearchQuery(e.target.value)}
+                      placeholder="Փնտրել անունով, էլ. փոստով կամ հեռախոսով..."
+                      style={{
+                        background: C.card, border: `1px solid ${C.border}`, borderRadius: 10,
+                        padding: "8px 12px", fontSize: 12.5, color: C.text, outline: "none", minWidth: 240,
+                      }}
+                    />
+                    {msgAudience === "selected" && selectedMsgUsers.length > 0 && (
+                      <button
+                        type="button"
+                        onClick={() => setSelectedMsgUsers([])}
+                        style={{
+                          padding: "7px 12px", borderRadius: 10, background: "none",
+                          border: `1px solid ${C.border}`, color: C.muted, fontSize: 11.5, fontWeight: 700, cursor: "pointer",
+                        }}
+                      >
+                        Մաքրել ընտրությունը
+                      </button>
+                    )}
+                  </div>
+                </div>
+
                 {/* Users List */}
-                {allUsers.length === 0 ? emptyState(Users, "Օգտ. չկան") : (
-                  <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(320px, 1fr))", gap: 16 }}>
-                    {allUsers.map(u => {
-                      const isSelected = selectedMsgUsers.includes('all') || selectedMsgUsers.includes(u._id);
-                      const Icon = u.role === "admin" ? Crown : u.role === "business_owner" ? Briefcase : UserCircle2;
-                      const badgeColor = u.role === "admin" ? C.violet : u.role === "business_owner" ? C.sky : C.muted;
-                      const badgeBg = u.role === "admin" ? C.violetDim : u.role === "business_owner" ? "rgba(56,189,248,0.12)" : "rgba(255,255,255,0.06)";
+                {displayedMsgUsers.length === 0 ? emptyState(Users, "Համապատասխան օգտատերեր չկան") : (
+                  <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(310px, 1fr))", gap: 14 }}>
+                    {displayedMsgUsers.map(u => {
+                      const isAutoIncluded =
+                        msgAudience === "all" ||
+                        (msgAudience === "verified_customers" && matchesUserFilter(u, "verified_customers"));
+                      const isSelected = isAutoIncluded || selectedMsgUsers.includes(u._id);
+                      const Icon = u.role === "admin" ? Crown : u.role === "business_owner" ? Briefcase : u.role === "staff" ? UserCog : UserCircle2;
+                      const badgeColor = u.role === "admin" ? C.violet : u.role === "business_owner" ? C.sky : u.role === "staff" ? C.emerald : C.green;
+                      const badgeBg = u.role === "admin" ? C.violetDim : u.role === "business_owner" ? "rgba(56,189,248,0.12)" : "rgba(16,185,129,0.14)";
 
                       return (
                         <div key={u._id}
-                          onClick={() => !selectedMsgUsers.includes('all') && toggleMsgUser(u._id)}
+                          onClick={() => {
+                            if (msgAudience !== "selected") {
+                              setMsgAudience("selected");
+                              setSelectedMsgUsers([u._id]);
+                            } else {
+                              toggleMsgUser(u._id);
+                            }
+                          }}
                           style={{
-                            background: isSelected ? "linear-gradient(135deg, rgba(124, 58, 237, 0.1), rgba(124, 58, 237, 0.02))" : C.surface,
-                            borderRadius: 16, padding: "16px 20px",
-                            border: `1px solid ${isSelected ? C.violet : C.border}`, display: "flex",
-                            alignItems: "center", gap: 16,
-                            cursor: selectedMsgUsers.includes('all') ? "default" : "pointer",
-                            boxShadow: isSelected ? "0 4px 20px rgba(124, 58, 237, 0.15)" : "0 2px 8px rgba(0,0,0,0.2)",
-                            transition: "all 0.2s cubic-bezier(0.4, 0, 0.2, 1)",
-                            transform: isSelected && !selectedMsgUsers.includes('all') ? "translateY(-2px)" : "none"
+                            background: isSelected ? "rgba(16, 185, 129, 0.08)" : C.surface,
+                            borderRadius: 16, padding: "14px 18px",
+                            border: `1px solid ${isSelected ? C.emerald : C.border}`, display: "flex",
+                            alignItems: "center", gap: 14,
+                            cursor: "pointer",
+                            transition: "all 0.16s ease",
                           }}>
-                          <div style={{
-                            display: "flex", alignItems: "center", justifyContent: "center",
-                            transition: "all 0.2s transform"
-                          }}>
-                            {isSelected ? <CheckSquare size={20} color={C.violet} /> : <Square size={20} color={C.muted} />}
+                          <div style={{ display: "flex", alignItems: "center", justifyContent: "center" }}>
+                            {isSelected ? <CheckSquare size={19} color={C.emerald} /> : <Square size={19} color={C.muted} />}
                           </div>
 
-                          <div style={{ flex: 1, display: "flex", alignItems: "center", gap: 14 }}>
+                          <div style={{ flex: 1, display: "flex", alignItems: "center", gap: 12, minWidth: 0 }}>
                             <div style={{
-                              width: 40, height: 40, borderRadius: 12,
-                              background: isSelected ? C.violetDim : "rgba(255,255,255,0.06)",
+                              width: 38, height: 38, borderRadius: 10,
+                              background: isSelected ? "rgba(16,185,129,0.16)" : "rgba(255,255,255,0.06)",
                               display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0,
-                              transition: "all 0.2s"
                             }}>
-                              <Icon size={18} color={isSelected ? C.violet : C.muted} />
+                              <Icon size={17} color={isSelected ? C.emerald : C.muted} />
                             </div>
-                            <div style={{ overflow: "hidden" }}>
-                              <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-                                <span style={{ fontWeight: 800, fontSize: 14, color: isSelected ? "#fff" : C.text, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
+                            <div style={{ overflow: "hidden", minWidth: 0, flex: 1 }}>
+                              <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
+                                <span style={{ fontWeight: 700, fontSize: 13.5, color: C.text, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
                                   {u.name}
                                 </span>
                               </div>
-                              <p style={{ fontSize: 12, color: C.muted, margin: "2px 0 0", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
-                                {u.email || (u.username ? `@${u.username}` : "Օգտատեր")}
+                              <p style={{ fontSize: 11.5, color: u.phone ? C.emerald : C.muted, margin: "2px 0 0", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", fontWeight: u.phone ? 600 : 400 }}>
+                                {u.phone ? `📱 ${u.phone}` : (u.email || (u.username ? `@${u.username}` : "Հեռախոսահամար չկա"))}
                               </p>
-                              <div style={{ marginTop: 6 }}>
+                              <div style={{ marginTop: 5, display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
                                 <span style={{
-                                  fontSize: 9, fontWeight: 800, padding: "2px 8px",
+                                  fontSize: 9.5, fontWeight: 800, padding: "2px 7px",
                                   borderRadius: 99, background: badgeBg, color: badgeColor,
-                                  textTransform: "uppercase", letterSpacing: "0.5px"
+                                  textTransform: "uppercase",
                                 }}>
-                                  {u.role.replace("_", " ")}
+                                  {u.role === "user"
+                                    ? (u.verified ? "Լիարժեք հաճախորդ" : "Չհաստատված")
+                                    : u.role === "business_owner"
+                                      ? "Գործընկեր"
+                                      : u.role === "staff"
+                                        ? "Աշխատակից"
+                                        : "Ադմին"}
                                 </span>
                               </div>
                             </div>
@@ -2834,7 +3367,8 @@ function AdminDashboard({ portalMode, onLogout }: { portalMode: PortalMode; onLo
                   </div>
                 )}
               </div>
-            )}
+              );
+            })()}
 
             {/* PROMO CODES */}
             {tab === "promocodes" && (

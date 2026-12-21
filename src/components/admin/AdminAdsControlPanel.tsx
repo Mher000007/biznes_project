@@ -21,6 +21,7 @@ import {
   Pin,
   PinOff,
   PlusCircle,
+  Radar,
   Search,
   Sparkles,
   Star,
@@ -55,7 +56,8 @@ export type AdminAdSection =
   | "menu_dish_ad"
   | "recommended_restaurant"
   | "premium_logo_slider"
-  | "discover_badge_map";
+  | "discover_badge_map"
+  | "nearby_map_slider";
 
 interface SectionConfig {
   key: AdminAdSection;
@@ -94,6 +96,12 @@ const SECTIONS: SectionConfig[] = [
     label: "Discover և քարտեզ",
     desc: "/discover կատալոգի վերին դիրք և քարտեզի ոսկե աստղ պին։",
     Icon: MapPin,
+  },
+  {
+    key: "nearby_map_slider",
+    label: "Մոտակայքի սլայդեր (քարտեզ)",
+    desc: "Քարտեզի «Մոտակայքում» ռադարի ներքևի սլայդերի առաջին շարքերում ցուցադրում։",
+    Icon: Radar,
   },
 ];
 
@@ -180,6 +188,7 @@ export default function AdminAdsControlPanel({
       recommended_restaurant: 0,
       premium_logo_slider: 0,
       discover_badge_map: 0,
+      nearby_map_slider: 0,
     };
 
     for (const b of businesses) {
@@ -204,6 +213,12 @@ export default function AdminAdsControlPanel({
         activePromos.some((p: any) => p.type === "discover_badge_map")
       ) {
         counts.discover_badge_map++;
+      }
+      if (
+        (b.nearbySliderBoost?.active && isFutureDate(b.nearbySliderBoost.expiresAt)) ||
+        activePromos.some((p: any) => p.type === "nearby_map_slider")
+      ) {
+        counts.nearby_map_slider++;
       }
     }
     return counts;
@@ -307,6 +322,30 @@ export default function AdminAdsControlPanel({
               : null,
           });
         }
+      } else if (activeSection === "nearby_map_slider") {
+        const promo = activePromos.find((p: any) => p.type === "nearby_map_slider");
+        const sec = b.nearbySliderBoost;
+        if ((sec?.active && isFutureDate(sec.expiresAt)) || promo) {
+          list.push({
+            uid: String(b._id),
+            businessId: String(b._id),
+            business: b,
+            title: b.name,
+            subtitle: `${b.city || "Yerevan"}${b.address ? ` · ${b.address}` : ""}`,
+            image: b.logo,
+            expiresAt: sec?.expiresAt || promo?.expiresAt,
+            order: typeof sec?.order === "number" ? sec.order : 9999,
+            isPinned: Boolean(sec?.isPinned),
+            pinnedPosition: sec?.pinnedPosition,
+            grantedByAdmin: promo?.grantedByAdmin ?? !promo,
+            grantedByRole: promo?.grantedByRole ?? sec?.grantedByRole ?? ((promo?.grantedByAdmin ?? !promo) ? "admin" : undefined),
+            grantedByName: promo?.grantedByName ?? sec?.grantedByName,
+            pricePaid: promo?.pricePaid ?? 0,
+            badgeInfo: sec?.badgeLabel
+              ? { active: true, status: "custom", statusLabel: sec.badgeLabel, badgeColor: "#d97706", foldColor: "#78350f" }
+              : null,
+          });
+        }
       } else if (activeSection === "menu_dish_ad") {
         for (const promo of activePromos) {
           if (promo.type !== "menu_dish_ad") continue;
@@ -364,6 +403,7 @@ export default function AdminAdsControlPanel({
         recommended_restaurant: "featuredSlider",
         premium_logo_slider: "premiumSlider",
         discover_badge_map: "discoverBoost",
+        nearby_map_slider: "nearbySliderBoost",
       };
 
       const nextBusinesses = businesses.map((biz) => {
@@ -496,7 +536,9 @@ export default function AdminAdsControlPanel({
               ? biz.premiumSlider
               : activeSection === "discover_badge_map"
                 ? biz.discoverBoost
-                : null;
+                : activeSection === "nearby_map_slider"
+                  ? biz.nearbySliderBoost
+                  : null;
       setIsPinnedModal(Boolean(sec?.isPinned));
       setPinnedPosModal(
         typeof sec?.pinnedPosition === "number" ? String(sec.pinnedPosition + 1) : "1"
@@ -1429,7 +1471,8 @@ export default function AdminAdsControlPanel({
             {/* Badge / Ribbon customization for logo & featured sections */}
             {(activeSection === "menu_showcase_logo" ||
               activeSection === "recommended_restaurant" ||
-              activeSection === "discover_badge_map") && (
+              activeSection === "discover_badge_map" ||
+              activeSection === "nearby_map_slider") && (
                 <div
                   style={{
                     padding: 12,

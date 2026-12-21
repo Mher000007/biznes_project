@@ -1,7 +1,5 @@
 "use client";
-import React, { useMemo } from "react";
-import { useSelector } from "react-redux";
-import { RootState } from "@/store/store";
+import React, { memo, useMemo } from "react";
 import LeafletMap, { LeafletMarkerItem } from "@/components/map/LeafletMap";
 import { useI18n } from "@/i18n";
 
@@ -20,7 +18,17 @@ export interface LocationItem {
   reviewCount?: number;
   plan?: string;
   isPromoted?: boolean;
+  hasNearbySliderPromo?: boolean;
+  nearbySliderBoost?: {
+    active?: boolean;
+    expiresAt?: string;
+    order?: number;
+    isPinned?: boolean;
+    pinnedPosition?: number;
+    badgeLabel?: string;
+  };
   adTier?: string;
+  dimmed?: boolean;
   isOpen?: boolean;
   image?: string;
 }
@@ -35,7 +43,7 @@ export interface MapWorkspaceProps {
   showHorecaPlaces?: boolean;
 }
 
-export default function MapWorkspace({
+function MapWorkspace({
   locations,
   hoveredLocationId,
   onMapClick,
@@ -43,16 +51,22 @@ export default function MapWorkspace({
   fitAllBounds = true,
   showHorecaPlaces = true,
 }: MapWorkspaceProps) {
-  const theme = useSelector((s: RootState) => s.ui.theme);
   const { locale, t } = useI18n();
 
-  // Yerevan default fallback center coordinates
-  const center: [number, number] = useMemo(() => {
-    if (fitAllBounds && locations.length > 0) {
-      return [locations[0].lat, locations[0].lng];
-    }
-    return defaultCenter || (locations.length > 0 ? [locations[0].lat, locations[0].lng] : [40.1811, 44.5136]);
-  }, [locations, defaultCenter, fitAllBounds]);
+  const centerLat =
+    fitAllBounds && locations.length > 0
+      ? locations[0].lat
+      : (defaultCenter?.[0] ?? (locations.length > 0 ? locations[0].lat : 40.1811));
+  const centerLng =
+    fitAllBounds && locations.length > 0
+      ? locations[0].lng
+      : (defaultCenter?.[1] ?? (locations.length > 0 ? locations[0].lng : 44.5136));
+
+  // Stable tuple identity so re-renders with identical coordinates don't cascade into LeafletMap
+  const center: [number, number] = useMemo(
+    () => [centerLat, centerLng],
+    [centerLat, centerLng]
+  );
 
   // Convert locations data to LeafletMap compatible markers
   const markers: LeafletMarkerItem[] = useMemo(() => {
@@ -89,7 +103,10 @@ export default function MapWorkspace({
         reviewCount: loc.reviewCount,
         plan: loc.plan,
         isPromoted: Boolean(loc.isPromoted),
+        hasNearbySliderPromo: Boolean(loc.hasNearbySliderPromo),
+        nearbySliderBoost: loc.nearbySliderBoost,
         adTier: loc.adTier,
+        dimmed: Boolean(loc.dimmed),
         isOpen: loc.isOpen,
         image: loc.image,
       };
@@ -117,4 +134,6 @@ export default function MapWorkspace({
     </div>
   );
 }
+
+export default memo(MapWorkspace);
 

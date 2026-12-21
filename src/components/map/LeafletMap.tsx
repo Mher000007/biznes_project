@@ -1,11 +1,13 @@
 "use client";
-import React, { useEffect, useRef, useState, useCallback } from "react";
+import React, { memo, useEffect, useRef, useState, useCallback } from "react";
 import L from "leaflet";
 import { Maximize2, Minimize2, Bookmark, Navigation, Radar, X, Search, ChevronDown, Phone, Mail, Globe, Clock, MapPin, ExternalLink } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useI18n } from "@/i18n";
 import { useAuth } from "@/context/AuthContext";
 import { useToast } from "@/context/ToastContext";
+import { sortWithPinnedSlots } from "@/lib/promotionSort";
+import { trackAdClick, trackAdImpressions } from "@/lib/adTracker";
 
 // Resolve default marker icon asset path issues in Webpack/Vite bundlers
 if (typeof window !== "undefined") {
@@ -90,6 +92,37 @@ const PROMOTED_ICON_CACHE: Record<"open" | "closed", L.DivIcon | null> = {
 let HOVERED_ICON_CACHE: L.DivIcon | null = null;
 const CLUSTER_ICON_CACHE = new Map<string, L.DivIcon>();
 
+// Bounded HoReCa viewport cache so revisiting panned areas avoids network & parse stalls
+const HORECA_VIEWPORT_CACHE = new Map<string, { items: LeafletMarkerItem[]; ts: number }>();
+const HORECA_CACHE_TTL_MS = 90_000;
+const HORECA_CACHE_MAX_ENTRIES = 40;
+
+function getCachedHorecaViewport(key: string): LeafletMarkerItem[] | null {
+  const entry = HORECA_VIEWPORT_CACHE.get(key);
+  if (!entry) return null;
+  if (Date.now() - entry.ts > HORECA_CACHE_TTL_MS) {
+    HORECA_VIEWPORT_CACHE.delete(key);
+    return null;
+  }
+  return entry.items;
+}
+
+function setCachedHorecaViewport(key: string, items: LeafletMarkerItem[]): void {
+  if (HORECA_VIEWPORT_CACHE.size >= HORECA_CACHE_MAX_ENTRIES) {
+    const oldestKey = HORECA_VIEWPORT_CACHE.keys().next().value;
+    if (oldestKey !== undefined) HORECA_VIEWPORT_CACHE.delete(oldestKey);
+  }
+  HORECA_VIEWPORT_CACHE.set(key, { items, ts: Date.now() });
+}
+
+const SHARED_TILE_LAYER_OPTIONS: L.TileLayerOptions = {
+  maxZoom: 19,
+  keepBuffer: 2,
+  updateWhenIdle: false,
+  updateWhenZooming: false,
+  updateInterval: 160,
+};
+
 interface VenuePinPalette {
   fillColor: string;
   innerColor: string;
@@ -143,24 +176,15 @@ function buildRegisteredIcon(isOpen: boolean = true): L.DivIcon {
 function buildExternalHorecaIcon(isOpen: boolean = true): L.DivIcon {
   const key = isOpen ? "open" : "closed";
   if (EXTERNAL_ICON_CACHE[key]) return EXTERNAL_ICON_CACHE[key]!;
-  const fillColor = isOpen ? "#64748b" : "#94a3b8";
 
+  // Single-node CSS dot eliminates ~1,300 nested SVG DOM nodes for smooth zoom & pan
   const icon = L.divIcon({
-    html: `
-      <svg width="24" height="32" viewBox="0 0 24 32" fill="none" xmlns="http://www.w3.org/2000/svg"
-           style="display:block;">
-        <ellipse cx="12" cy="30.5" rx="4.2" ry="1.3" fill="rgba(15,23,42,0.18)"/>
-        <path d="M12 1C5.925 1 1 5.925 1 12c0 8.1 11 18.5 11 18.5S23 20.1 23 12C23 5.925 18.075 1 12 1z"
-              fill="${fillColor}" stroke="#ffffff" stroke-width="1.2"/>
-        <circle cx="12" cy="11.5" r="4.8" fill="#ffffff" fill-opacity="0.92"/>
-        <circle cx="12" cy="11.5" r="2.2" fill="${fillColor}"/>
-      </svg>
-    `,
+    html: `<span class="external-map-dot"></span>`,
     className: `leaflet-custom-pin-icon leaflet-external-pin-icon ${isOpen ? '' : 'is-closed-pin'}`,
-    iconSize: [24, 32],
-    iconAnchor: [12, 31],
-    popupAnchor: [0, -30],
-    tooltipAnchor: [13, -15],
+    iconSize: [20, 20],
+    iconAnchor: [10, 10],
+    popupAnchor: [0, -11],
+    tooltipAnchor: [0, -12],
   });
   EXTERNAL_ICON_CACHE[key] = icon;
   return icon;
@@ -225,6 +249,7 @@ function buildClusterIcon(count: number): L.DivIcon {
 function getMarkerZIndexOffset(m?: Partial<LeafletMarkerItem>): number {
   if (m?.isPromoted) return 600;
   if (isExternalMarker(m)) return -100;
+  if (m?.dimmed) return 50;
   if (m?.plan === "premium") return 400;
   return 250;
 }
@@ -273,7 +298,17 @@ export interface LeafletMarkerItem {
   reviewCount?: number;
   plan?: 'starter' | 'standard' | 'premium' | string;
   isPromoted?: boolean;
+  hasNearbySliderPromo?: boolean;
+  nearbySliderBoost?: {
+    active?: boolean;
+    expiresAt?: string;
+    order?: number;
+    isPinned?: boolean;
+    pinnedPosition?: number;
+    badgeLabel?: string;
+  };
   adTier?: string;
+  dimmed?: boolean;
   isExternal?: boolean;
   isOpen?: boolean;
   image?: string;
@@ -409,7 +444,7 @@ function MapSaveButton({ business }: { business: LeafletMarkerItem }) {
 
 // ─── Component ───────────────────────────────────────────────────────────────
 
-export default function LeafletMap({
+function LeafletMap({
   center = [40.1872, 44.5152],
   zoom = 13,
   markers = [],
@@ -476,14 +511,44 @@ export default function LeafletMap({
       zoomLevel = 13
     ) => {
       if (!shouldLoadHoreca) return;
+      const zBucket = Math.round(zoomLevel);
+      const cacheKey = bounds
+        ? `b:${locale}:${zBucket}:${bounds.minLat.toFixed(2)},${bounds.minLng.toFixed(2)},${bounds.maxLat.toFixed(2)},${bounds.maxLng.toFixed(2)}`
+        : `r:${locale}:${zBucket}:${cLat.toFixed(2)},${cLng.toFixed(2)}:${Math.round(radius / 500) * 500}`;
+
+      const cachedPlaces = getCachedHorecaViewport(cacheKey);
+      if (cachedPlaces) {
+        lastHorecaFetchRef.current = [cLat, cLng];
+        if (bounds) {
+          setHorecaMarkers(cachedPlaces.slice(0, 260));
+        } else {
+          setHorecaMarkers((prev) => {
+            if (prev.length === 0) return cachedPlaces.slice(0, 260);
+            const existingIds = new Set(prev.map(item => item.id));
+            const combined = [...prev];
+            let changed = false;
+            cachedPlaces.forEach(m => {
+              if (!existingIds.has(m.id)) {
+                existingIds.add(m.id);
+                combined.push(m);
+                changed = true;
+              }
+            });
+            if (!changed) return prev;
+            return combined.length > 500 ? combined.slice(combined.length - 500) : combined;
+          });
+        }
+        return;
+      }
+
       horecaAbortRef.current?.abort();
       const controller = new AbortController();
       horecaAbortRef.current = controller;
       try {
         const clampedRadius = Math.min(25000, Math.max(500, Math.round(radius)));
         const query = bounds
-          ? `minLat=${bounds.minLat}&maxLat=${bounds.maxLat}&minLng=${bounds.minLng}&maxLng=${bounds.maxLng}&zoom=${Math.round(zoomLevel)}`
-          : `lat=${cLat}&lng=${cLng}&radius=${clampedRadius}&zoom=${Math.round(zoomLevel)}`;
+          ? `minLat=${bounds.minLat}&maxLat=${bounds.maxLat}&minLng=${bounds.minLng}&maxLng=${bounds.maxLng}&zoom=${zBucket}`
+          : `lat=${cLat}&lng=${cLng}&radius=${clampedRadius}&zoom=${zBucket}`;
         const res = await fetch(`/api/places/horeca?${query}`, {
           headers: { 'Accept-Language': locale || 'hy' },
           signal: controller.signal,
@@ -506,47 +571,50 @@ export default function LeafletMap({
             );
           })
           .map((p: any) => ({
-          id: `horeca-${p.id}`,
-          companyId: `horeca-${p.id}`,
-          lat: p.lat,
-          lng: p.lng,
-          name: p.name,
-          category: p.subCategory || 'HoReCa',
-          addressDetails: p.address,
-          rating: p.rating,
-          reviewCount: p.reviewCount,
-          isOpen: p.isOpen,
-          isExternal: true,
-          plan: 'standard',
-          externalPlace: {
-            id: String(p.externalPlaceId || p.id),
+            id: `horeca-${p.id}`,
+            companyId: `horeca-${p.id}`,
+            lat: p.lat,
+            lng: p.lng,
             name: p.name,
-            category: p.category,
-            subCategory: p.subCategory || 'HoReCa',
-            address: p.address || '',
-            city: p.city || 'Yerevan',
-            phone: p.phone || '',
-            website: p.website || '',
-            email: p.email || '',
-            openingHours: p.openingHours || '',
-            cuisine: p.cuisine || '',
-            socials: Array.isArray(p.socials) ? p.socials : [],
-            rating: typeof p.rating === 'number' ? p.rating : null,
-            reviewCount: typeof p.reviewCount === 'number' ? p.reviewCount : 0,
-            lat: Number(p.lat),
-            lng: Number(p.lng),
-            isOpen: typeof p.isOpen === 'boolean' ? p.isOpen : true,
-          },
-        }));
+            category: p.subCategory || 'HoReCa',
+            addressDetails: p.address,
+            rating: p.rating,
+            reviewCount: p.reviewCount,
+            isOpen: p.isOpen,
+            isExternal: true,
+            plan: 'standard',
+            externalPlace: {
+              id: String(p.externalPlaceId || p.id),
+              name: p.name,
+              category: p.category,
+              subCategory: p.subCategory || 'HoReCa',
+              address: p.address || '',
+              city: p.city || 'Yerevan',
+              phone: p.phone || '',
+              website: p.website || '',
+              email: p.email || '',
+              openingHours: p.openingHours || '',
+              cuisine: p.cuisine || '',
+              socials: Array.isArray(p.socials) ? p.socials : [],
+              rating: typeof p.rating === 'number' ? p.rating : null,
+              reviewCount: typeof p.reviewCount === 'number' ? p.reviewCount : 0,
+              lat: Number(p.lat),
+              lng: Number(p.lng),
+              isOpen: typeof p.isOpen === 'boolean' ? p.isOpen : true,
+            },
+          }));
+
+        const boundedMapped = mapped.slice(0, 260);
+        setCachedHorecaViewport(cacheKey, boundedMapped);
 
         if (bounds) {
           // Replace active viewport external places cleanly while bounding DOM marker count
-          setHorecaMarkers(mapped.slice(0, 260));
+          setHorecaMarkers(boundedMapped);
         } else {
           setHorecaMarkers((prev) => {
             const existingIds = new Set(prev.map(item => item.id));
             const combined = [...prev];
-            mapped.forEach(m => {
+            boundedMapped.forEach(m => {
               if (!existingIds.has(m.id)) {
                 existingIds.add(m.id);
                 combined.push(m);
@@ -583,6 +651,8 @@ export default function LeafletMap({
   const [isPinnedCard, setIsPinnedCard] = useState(false);
 
   const lastViewportKeyRef = useRef<string>("");
+  const hasAppliedInitialBoundsRef = useRef(false);
+  const hoverPanTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
     if (!shouldLoadHoreca) return;
@@ -590,6 +660,7 @@ export default function LeafletMap({
     const cLng = !isFinite(Number(center[1])) ? 44.5136 : Number(center[1]);
     const last = lastHorecaFetchRef.current;
     if (!last || getDistance(last[0], last[1], cLat, cLng) > 1200) {
+      lastHorecaFetchRef.current = [cLat, cLng];
       fetchHorecaPlaces(cLat, cLng, 4500);
     }
   }, [center, shouldLoadHoreca, fetchHorecaPlaces]);
@@ -691,31 +762,28 @@ export default function LeafletMap({
     ];
 
     const map = L.map(container, {
+      preferCanvas: true,
       zoomControl: zoomControl && !readonly,
       scrollWheelZoom,
       dragging: !readonly,
       attributionControl: false,
       zoomAnimation: true,
-      zoomAnimationThreshold: 8,
+      zoomAnimationThreshold: 6,
       fadeAnimation: true,
       markerZoomAnimation: true,
-      zoomSnap: 0.5,
-      zoomDelta: 1,
-      wheelDebounceTime: 35,
-      wheelPxPerZoomLevel: 100,
+      zoomSnap: 0.25,
+      zoomDelta: 0.5,
+      wheelDebounceTime: 16,
+      wheelPxPerZoomLevel: 72,
       inertia: true,
-      inertiaDeceleration: 2400,
-      inertiaMaxSpeed: 1500,
-      easeLinearity: 0.25,
+      inertiaDeceleration: 2800,
+      inertiaMaxSpeed: 1800,
+      easeLinearity: 0.2,
     }).setView(safeCenter, zoom);
 
     const tileLayer = L.tileLayer(tileLayerUrl, {
       attribution: tileLayerAttribution,
-      maxZoom: 19,
-      keepBuffer: 4,
-      updateWhenIdle: false,
-      updateWhenZooming: false,
-      updateInterval: 150,
+      ...SHARED_TILE_LAYER_OPTIONS,
     }).addTo(map);
     tileLayerRef.current = tileLayer;
 
@@ -746,6 +814,12 @@ export default function LeafletMap({
     }
 
     if (!readonly) {
+      map.on("movestart zoomstart", () => {
+        if (moveTimeout) {
+          clearTimeout(moveTimeout);
+          moveTimeout = null;
+        }
+      });
       map.on("moveend", () => {
         if (isUnmounted || !isMapAlive(map) || mapRef.current !== map) return;
         if (onMapMoveEndRef.current) {
@@ -764,7 +838,7 @@ export default function LeafletMap({
           if (!shouldLoadHorecaRef.current || didFlyToHoverRef.current) return;
           const newCenter = map.getCenter();
           const mapBounds = map.getBounds();
-          const viewportKey = `${Math.round(z)}:${mapBounds.getSouth().toFixed(3)}:${mapBounds.getWest().toFixed(3)}:${mapBounds.getNorth().toFixed(3)}:${mapBounds.getEast().toFixed(3)}`;
+          const viewportKey = `${Math.round(z)}:${mapBounds.getSouth().toFixed(2)}:${mapBounds.getWest().toFixed(2)}:${mapBounds.getNorth().toFixed(2)}:${mapBounds.getEast().toFixed(2)}`;
           if (lastHorecaViewportKeyRef.current !== viewportKey) {
             lastHorecaViewportKeyRef.current = viewportKey;
             const ne = mapBounds.getNorthEast();
@@ -782,7 +856,7 @@ export default function LeafletMap({
               z
             );
           }
-        }, 400);
+        }, 320);
       });
     }
 
@@ -807,6 +881,10 @@ export default function LeafletMap({
         clearTimeout(hoverTimeoutRef.current);
         hoverTimeoutRef.current = null;
       }
+      if (hoverPanTimeoutRef.current) {
+        clearTimeout(hoverPanTimeoutRef.current);
+        hoverPanTimeoutRef.current = null;
+      }
       if (map) {
         try {
           // Detach listeners before stopping animations so stop() cannot fire moveend into teardown
@@ -824,6 +902,7 @@ export default function LeafletMap({
       userRadiusCircleRef.current = null;
       userRadiusWaveRef.current = null;
       lastViewportKeyRef.current = "";
+      hasAppliedInitialBoundsRef.current = false;
       markerRegistry.clear();
       markerCompanyRegistry.clear();
       markerDataMap.clear();
@@ -841,11 +920,7 @@ export default function LeafletMap({
     tileLayerRef.current?.remove();
     tileLayerRef.current = L.tileLayer(tileLayerUrl, {
       attribution: tileLayerAttribution,
-      maxZoom: 19,
-      keepBuffer: 4,
-      updateWhenIdle: false,
-      updateWhenZooming: false,
-      updateInterval: 150,
+      ...SHARED_TILE_LAYER_OPTIONS,
     }).addTo(map);
   }, [tileLayerUrl, tileLayerAttribution]);
 
@@ -953,7 +1028,7 @@ export default function LeafletMap({
   // ── Combine markers from props and dynamic HoReCa places (deduplicated) ───
   const allMarkers = React.useMemo(() => {
     const list: LeafletMarkerItem[] = [...(markers || [])];
-    if (!shouldLoadHoreca) return list;
+    if (!shouldLoadHoreca || horecaMarkers.length === 0) return list;
 
     const seenIds = new Set(list.map((m) => String(m.id)));
     const seenCoords = new Set(
@@ -998,10 +1073,30 @@ export default function LeafletMap({
     allMarkersRef.current = allMarkers;
   }, [allMarkers]);
 
+  const isNearbySliderPromoted = useCallback((m?: Partial<LeafletMarkerItem>): boolean => {
+    if (!m || isExternalMarker(m)) return false;
+    if (m.hasNearbySliderPromo) return true;
+    const sec = m.nearbySliderBoost;
+    if (!sec?.active) return false;
+    if (sec.expiresAt && new Date(sec.expiresAt).getTime() <= Date.now()) return false;
+    return true;
+  }, []);
+
   const nearbyRestaurants = React.useMemo(() => {
     const valid = allMarkers.filter(
       (m) => isFinite(Number(m.lat)) && isFinite(Number(m.lng))
     );
+    const rankPartners = (partnerList: any[]) => {
+      const boosted = partnerList.filter((m) => isNearbySliderPromoted(m));
+      const regular = partnerList.filter((m) => !isNearbySliderPromoted(m));
+      const sortedBoosted = sortWithPinnedSlots(
+        boosted,
+        (m) => m.nearbySliderBoost,
+        (a, b) => (a._distance ?? 0) - (b._distance ?? 0)
+      );
+      return [...sortedBoosted, ...regular];
+    };
+
     if (userLocation) {
       const withinRadius = valid
         .map((m) => ({
@@ -1016,14 +1111,32 @@ export default function LeafletMap({
           return a._distance - b._distance;
         });
 
-      const partners = withinRadius.filter((m) => !isExternalMarker(m));
+      const partners = rankPartners(withinRadius.filter((m) => !isExternalMarker(m)));
       const externals = withinRadius.filter((m) => isExternalMarker(m)).slice(0, 40);
       return [...partners, ...externals];
     }
-    const partners = valid.filter((m) => !isExternalMarker(m));
+    const partners = rankPartners(valid.filter((m) => !isExternalMarker(m)));
     const externals = valid.filter((m) => isExternalMarker(m)).slice(0, 25);
     return [...partners, ...externals].slice(0, 45);
-  }, [allMarkers, userLocation, searchRadius]);
+  }, [allMarkers, userLocation, searchRadius, isNearbySliderPromoted]);
+
+  useEffect(() => {
+    if (!showNearbyRestaurants || !hasSearchedNearby || nearbyRestaurants.length === 0) return;
+    const seenBizIds = new Set<string>();
+    const toTrack = nearbyRestaurants
+      .filter((r) => isNearbySliderPromoted(r))
+      .map((r) => String(r.companyId || r.id))
+      .filter((bizId) => {
+        if (!bizId || seenBizIds.has(bizId)) return false;
+        seenBizIds.add(bizId);
+        return true;
+      })
+      .map((businessId) => ({ businessId, type: "nearby_map_slider" as const }));
+
+    if (toTrack.length > 0) {
+      trackAdImpressions(toTrack);
+    }
+  }, [showNearbyRestaurants, hasSearchedNearby, nearbyRestaurants, isNearbySliderPromoted]);
 
   // ── 2. Rebuild markers ONLY when marker data changes (NOT on hover) ───────
   // ── 2. Reconcile markers incrementally (no full clear or flash on pan) ────
@@ -1065,7 +1178,7 @@ export default function LeafletMap({
     const nextKeys = new Set<string>();
     companyToMarkerIds.clear();
 
-    const bindMarkerInteractions = (marker: L.Marker, markerId: string | number) => {
+    const bindMarkerInteractions = (marker: L.Marker, markerId: string | number, hasSlug: boolean, isDraggable: boolean) => {
       marker.on("click", () => {
         const item = markerDataMapRef.current.get(markerId);
         if (!item) return;
@@ -1109,33 +1222,37 @@ export default function LeafletMap({
         }
       });
 
-      marker.on("dragend", () => {
-        const item = markerDataMapRef.current.get(markerId);
-        if (item?.draggable && !readonly && onMarkerDragEnd) {
-          const pos = marker.getLatLng();
-          onMarkerDragEnd(item.id, pos.lat, pos.lng);
-        }
-      });
+      if (isDraggable && !readonly) {
+        marker.on("dragend", () => {
+          const item = markerDataMapRef.current.get(markerId);
+          if (item?.draggable && onMarkerDragEnd) {
+            const pos = marker.getLatLng();
+            onMarkerDragEnd(item.id, pos.lat, pos.lng);
+          }
+        });
+      }
 
-      marker.on("mouseover", () => {
-        const item = markerDataMapRef.current.get(markerId);
-        if (!readonly && item?.slug && item?.companyId) {
-          if (pinnedCompanyCardRef.current) return;
-          if (hoverTimeoutRef.current) clearTimeout(hoverTimeoutRef.current);
-          setInternalHoveredCompanyId(item.companyId);
-        }
-      });
+      if (hasSlug && !readonly) {
+        marker.on("mouseover", () => {
+          const item = markerDataMapRef.current.get(markerId);
+          if (item?.slug && item?.companyId) {
+            if (pinnedCompanyCardRef.current) return;
+            if (hoverTimeoutRef.current) clearTimeout(hoverTimeoutRef.current);
+            setInternalHoveredCompanyId(item.companyId);
+          }
+        });
 
-      marker.on("mouseout", () => {
-        const item = markerDataMapRef.current.get(markerId);
-        if (!readonly && item?.slug && item?.companyId) {
-          if (pinnedCompanyCardRef.current) return;
-          if (hoverTimeoutRef.current) clearTimeout(hoverTimeoutRef.current);
-          hoverTimeoutRef.current = setTimeout(() => {
-            setInternalHoveredCompanyId(null);
-          }, 260);
-        }
-      });
+        marker.on("mouseout", () => {
+          const item = markerDataMapRef.current.get(markerId);
+          if (item?.slug && item?.companyId) {
+            if (pinnedCompanyCardRef.current) return;
+            if (hoverTimeoutRef.current) clearTimeout(hoverTimeoutRef.current);
+            hoverTimeoutRef.current = setTimeout(() => {
+              setInternalHoveredCompanyId(null);
+            }, 260);
+          }
+        });
+      }
     };
 
     const reconcileSingleMarker = (m: LeafletMarkerItem) => {
@@ -1158,7 +1275,7 @@ export default function LeafletMap({
       bounds.extend([lat, lng]);
       validList.push([lat, lng]);
 
-      const sig = `${lat.toFixed(6)},${lng.toFixed(6)}|${m.isOpen ?? true ? 1 : 0}|${m.isPromoted ? 1 : 0}|${isExternalMarker(m) ? 1 : 0}|${m.plan || ""}|${m.draggable ? 1 : 0}|${m.slug || ""}|${m.name || ""}|${m.popupContent ? m.popupContent.length : 0}`;
+      const sig = `${lat.toFixed(6)},${lng.toFixed(6)}|${m.isOpen ?? true ? 1 : 0}|${m.isPromoted ? 1 : 0}|${m.dimmed ? 1 : 0}|${isExternalMarker(m) ? 1 : 0}|${m.plan || ""}|${m.draggable ? 1 : 0}|${m.slug || ""}|${m.name || ""}|${m.popupContent ? m.popupContent.length : 0}`;
       const existing = renderedRecords.get(recordKey);
       const isCurrentlyHovered = activeHoverIds.has(m.id);
 
@@ -1170,6 +1287,7 @@ export default function LeafletMap({
             existing.marker.setIcon(getMarkerIcon(m));
             existing.marker.setZIndexOffset(getMarkerZIndexOffset(m));
           }
+          existing.marker.getElement()?.classList.toggle("is-spotlight-dimmed", Boolean(m.dimmed));
           if (m.popupContent) {
             if (existing.marker.getPopup()) {
               existing.marker.setPopupContent(m.popupContent);
@@ -1202,14 +1320,17 @@ export default function LeafletMap({
       if (!m.slug && m.name && !readonly) {
         marker.bindTooltip(
           `<div style="font-weight:600;font-size:12px;">${escapeHtml(m.name)}</div>${m.category ? `<div style="font-size:10px;color:#64748b;">${escapeHtml(m.category)}</div>` : ''}`,
-          { direction: "top", offset: [0, -30], opacity: 0.96 }
+          { direction: "top", offset: isExternalMarker(m) ? [0, -12] : [0, -30], opacity: 0.96 }
         );
       }
 
-      bindMarkerInteractions(marker, m.id);
+      bindMarkerInteractions(marker, m.id, Boolean(m.slug), Boolean(m.draggable));
       marker.addTo(markersGroup);
       if (isCurrentlyHovered) {
         marker.getElement()?.classList.add("is-hovered-pin");
+      }
+      if (m.dimmed) {
+        marker.getElement()?.classList.add("is-spotlight-dimmed");
       }
       markerRegistry.set(m.id, marker);
       renderedRecords.set(recordKey, { marker, sig, markerId: m.id });
@@ -1292,6 +1413,7 @@ export default function LeafletMap({
       const size = m.getSize();
       if (size.x === 0 || size.y === 0) return; // Prevent NaN errors if container is hidden
 
+      hasAppliedInitialBoundsRef.current = true;
       if (fitAllBounds && propValidList.length > 1) {
         m.fitBounds(propBounds, { padding: [40, 40], maxZoom: 14, animate, duration: animate ? 0.5 : undefined });
       } else if (fitAllBounds && propValidList.length === 1) {
@@ -1305,13 +1427,17 @@ export default function LeafletMap({
 
     fitBoundsFnRef.current = doFitBounds;
 
-    // Fit viewport only on initial mount or when center/zoom/prop-markers/filter actually changed (not when async HoReCa markers arrive after panning)
+    // Fit viewport only on initial mount or when center/zoom/prop-markers/filter actually changed
     const viewportKey = `${safeCenter[0].toFixed(4)},${safeCenter[1].toFixed(4)}|${zoom}|${fitAllBounds}|${propValidList.length}`;
     if (lastViewportKeyRef.current !== viewportKey && !hoveredLocationId && !internalHoveredCompanyId) {
       lastViewportKeyRef.current = viewportKey;
+      const curSize = isMapAlive(map) ? map.getSize() : { x: 0, y: 0 };
+      if (curSize.x === 0 || curSize.y === 0) {
+        hasAppliedInitialBoundsRef.current = false;
+      }
       preHoverViewRef.current = null;
       didFlyToHoverRef.current = false;
-      doFitBounds(true);
+      doFitBounds(false);
     }
     // hoveredLocationId intentionally excluded — handle it in a separate effect
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -1363,6 +1489,7 @@ export default function LeafletMap({
         marker.setIcon(getMarkerIcon(m));
         marker.setZIndexOffset(getMarkerZIndexOffset(m));
         marker.getElement()?.classList.remove("is-hovered-pin");
+        marker.getElement()?.classList.toggle("is-spotlight-dimmed", Boolean(m?.dimmed));
       }
     });
 
@@ -1373,6 +1500,7 @@ export default function LeafletMap({
       if (marker && !prevHoverIds.has(id)) {
         marker.setIcon(hoveredIcon);
         marker.setZIndexOffset(1000);
+        marker.getElement()?.classList.remove("is-spotlight-dimmed");
         marker.getElement()?.classList.add("is-hovered-pin");
       }
     });
@@ -1381,16 +1509,8 @@ export default function LeafletMap({
     map.getContainer().classList.toggle("leaflet-has-active-hover", nextHoverIds.size > 0);
 
     if (activeCompanyId) {
-      // If triggered by external hover (list card or nearby slider), fly cleanly to the markers
+      // Gently pan into view ONLY if all highlighted markers lie outside the visible viewport
       if (explicitLocationId && isMapAlive(map)) {
-        if (!preHoverViewRef.current) {
-          const curCenter = map.getCenter();
-          preHoverViewRef.current = {
-            center: [curCenter.lat, curCenter.lng],
-            zoom: map.getZoom(),
-          };
-        }
-        didFlyToHoverRef.current = true;
         const size = map.getSize();
         if (size.x > 0 && size.y > 0) {
           const companyMarkersLatLng: [number, number][] = [];
@@ -1404,39 +1524,40 @@ export default function LeafletMap({
           });
 
           if (companyMarkersLatLng.length > 0) {
-            map.stop();
-            if (companyMarkersLatLng.length === 1) {
-              map.flyTo(companyMarkersLatLng[0], Math.max(map.getZoom(), 14), {
-                animate: true,
-                duration: 0.42,
-                easeLinearity: 0.25,
-              });
-            } else {
-              map.flyToBounds(companyMarkersLatLng, {
-                animate: true,
-                duration: 0.45,
-                padding: [50, 50],
-                maxZoom: 14,
-              });
+            const paddedBounds = map.getBounds().pad(-0.12);
+            const anyVisible = companyMarkersLatLng.some(([lat, lng]) =>
+              paddedBounds.contains([lat, lng])
+            );
+
+            if (!anyVisible) {
+              didFlyToHoverRef.current = true;
+              if (hoverPanTimeoutRef.current) clearTimeout(hoverPanTimeoutRef.current);
+              hoverPanTimeoutRef.current = setTimeout(() => {
+                didFlyToHoverRef.current = false;
+                hoverPanTimeoutRef.current = null;
+              }, 420);
+
+              if (companyMarkersLatLng.length === 1) {
+                map.panTo(companyMarkersLatLng[0], {
+                  animate: true,
+                  duration: 0.35,
+                  easeLinearity: 0.25,
+                });
+              } else {
+                map.fitBounds(companyMarkersLatLng, {
+                  animate: true,
+                  duration: 0.38,
+                  padding: [48, 48],
+                  maxZoom: Math.max(map.getZoom(), 14),
+                });
+              }
             }
           }
         }
       }
     } else {
-      if (didFlyToHoverRef.current && preHoverViewRef.current && isMapAlive(map)) {
-        const restoreView = preHoverViewRef.current;
-        preHoverViewRef.current = null;
-        didFlyToHoverRef.current = false;
-        map.stop();
-        map.flyTo(restoreView.center, restoreView.zoom, {
-          animate: true,
-          duration: 0.4,
-          easeLinearity: 0.25,
-        });
-      } else {
-        preHoverViewRef.current = null;
-        didFlyToHoverRef.current = false;
-      }
+      preHoverViewRef.current = null;
+      didFlyToHoverRef.current = false;
     }
     prevHoveredIdRef.current = hoveredLocationId ?? null;
   }, [hoveredLocationId, internalHoveredCompanyId, activeNearbyId]);
@@ -1502,6 +1623,21 @@ export default function LeafletMap({
         const m = mapRef.current;
         if (!isMapAlive(m)) return;
         m.invalidateSize({ animate: false, pan: false });
+        // Apply deferred initial bounds once a hidden mobile container first gains dimensions
+        if (!hasAppliedInitialBoundsRef.current && fitBoundsFnRef.current) {
+          fitBoundsFnRef.current(false);
+        }
+        // Center immediately on active hovered business pin if revealed via mobile "Show Map"
+        if (activeHoverMarkerIdsRef.current.size > 0) {
+          const firstHoverId = activeHoverMarkerIdsRef.current.values().next().value;
+          const marker = firstHoverId !== undefined ? markerRegistryRef.current.get(firstHoverId) : undefined;
+          if (marker) {
+            const latLng = marker.getLatLng();
+            if (!m.getBounds().pad(-0.12).contains(latLng)) {
+              m.panTo(latLng, { animate: false });
+            }
+          }
+        }
       });
     });
     ro.observe(container);
@@ -1526,13 +1662,36 @@ export default function LeafletMap({
     return `${(meters / 1000).toFixed(1)} ${locale === 'hy' ? 'կմ' : locale === 'ru' ? 'км' : 'km'}`;
   };
 
-  const renderCategoryRow = (item: LeafletMarkerItem) => {
+  const renderCategoryRow = (item: LeafletMarkerItem, showNearbyPromoBadge = false) => {
     const isExt = isExternalMarker(item);
     const showRegisteredBadge = !isExt && Boolean(item.slug);
-    if (!item.category && !showRegisteredBadge && !isExt) return null;
+    const showBoostPill = showNearbyPromoBadge && isNearbySliderPromoted(item);
+    const boostLabel =
+      item.nearbySliderBoost?.badgeLabel?.trim() ||
+      (locale === 'hy' ? 'Առաջարկվող' : locale === 'ru' ? 'Рекомендуем' : 'Featured');
+    if (!item.category && !showRegisteredBadge && !isExt && !showBoostPill) return null;
     return (
       <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
         {item.category && <span className="category">{item.category}</span>}
+        {showBoostPill && (
+          <span
+            style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: '3px',
+              padding: '1px 7px',
+              borderRadius: '9999px',
+              background: 'rgba(245, 158, 11, 0.16)',
+              border: '1px solid rgba(245, 158, 11, 0.45)',
+              color: '#d97706',
+              fontSize: '10px',
+              fontWeight: 800,
+              lineHeight: 1.4,
+            }}
+          >
+            &#9733; {boostLabel}
+          </span>
+        )}
         {showRegisteredBadge && (
           <span
             style={{
@@ -1841,6 +2000,7 @@ export default function LeafletMap({
                         e.stopPropagation();
                         setIsSearchingNearby(true);
                         setHasSearchedNearby(false);
+                        setActiveNearbyId(null);
                         setSelectedExternalPlace(null);
                         try {
                           if (userLocation) {
@@ -1895,8 +2055,8 @@ export default function LeafletMap({
               {locale === "hy"
                 ? "Տվյալ շառավղով վայրեր չեն գտնվել"
                 : locale === "ru"
-                ? "В этом радиусе объектов не найдено"
-                : "No places found in this radius"}
+                  ? "В этом радиусе объектов не найдено"
+                  : "No places found in this radius"}
             </div>
           )}
 
@@ -1915,8 +2075,18 @@ export default function LeafletMap({
                 const isLast = index === nearbyRestaurants.length - 1;
                 const isActive = activeNearbyId === rest.id || (activeNearbyId === null && index === 0);
                 const isExt = isExternalMarker(rest);
+                const isNearbyBoosted = isNearbySliderPromoted(rest);
                 const isFirstExternal = isExt && index > 0 && !isExternalMarker(nearbyRestaurants[index - 1]);
                 const distText = formatDistanceLabel((rest as any)._distance);
+                const cardBorderColor = isActive
+                  ? isExt
+                    ? "#64748b"
+                    : isNearbyBoosted
+                      ? "#f59e0b"
+                      : "#10b981"
+                  : isNearbyBoosted
+                    ? "rgba(245, 158, 11, 0.55)"
+                    : "transparent";
                 return (
                   <React.Fragment key={rest.id}>
                     {isFirstExternal && (
@@ -1942,86 +2112,92 @@ export default function LeafletMap({
                         marginRight: isLast ? "max(16px, calc(50% - 148px))" : undefined,
                       }}
                     >
-                    <div
-                      className="map-bottom-hover-card-inner"
-                      style={{
-                        pointerEvents: "auto",
-                        border: isActive ? `2px solid ${isExt ? "#64748b" : "#10b981"}` : "2px solid transparent",
-                        opacity: isActive ? 1 : 0.65,
-                        transform: isActive ? "scale(1)" : "scale(0.96)",
-                        transition: "border-color 0.25s ease, opacity 0.25s ease, transform 0.25s ease",
-                        cursor: "pointer"
-                      }}
-                      onClick={() => {
-                        const map = mapRef.current;
-                        if (isMapAlive(map)) map.flyTo([rest.lat, rest.lng], 16, { animate: true });
-                        setActiveNearbyId(rest.id);
-                        if (rest.slug && !isExt) {
-                          const targetUrl = rest.locationId
-                            ? `/business/${rest.slug}?branch=${encodeURIComponent(String(rest.locationId))}`
-                            : `/business/${rest.slug}`;
-                          router.push(targetUrl);
-                        } else if (rest.externalPlace) {
-                          setSelectedExternalPlace(rest.externalPlace);
-                        } else {
-                          const marker = markerRegistryRef.current.get(rest.id);
-                          if (marker && rest.popupContent) marker.openPopup();
-                        }
-                      }}
-                    >
-                      <div className="image-container" style={{ cursor: 'pointer' }}>
-                        {rest.image ? (
-                          <img src={rest.image} alt={rest.name} />
-                        ) : isExt ? (
-                          <div style={{ width: '100%', height: '100%', background: 'linear-gradient(135deg, #f1f5f9, #e2e8f0)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#64748b' }}>
-                            <MapPin size={22} />
-                          </div>
-                        ) : (
-                          <div style={{ width: '100%', height: '100%', background: 'linear-gradient(135deg, #f0f0f0, #e0e0e0)' }} />
-                        )}
-                      </div>
-                      <div className="info-container">
-                        <div className="header-row">
-                          <strong className="name" style={{ cursor: 'pointer' }}>
-                            {rest.name}
-                          </strong>
-                          {!isExt && <MapSaveButton business={rest} />}
-                        </div>
-                        {renderCategoryRow(rest)}
-                        {isExt && (rest.externalPlace?.address || rest.addressDetails) && (
-                          <div style={{ fontSize: '11px', color: 'var(--text-secondary, #64748b)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', marginTop: '2px' }}>
-                            {rest.externalPlace?.address || rest.addressDetails}
-                          </div>
-                        )}
-                        <div className="meta-row">
-                          {!isExt && rest.rating ? (
-                            <span className="rating">
-                              &#9733; {(Math.round(rest.rating * 10) / 10).toFixed(1)}
-                              {rest.reviewCount ? <span className="reviews">({rest.reviewCount})</span> : null}
-                            </span>
-                          ) : distText ? (
-                            <span style={{ fontSize: '11px', fontWeight: 700, color: isExt ? '#64748b' : '#059669' }}>
-                              {distText}
-                            </span>
-                          ) : <span />}
-                          {isExt ? (
-                            <span style={{ fontSize: '11px', fontWeight: 600, color: '#475569' }}>
-                              {locale === 'hy' ? 'Կոնտակտներ →' : locale === 'ru' ? 'Контакты →' : 'Contacts →'}
-                            </span>
+                      <div
+                        className="map-bottom-hover-card-inner"
+                        style={{
+                          pointerEvents: "auto",
+                          border: `2px solid ${cardBorderColor}`,
+                          opacity: isActive ? 1 : 0.65,
+                          transform: isActive ? "scale(1)" : "scale(0.96)",
+                          transition: "border-color 0.25s ease, opacity 0.25s ease, transform 0.25s ease",
+                          cursor: "pointer"
+                        }}
+                        onClick={() => {
+                          const map = mapRef.current;
+                          if (isMapAlive(map)) map.flyTo([rest.lat, rest.lng], 16, { animate: true });
+                          setActiveNearbyId(rest.id);
+                          if (rest.slug && !isExt) {
+                            if (isNearbyBoosted) {
+                              trackAdClick({
+                                businessId: String(rest.companyId || rest.id),
+                                type: "nearby_map_slider",
+                              });
+                            }
+                            const targetUrl = rest.locationId
+                              ? `/business/${rest.slug}?branch=${encodeURIComponent(String(rest.locationId))}`
+                              : `/business/${rest.slug}`;
+                            router.push(targetUrl);
+                          } else if (rest.externalPlace) {
+                            setSelectedExternalPlace(rest.externalPlace);
+                          } else {
+                            const marker = markerRegistryRef.current.get(rest.id);
+                            if (marker && rest.popupContent) marker.openPopup();
+                          }
+                        }}
+                      >
+                        <div className="image-container" style={{ cursor: 'pointer' }}>
+                          {rest.image ? (
+                            <img src={rest.image} alt={rest.name} />
+                          ) : isExt ? (
+                            <div style={{ width: '100%', height: '100%', background: 'linear-gradient(135deg, #f1f5f9, #e2e8f0)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#64748b' }}>
+                              <MapPin size={22} />
+                            </div>
                           ) : (
-                            <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                              {distText && rest.rating ? (
-                                <span style={{ fontSize: '11px', fontWeight: 600, color: '#64748b' }}>{distText}</span>
-                              ) : null}
-                              <span className={`status ${rest.isOpen === false ? 'is-closed' : 'is-open'}`}>
-                                {rest.isOpen === false ? closedText : openText}
-                              </span>
+                            <div style={{ width: '100%', height: '100%', background: 'linear-gradient(135deg, #f0f0f0, #e0e0e0)' }} />
+                          )}
+                        </div>
+                        <div className="info-container">
+                          <div className="header-row">
+                            <strong className="name" style={{ cursor: 'pointer' }}>
+                              {rest.name}
+                            </strong>
+                            {!isExt && <MapSaveButton business={rest} />}
+                          </div>
+                          {renderCategoryRow(rest, true)}
+                          {isExt && (rest.externalPlace?.address || rest.addressDetails) && (
+                            <div style={{ fontSize: '11px', color: 'var(--text-secondary, #64748b)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', marginTop: '2px' }}>
+                              {rest.externalPlace?.address || rest.addressDetails}
                             </div>
                           )}
+                          <div className="meta-row">
+                            {!isExt && rest.rating ? (
+                              <span className="rating">
+                                &#9733; {(Math.round(rest.rating * 10) / 10).toFixed(1)}
+                                {rest.reviewCount ? <span className="reviews">({rest.reviewCount})</span> : null}
+                              </span>
+                            ) : distText ? (
+                              <span style={{ fontSize: '11px', fontWeight: 700, color: isExt ? '#64748b' : '#059669' }}>
+                                {distText}
+                              </span>
+                            ) : <span />}
+                            {isExt ? (
+                              <span style={{ fontSize: '11px', fontWeight: 600, color: '#475569' }}>
+                                {locale === 'hy' ? 'Կոնտակտներ →' : locale === 'ru' ? 'Контакты →' : 'Contacts →'}
+                              </span>
+                            ) : (
+                              <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                                {distText && rest.rating ? (
+                                  <span style={{ fontSize: '11px', fontWeight: 600, color: '#64748b' }}>{distText}</span>
+                                ) : null}
+                                <span className={`status ${rest.isOpen === false ? 'is-closed' : 'is-open'}`}>
+                                  {rest.isOpen === false ? closedText : openText}
+                                </span>
+                              </div>
+                            )}
+                          </div>
                         </div>
                       </div>
                     </div>
-                  </div>
                   </React.Fragment>
                 );
               })}
@@ -2219,8 +2395,8 @@ export default function LeafletMap({
                   {locale === "hy"
                     ? "Տեղեկատվական • Գործընկեր չէ"
                     : locale === "ru"
-                    ? "Инфо • Не партнер"
-                    : "Directory Info • Non-partner"}
+                      ? "Инфо • Не партнер"
+                      : "Directory Info • Non-partner"}
                 </span>
                 {selectedExternalPlace.subCategory && (
                   <span className="text-[10px] font-semibold text-[hsl(var(--muted-foreground))]">
@@ -2349,3 +2525,5 @@ export default function LeafletMap({
     </div>
   );
 }
+
+export default memo(LeafletMap);

@@ -32,6 +32,19 @@ const DiscoverMap = dynamic(() => import("@/components/discover/DiscoverMap"), {
 // Normalize a backend business doc to the frontend Business shape
 function normalizeBackendBusiness(b: any) {
   const cat = b.category || {};
+  const hasActiveAds = Boolean(
+    b.hasDiscoverPromo ||
+      b.hasFeaturedPromo ||
+      b.hasMenuShowcasePromo ||
+      b.hasNearbySliderPromo ||
+      b.hasMenuDishPromo ||
+      b.hasPaidPromo ||
+      b.discoverBoost?.active ||
+      b.featuredSlider?.active ||
+      b.menuShowcase?.active ||
+      b.nearbySliderBoost?.active ||
+      (Array.isArray(b.activePromotions) && b.activePromotions.length > 0)
+  );
   return {
     id: b._id,
     slug: b.slug,
@@ -73,18 +86,21 @@ function normalizeBackendBusiness(b: any) {
     isPromoted: Boolean(b.hasDiscoverPromo),
     hasPaidPromo: Boolean(b.hasDiscoverPromo),
     hasDiscoverPromo: Boolean(b.hasDiscoverPromo),
+    hasNearbySliderPromo: Boolean(b.hasNearbySliderPromo),
+    hasActiveAds,
+    nearbySliderBoost: b.nearbySliderBoost || undefined,
     featuredSlider: b.hasDiscoverPromo
       ? b.discoverBoost?.active
         ? {
-            active: true,
-            order: b.discoverBoost.order,
-            isPinned: b.discoverBoost.isPinned,
-            pinnedPosition: b.discoverBoost.pinnedPosition,
-            status: b.discoverBoost.status && b.discoverBoost.status !== "none" ? b.discoverBoost.status : "recommended",
-            statusLabel: b.discoverBoost.badgeLabel || "",
-            badgeColor: b.discoverBoost.badgeColor || "",
-            foldColor: b.discoverBoost.foldColor || "",
-          }
+          active: true,
+          order: b.discoverBoost.order,
+          isPinned: b.discoverBoost.isPinned,
+          pinnedPosition: b.discoverBoost.pinnedPosition,
+          status: b.discoverBoost.status && b.discoverBoost.status !== "none" ? b.discoverBoost.status : "recommended",
+          statusLabel: b.discoverBoost.badgeLabel || "",
+          badgeColor: b.discoverBoost.badgeColor || "",
+          foldColor: b.discoverBoost.foldColor || "",
+        }
         : b.featuredSlider
       : undefined,
     menuShowcase: b.menuShowcase || undefined,
@@ -127,21 +143,30 @@ function DiscoverContent() {
   useEffect(() => {
     mobileViewRef.current = mobileView;
   }, [mobileView]);
-  const [mapKey, setMapKey] = useState(0);
 
   // Track hovered business to highlight on map
   const [hoveredBusinessId, setHoveredBusinessId] = useState<string | null>(null);
   const hoverTimeoutRef = useRef<NodeJS.Timeout | null>(null);
 
-  const handleMouseEnterCard = (id: string) => {
+  useEffect(() => {
+    return () => {
+      if (hoverTimeoutRef.current) {
+        clearTimeout(hoverTimeoutRef.current);
+      }
+    };
+  }, []);
+
+  const handleMouseEnterCard = useCallback((id: string) => {
     if (hoverTimeoutRef.current) {
       clearTimeout(hoverTimeoutRef.current);
-      hoverTimeoutRef.current = null;
     }
-    setHoveredBusinessId(id);
-  };
+    hoverTimeoutRef.current = setTimeout(() => {
+      hoverTimeoutRef.current = null;
+      setHoveredBusinessId((prev) => (prev === id ? prev : id));
+    }, 85);
+  }, []);
 
-  const handleMouseLeaveCard = () => {
+  const handleMouseLeaveCard = useCallback(() => {
     if (hoverTimeoutRef.current) {
       clearTimeout(hoverTimeoutRef.current);
     }
@@ -149,12 +174,12 @@ function DiscoverContent() {
       if (mobileViewRef.current === "map") return;
       setHoveredBusinessId(null);
     }, 140);
-  };
+  }, []);
 
-  const handleMouseLeaveMap = () => {
+  const handleMouseLeaveMap = useCallback(() => {
     if (mobileViewRef.current === "map") return;
     setHoveredBusinessId(null);
-  };
+  }, []);
 
   const handleMapClick = useCallback(() => {
     setHoveredBusinessId(null);
@@ -236,7 +261,6 @@ function DiscoverContent() {
       if (filters.city && !doesBusinessMatchLocation(b, filters.city)) return false;
       if (filters.employeeCount && b.employeeCount !== filters.employeeCount) return false;
       if (filters.verifiedOnly && !b.isVerified) return false;
-      if (filters.featuredOnly && !b.isPromoted) return false;
       if (filters.ratingMin && (b.ratingAvg || 0) < filters.ratingMin) return false;
       if (statusFilter !== "all") {
         const { isOpen } = getOpenStatus(b.operatingHours, t);
@@ -251,6 +275,18 @@ function DiscoverContent() {
       (b) => (b.discoverBoost?.active ? b.discoverBoost : { order: 9999 }),
       compareFallback
     );
+
+    if (filters.featuredOnly) {
+      // Elevate businesses with other active ads directly below Discover boosts, leaving non-ad venues dimmed after
+      const otherAdItems = matching
+        .filter((b) => !b.isPromoted && Boolean(b.hasActiveAds))
+        .sort(compareFallback);
+      const regularNonAdItems = matching
+        .filter((b) => !b.isPromoted && !b.hasActiveAds)
+        .sort(compareFallback);
+      return [...promotedItems, ...otherAdItems, ...regularNonAdItems];
+    }
+
     const regularItems = matching.filter((b) => !b.isPromoted).sort(compareFallback);
 
     return [...promotedItems, ...regularItems];
@@ -353,12 +389,17 @@ function DiscoverContent() {
                     <BusinessCard
                       business={biz}
                       viewMode={viewMode}
+                      dimmed={Boolean(filters.featuredOnly && !biz.isPromoted && !biz.hasActiveAds)}
                       onShowMap={() => {
                         setMobileView("map");
                         if (hoverTimeoutRef.current) {
                           clearTimeout(hoverTimeoutRef.current);
+                          hoverTimeoutRef.current = null;
                         }
                         setHoveredBusinessId(biz.id);
+                        if (typeof window !== "undefined") {
+                          requestAnimationFrame(() => window.dispatchEvent(new Event("resize")));
+                        }
                       }}
                     />
                   </div>
@@ -418,7 +459,6 @@ function DiscoverContent() {
           onMouseLeave={handleMouseLeaveMap}
         >
           <DiscoverMap
-            key={mapKey}
             businesses={filtered}
             hoveredBusinessId={hoveredBusinessId}
             onMapClick={handleMapClick}
@@ -436,11 +476,9 @@ function DiscoverContent() {
           onClick={() => {
             const nextView = mobileView === "list" ? "map" : "list";
             setMobileView(nextView);
-            if (nextView === "map") {
-              setHoveredBusinessId(null);
-              setMapKey((prev) => prev + 1);
-            } else {
-              setHoveredBusinessId(null);
+            setHoveredBusinessId(null);
+            if (nextView === "map" && typeof window !== "undefined") {
+              requestAnimationFrame(() => window.dispatchEvent(new Event("resize")));
             }
           }}
           className={styles.mobileToggleButton}

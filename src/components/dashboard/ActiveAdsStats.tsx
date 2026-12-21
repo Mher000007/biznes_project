@@ -99,7 +99,7 @@ export default function ActiveAdsStats({
     const hasActiveType = (types: string[]) => combined.some((p) => types.includes(p.type));
 
     const appendSectionFallback = (
-      sectionKey: "premiumSlider" | "featuredSlider" | "menuShowcase" | "discoverBoost",
+      sectionKey: "premiumSlider" | "featuredSlider" | "menuShowcase" | "discoverBoost" | "nearbySliderBoost",
       type: keyof typeof SECTION_FALLBACK_TITLES,
       coverTypes: string[]
     ) => {
@@ -140,6 +140,11 @@ export default function ActiveAdsStats({
     ]);
     appendSectionFallback("discoverBoost", "discover_badge_map", [
       "discover_badge_map",
+      "vip_package",
+      "hero_banner",
+    ]);
+    appendSectionFallback("nearbySliderBoost", "nearby_map_slider", [
+      "nearby_map_slider",
       "vip_package",
       "hero_banner",
     ]);
@@ -361,6 +366,7 @@ export default function ActiveAdsStats({
     business?.featuredSlider?.grantedByRole === "admin" ||
     business?.menuShowcase?.grantedByRole === "admin" ||
     business?.discoverBoost?.grantedByRole === "admin" ||
+    business?.nearbySliderBoost?.grantedByRole === "admin" ||
     activeCampaigns.some((p: any) => p?.grantedByAdmin && p?.grantedByRole !== "staff")
   );
 

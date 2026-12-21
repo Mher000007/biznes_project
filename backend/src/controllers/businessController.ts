@@ -216,6 +216,7 @@ export const getBusinesses = asyncHandler(async (req: Request, res: Response): P
       const hasFeaturedSlider = isSectionActive(bizObj.featuredSlider, now);
       const hasMenuShowcase = isSectionActive(bizObj.menuShowcase, now);
       const hasDiscoverBoost = isSectionActive(bizObj.discoverBoost, now);
+      const hasNearbySliderBoost = isSectionActive(bizObj.nearbySliderBoost, now);
 
       const hasFeaturedPromo =
         hasFeaturedSlider ||
@@ -232,6 +233,11 @@ export const getBusinesses = asyncHandler(async (req: Request, res: Response): P
         activePromos.some((p: any) =>
           ['menu_showcase_logo', 'vip_package', 'hero_banner'].includes(p.type)
         );
+      const hasNearbySliderPromo =
+        hasNearbySliderBoost ||
+        activePromos.some((p: any) =>
+          ['nearby_map_slider', 'vip_package', 'hero_banner'].includes(p.type)
+        );
       const hasMenuDishPromo = activePromos.some((p: any) =>
         ['menu_dish_ad', 'vip_package'].includes(p.type)
       );
@@ -240,11 +246,13 @@ export const getBusinesses = asyncHandler(async (req: Request, res: Response): P
       bizObj.hasFeaturedPromo = hasFeaturedPromo;
       bizObj.hasDiscoverPromo = hasDiscoverPromo;
       bizObj.hasMenuShowcasePromo = hasMenuShowcasePromo;
+      bizObj.hasNearbySliderPromo = hasNearbySliderPromo;
       bizObj.hasMenuDishPromo = hasMenuDishPromo;
-      bizObj.hasPaidPromo = hasDiscoverPromo || hasFeaturedPromo;
+      bizObj.hasPaidPromo = hasDiscoverPromo || hasFeaturedPromo || hasNearbySliderPromo;
       bizObj.featuredSlider = hasFeaturedSlider ? bizObj.featuredSlider : { active: false };
       bizObj.menuShowcase = hasMenuShowcase ? bizObj.menuShowcase : { active: false };
       bizObj.discoverBoost = hasDiscoverBoost ? bizObj.discoverBoost : { active: false };
+      bizObj.nearbySliderBoost = hasNearbySliderBoost ? bizObj.nearbySliderBoost : { active: false };
       bizObj.isPromoted = hasDiscoverPromo;
       if (!bizObj.adTier || bizObj.adTier === 'none') {
         bizObj.adTier = bizObj.isPromoted ? 'boost' : 'none';
@@ -332,15 +340,20 @@ export const getBusinessById = asyncHandler(async (req: Request, res: Response):
   const hasFeaturedSlider = isSectionActive(bizObj.featuredSlider, now);
   const hasMenuShowcase = isSectionActive(bizObj.menuShowcase, now);
   const hasDiscoverBoost = isSectionActive(bizObj.discoverBoost, now);
+  const hasNearbySliderBoost = isSectionActive(bizObj.nearbySliderBoost, now);
 
   bizObj.plan = plan;
   bizObj.locations = locations;
   bizObj.activePromotions = activePromos;
+  bizObj.hasNearbySliderPromo =
+    hasNearbySliderBoost ||
+    activePromos.some((p: any) => ['nearby_map_slider', 'vip_package', 'hero_banner'].includes(p.type));
   bizObj.hasPaidPromo = hasPromotedFlag || activePromos.length > 0;
   bizObj.featuredSlider = hasFeaturedSlider ? bizObj.featuredSlider : { active: false };
   bizObj.menuShowcase = hasMenuShowcase ? bizObj.menuShowcase : { active: false };
   bizObj.discoverBoost = hasDiscoverBoost ? bizObj.discoverBoost : { active: false };
-  bizObj.isPromoted = bizObj.hasPaidPromo || hasFeaturedSlider || hasMenuShowcase || hasDiscoverBoost;
+  bizObj.nearbySliderBoost = hasNearbySliderBoost ? bizObj.nearbySliderBoost : { active: false };
+  bizObj.isPromoted = bizObj.hasPaidPromo || hasFeaturedSlider || hasMenuShowcase || hasDiscoverBoost || hasNearbySliderBoost;
   bizObj.menu = sanitizeMenuItemsForResponse(bizObj.menu, activePromos, now);
   bizObj.sets = sanitizeMenuItemsForResponse(bizObj.sets, activePromos, now);
 
@@ -404,12 +417,17 @@ export const getBusinessBySlug = asyncHandler(
     const hasFeaturedSlider = isSectionActive(bizObj.featuredSlider, now);
     const hasMenuShowcase = isSectionActive(bizObj.menuShowcase, now);
     const hasDiscoverBoost = isSectionActive(bizObj.discoverBoost, now);
+    const hasNearbySliderBoost = isSectionActive(bizObj.nearbySliderBoost, now);
     bizObj.activePromotions = activePromos;
+    bizObj.hasNearbySliderPromo =
+      hasNearbySliderBoost ||
+      activePromos.some((p: any) => ['nearby_map_slider', 'vip_package', 'hero_banner'].includes(p.type));
     bizObj.hasPaidPromo = hasPromotedFlag || activePromos.length > 0;
     bizObj.featuredSlider = hasFeaturedSlider ? bizObj.featuredSlider : { active: false };
     bizObj.menuShowcase = hasMenuShowcase ? bizObj.menuShowcase : { active: false };
     bizObj.discoverBoost = hasDiscoverBoost ? bizObj.discoverBoost : { active: false };
-    bizObj.isPromoted = bizObj.hasPaidPromo || hasFeaturedSlider || hasMenuShowcase || hasDiscoverBoost;
+    bizObj.nearbySliderBoost = hasNearbySliderBoost ? bizObj.nearbySliderBoost : { active: false };
+    bizObj.isPromoted = bizObj.hasPaidPromo || hasFeaturedSlider || hasMenuShowcase || hasDiscoverBoost || hasNearbySliderBoost;
     bizObj.menu = sanitizeMenuItemsForResponse(bizObj.menu, activePromos, now);
     bizObj.sets = sanitizeMenuItemsForResponse(bizObj.sets, activePromos, now);
 
@@ -1446,6 +1464,7 @@ export const activatePromotion = asyncHandler(async (req: Request & { user?: any
     'menu_showcase_logo',
     'recommended_restaurant',
     'discover_badge_map',
+    'nearby_map_slider',
     'hero_banner',
     'vip_package',
   ];
@@ -1601,6 +1620,14 @@ export const activatePromotion = asyncHandler(async (req: Request & { user?: any
         ...(promoObj.badgeColor !== undefined ? { badgeColor: promoObj.badgeColor } : {}),
         ...(promoObj.foldColor !== undefined ? { foldColor: promoObj.foldColor } : {}),
       };
+    } else if (promoObj.type === 'nearby_map_slider') {
+      business.nearbySliderBoost = {
+        ...(business.nearbySliderBoost || {}),
+        active: true,
+        expiresAt: expDate,
+        order: business.nearbySliderBoost?.order ?? 9999,
+        ...(promoObj.badgeLabel !== undefined ? { badgeLabel: promoObj.badgeLabel } : {}),
+      };
     } else if (promoObj.type === 'menu_dish_ad') {
       if (promoObj.targetItemId || promoObj.targetItemName) {
         for (const collection of [business.menu, business.sets]) {
@@ -1728,6 +1755,13 @@ function clearUnusedSectionEffects(business: any, promoObj: any, now: Date): voi
     business.discoverBoost.active = false;
   }
 
+  const stillHasNearbySliderBoost = stillActive.some((p: any) =>
+    ['nearby_map_slider', 'vip_package', 'hero_banner'].includes(p.type)
+  );
+  if (!stillHasNearbySliderBoost && promoObj.type === 'nearby_map_slider' && business.nearbySliderBoost) {
+    business.nearbySliderBoost.active = false;
+  }
+
   if (promoObj.type === 'menu_dish_ad' && (promoObj.targetItemId || promoObj.targetItemName)) {
     clearUnusedMenuItemFlags(business, stillActive, promoObj.targetItemId, promoObj.targetItemName);
   }
@@ -1790,11 +1824,12 @@ export const updatePromotion = asyncHandler(async (req: Request & { user?: any }
   // Handle legacy admin section-only placements that don't have a promotions[] row yet
   let promo: any = business.promotions.find((p: any) => String(p._id) === String(promoId));
   if (!promo && typeof promoId === 'string' && promoId.startsWith('section-')) {
-    const sectionMap: Record<string, { key: 'premiumSlider' | 'featuredSlider' | 'menuShowcase' | 'discoverBoost'; type: string; defaultTitle: string }> = {
+    const sectionMap: Record<string, { key: 'premiumSlider' | 'featuredSlider' | 'menuShowcase' | 'discoverBoost' | 'nearbySliderBoost'; type: string; defaultTitle: string }> = {
       'section-premiumSlider': { key: 'premiumSlider', type: 'premium_logo_slider', defaultTitle: 'Գլխավոր էջի լոգոների սլայդեր' },
       'section-featuredSlider': { key: 'featuredSlider', type: 'recommended_restaurant', defaultTitle: '«Առաջարկվող բիզնեսներ» բաժին և պիտակ' },
       'section-menuShowcase': { key: 'menuShowcase', type: 'menu_showcase_logo', defaultTitle: '«Մենյու և առաջարկներ» բաժնում լոգո և տարբերանշան' },
       'section-discoverBoost': { key: 'discoverBoost', type: 'discover_badge_map', defaultTitle: 'Discover վերևի դիրք և քարտեզի ոսկե պին' },
+      'section-nearbySliderBoost': { key: 'nearbySliderBoost', type: 'nearby_map_slider', defaultTitle: 'Քարտեզի «Մոտակայքում» սլայդերի առաջին շարք' },
     };
     const secInfo = sectionMap[promoId];
     const secObj = secInfo ? business[secInfo.key] : null;
@@ -2079,6 +2114,18 @@ export const updatePromotion = asyncHandler(async (req: Request & { user?: any }
       } else if (promo.foldColor) {
         business.discoverBoost.foldColor = promo.foldColor;
       }
+    } else if (promo.type === 'nearby_map_slider') {
+      business.nearbySliderBoost = {
+        ...(business.nearbySliderBoost || {}),
+        active: true,
+        expiresAt: maxSectionExpiry(['nearby_map_slider', 'vip_package', 'hero_banner']),
+        order: business.nearbySliderBoost?.order ?? 9999,
+      };
+      if (badgeLabel !== undefined) {
+        business.nearbySliderBoost.badgeLabel = promo.badgeLabel || '';
+      } else if (promo.badgeLabel !== undefined) {
+        business.nearbySliderBoost.badgeLabel = promo.badgeLabel;
+      }
     } else if (promo.type === 'menu_dish_ad') {
       if (
         (prevTargetItemId && String(prevTargetItemId) !== String(promo.targetItemId || '')) ||
@@ -2252,6 +2299,7 @@ export const trackPromotionEvents = asyncHandler(async (req: Request, res: Respo
     recommended_restaurant: ['recommended_restaurant', 'vip_package', 'hero_banner'],
     menu_showcase_logo: ['menu_showcase_logo', 'vip_package', 'hero_banner'],
     discover_badge_map: ['discover_badge_map', 'vip_package', 'hero_banner'],
+    nearby_map_slider: ['nearby_map_slider', 'vip_package', 'hero_banner'],
     menu_dish_ad: ['menu_dish_ad', 'vip_package'],
   };
 

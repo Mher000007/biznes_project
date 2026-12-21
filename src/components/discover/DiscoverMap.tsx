@@ -215,6 +215,9 @@ function DiscoverMap({
             : biz.reviewCount || 0,
         plan: biz.plan || biz.subscriptionPlan,
         isPromoted: Boolean(biz.isPromoted),
+        hasNearbySliderPromo: Boolean(biz.hasNearbySliderPromo),
+        nearbySliderBoost: biz.nearbySliderBoost || undefined,
+        dimmed: Boolean(featuredOnly && !biz.isPromoted && !biz.hasActiveAds),
         adTier: biz.adTier || "none",
         isOpen: primaryIsOpen,
         image: logo,
@@ -254,6 +257,9 @@ function DiscoverMap({
                 : biz.reviewCount || 0,
             plan: biz.plan || biz.subscriptionPlan,
             isPromoted: Boolean(biz.isPromoted),
+            hasNearbySliderPromo: Boolean(biz.hasNearbySliderPromo),
+            nearbySliderBoost: biz.nearbySliderBoost || undefined,
+            dimmed: Boolean(featuredOnly && !biz.isPromoted && !biz.hasActiveAds),
             adTier: biz.adTier || "none",
             isOpen: branchOpenStatus.isOpen,
             image: branchImg,
@@ -263,7 +269,7 @@ function DiscoverMap({
 
       return allLocations;
     });
-  }, [businesses, selectedCity, t]);
+  }, [businesses, selectedCity, featuredOnly, t]);
 
   const defaultCenter: [number, number] = useMemo(() => {
     if (selectedCity) {

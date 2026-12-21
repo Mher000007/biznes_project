@@ -72,6 +72,7 @@ export interface IBusiness extends Document {
     | 'menu_showcase_logo'
     | 'recommended_restaurant'
     | 'discover_badge_map'
+    | 'nearby_map_slider'
     | 'hero_banner'
     | 'vip_package';
     title: string;
@@ -169,6 +170,16 @@ export interface IBusiness extends Document {
     badgeLabel?: string;
     badgeColor?: string;
     foldColor?: string;
+    grantedByRole?: 'admin' | 'staff';
+    grantedByName?: string;
+  };
+  nearbySliderBoost?: {
+    active: boolean;
+    expiresAt?: Date;
+    order?: number;
+    isPinned?: boolean;
+    pinnedPosition?: number;
+    badgeLabel?: string;
     grantedByRole?: 'admin' | 'staff';
     grantedByName?: string;
   };
@@ -311,6 +322,7 @@ const businessSchema = new Schema<IBusiness>({
         'menu_showcase_logo',
         'recommended_restaurant',
         'discover_badge_map',
+        'nearby_map_slider',
         'hero_banner',
         'vip_package',
       ],
@@ -428,6 +440,16 @@ const businessSchema = new Schema<IBusiness>({
     badgeLabel: { type: String, default: '' },
     badgeColor: { type: String, default: '' },
     foldColor: { type: String, default: '' },
+    grantedByRole: { type: String, enum: ['admin', 'staff'] },
+    grantedByName: { type: String },
+  },
+  nearbySliderBoost: {
+    active: { type: Boolean, default: false },
+    expiresAt: { type: Date },
+    order: { type: Number, default: 9999 },
+    isPinned: { type: Boolean, default: false },
+    pinnedPosition: { type: Number },
+    badgeLabel: { type: String, default: '' },
     grantedByRole: { type: String, enum: ['admin', 'staff'] },
     grantedByName: { type: String },
   },

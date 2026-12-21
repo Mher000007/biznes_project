@@ -1,30 +1,34 @@
-import React, { useState, useEffect, useRef } from "react";
+"use client";
+
+import React, { useState, useEffect, useRef, useCallback } from "react";
+import Link from "next/link";
 import api from "@/lib/api";
+import { useAuth } from "@/context/AuthContext";
+import { useI18n } from "@/i18n";
 import { Bell, Check, Info } from "lucide-react";
 
 interface Notification {
   _id: string;
   title: string;
   message: string;
+  category?: "news" | "offer" | "system";
+  senderLabel?: string;
   readBy: string[];
   createdAt: string;
 }
 
 export default function NotificationsDropdown() {
+  const { currentUser } = useAuth();
+  const { locale } = useI18n();
   const [open, setOpen] = useState(false);
   const [notifications, setNotifications] = useState<Notification[]>([]);
-  const [userId, setUserId] = useState<string | null>(null);
   const dropdownRef = useRef<HTMLDivElement>(null);
 
-  useEffect(() => {
-    const userStr = localStorage.getItem("user");
-    if (userStr) {
-      try {
-        const u = JSON.parse(userStr);
-        setUserId(u._id || u.id);
-      } catch (e) {}
-    }
+  const userId = String((currentUser as any)?.id || (currentUser as any)?._id || "");
+  const isBusinessUser =
+    currentUser?.role === "business_owner" || currentUser?.accountType === "business";
 
+  useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
       if (dropdownRef.current && !dropdownRef.current.contains(event.target as Node)) {
         setOpen(false);
@@ -34,91 +38,151 @@ export default function NotificationsDropdown() {
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, []);
 
-  const loadNotifications = async () => {
+  const loadNotifications = useCallback(async () => {
+    if (!userId) return;
     try {
       const res = await api.get("/notifications");
-      if (res.data?.success) {
+      if (res.data?.success && Array.isArray(res.data.data)) {
         setNotifications(res.data.data);
       }
-    } catch (err) {
-      console.error("Failed to load notifications", err);
-    }
-  };
-
-  useEffect(() => {
-    if (userId) {
-      loadNotifications();
-      // Poll every minute
-      const interval = setInterval(loadNotifications, 60000);
-      return () => clearInterval(interval);
+    } catch {
+      // Ignore silent polling errors
     }
   }, [userId]);
+
+  useEffect(() => {
+    if (!userId) {
+      setNotifications([]);
+      return;
+    }
+    void loadNotifications();
+    const interval = setInterval(() => void loadNotifications(), 60000);
+    return () => clearInterval(interval);
+  }, [userId, loadNotifications]);
 
   const markAsRead = async (id: string) => {
     if (!userId) return;
     try {
       await api.put(`/notifications/${id}/read`, {});
-      setNotifications(prev => 
-        prev.map(n => n._id === id ? { ...n, readBy: [...n.readBy, userId] } : n)
+      setNotifications((prev) =>
+        prev.map((n) =>
+          n._id === id
+            ? { ...n, readBy: n.readBy.includes(userId) ? n.readBy : [...n.readBy, userId] }
+            : n
+        )
       );
-    } catch (err) {
-      console.error("Failed to mark notification as read", err);
+    } catch {
+      // Non-fatal
     }
   };
 
-  const unreadCount = notifications.filter(n => userId && !n.readBy.includes(userId)).length;
+  if (!userId) return null;
+
+  const unreadCount = notifications.filter((n) => !n.readBy?.includes(userId)).length;
+
+  const getCategoryTag = (cat?: string) => {
+    if (cat === "offer") {
+      return locale === "hy" ? "Առաջարկ" : locale === "ru" ? "Предложение" : "Offer";
+    }
+    if (cat === "news") {
+      return locale === "hy" ? "Նորություն" : locale === "ru" ? "Новость" : "News";
+    }
+    return null;
+  };
 
   return (
     <div className="relative" ref={dropdownRef}>
-      <button 
-        onClick={() => { setOpen(!open); if (!open) loadNotifications(); }}
-        className="relative p-2 rounded-full hover:bg-[hsl(var(--accent))] transition-colors"
+      <button
+        type="button"
+        onClick={() => {
+          const next = !open;
+          setOpen(next);
+          if (next) void loadNotifications();
+        }}
+        aria-label={locale === "hy" ? "Ծանուցումներ" : "Notifications"}
+        className="relative p-2 rounded-full border border-[hsl(var(--border))] bg-[hsl(var(--card))]/80 hover:bg-[hsl(var(--muted))] transition-colors cursor-pointer flex items-center justify-center"
       >
-        <Bell size={20} className="text-[hsl(var(--foreground))]" />
+        <Bell size={16} className="text-[hsl(var(--foreground))]" strokeWidth={1.6} />
         {unreadCount > 0 && (
-          <span className="absolute top-0 right-0 bg-red-500 text-white text-[10px] font-bold px-[5px] py-[1px] rounded-full min-w-[16px] text-center">
+          <span className="absolute -top-1 -right-1 bg-emerald-600 text-white text-[10px] font-bold px-1.5 py-[1px] rounded-full min-w-[17px] text-center tabular-nums shadow-sm">
             {unreadCount}
           </span>
         )}
       </button>
 
       {open && (
-        <div className="absolute right-0 mt-2 w-80 max-h-[400px] overflow-y-auto bg-[hsl(var(--card))] border border-[hsl(var(--border))] rounded-xl shadow-xl z-50 overflow-hidden">
-          <div className="p-4 border-b border-[hsl(var(--border))] sticky top-0 bg-[hsl(var(--card))] z-10">
-            <h3 className="font-bold text-sm text-[hsl(var(--foreground))]">Notifications</h3>
+        <div className="absolute right-0 mt-2 w-80 sm:w-96 max-h-[420px] flex flex-col bg-[hsl(var(--card))] border border-[hsl(var(--border))] rounded-2xl shadow-xl z-50 overflow-hidden">
+          <div className="px-4 py-3 border-b border-[hsl(var(--border))] flex items-center justify-between bg-[hsl(var(--muted))]/30">
+            <h3 className="font-bold text-xs sm:text-sm text-[hsl(var(--foreground))]">
+              {locale === "hy" ? "Ծանուցումներ" : locale === "ru" ? "Уведомления" : "Notifications"}
+            </h3>
+            {unreadCount > 0 && (
+              <span className="text-[11px] font-semibold text-emerald-600 dark:text-emerald-400">
+                {unreadCount} {locale === "hy" ? "նոր" : locale === "ru" ? "новых" : "new"}
+              </span>
+            )}
           </div>
-          
-          <div className="divide-y divide-[hsl(var(--border))]">
+
+          <div className="divide-y divide-[hsl(var(--border))] overflow-y-auto flex-1">
             {notifications.length === 0 ? (
               <div className="p-8 text-center text-[hsl(var(--muted-foreground))] flex flex-col items-center gap-2">
-                <Bell size={24} className="opacity-20" />
-                <p className="text-sm">No notifications yet</p>
+                <Bell size={22} className="opacity-30" />
+                <p className="text-xs">
+                  {locale === "hy"
+                    ? "Դեռ ծանուցումներ չկան"
+                    : locale === "ru"
+                      ? "Пока нет уведомлений"
+                      : "No notifications yet"}
+                </p>
               </div>
             ) : (
-              notifications.map((n) => {
-                const isUnread = userId && !n.readBy.includes(userId);
+              notifications.slice(0, 15).map((n) => {
+                const isUnread = !n.readBy?.includes(userId);
+                const catTag = getCategoryTag(n.category);
                 return (
-                  <div 
-                    key={n._id} 
-                    className={`p-4 transition-colors ${isUnread ? 'bg-[hsl(var(--primary))/5]' : 'hover:bg-[hsl(var(--accent))/50]'}`}
-                    onClick={() => isUnread && markAsRead(n._id)}
+                  <div
+                    key={n._id}
+                    onClick={() => isUnread && void markAsRead(n._id)}
+                    className={`p-3.5 transition-colors cursor-pointer ${
+                      isUnread
+                        ? "bg-emerald-500/[0.06] hover:bg-emerald-500/10"
+                        : "hover:bg-[hsl(var(--muted))]/40"
+                    }`}
                   >
-                    <div className="flex gap-3">
-                      <div className="flex-shrink-0 mt-1">
-                        <div className={`w-8 h-8 rounded-full flex items-center justify-center ${isUnread ? 'bg-[hsl(var(--primary))/20] text-[hsl(var(--primary))]' : 'bg-[hsl(var(--muted))] text-[hsl(var(--muted-foreground))]'}`}>
-                          {isUnread ? <Info size={14} /> : <Check size={14} />}
-                        </div>
+                    <div className="flex gap-3 items-start">
+                      <div
+                        className={`w-7 h-7 rounded-full flex items-center justify-center shrink-0 mt-0.5 ${
+                          isUnread
+                            ? "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400"
+                            : "bg-[hsl(var(--muted))] text-[hsl(var(--muted-foreground))]"
+                        }`}
+                      >
+                        {isUnread ? <Info size={13} /> : <Check size={13} />}
                       </div>
-                      <div className="flex-1">
-                        <div className="flex justify-between items-start mb-1">
-                          <h4 className={`text-sm ${isUnread ? 'font-bold text-[hsl(var(--foreground))]' : 'font-medium text-[hsl(var(--foreground))/80]'}`}>
-                            {n.title}
-                          </h4>
-                          <span className="text-[10px] text-[hsl(var(--muted-foreground))] whitespace-nowrap ml-2">
+                      <div className="flex-1 min-w-0">
+                        <div className="flex items-center gap-1.5 flex-wrap mb-1">
+                          <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-emerald-500/12 text-emerald-700 dark:text-emerald-300">
+                            {n.senderLabel || "Treeo"}
+                          </span>
+                          {catTag && (
+                            <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-[hsl(var(--muted))] text-[hsl(var(--muted-foreground))]">
+                              {catTag}
+                            </span>
+                          )}
+                          <span className="text-[10px] text-[hsl(var(--muted-foreground))] ml-auto tabular-nums">
                             {new Date(n.createdAt).toLocaleDateString()}
                           </span>
                         </div>
-                        <p className={`text-xs ${isUnread ? 'text-[hsl(var(--foreground))/90]' : 'text-[hsl(var(--muted-foreground))]'}`}>
+                        <h4
+                          className={`text-xs sm:text-sm leading-snug ${
+                            isUnread
+                              ? "font-bold text-[hsl(var(--foreground))]"
+                              : "font-medium text-[hsl(var(--foreground))]/80"
+                          }`}
+                        >
+                          {n.title}
+                        </h4>
+                        <p className="text-xs text-[hsl(var(--muted-foreground))] mt-1 leading-relaxed line-clamp-3">
                           {n.message}
                         </p>
                       </div>
@@ -127,6 +191,20 @@ export default function NotificationsDropdown() {
                 );
               })
             )}
+          </div>
+
+          <div className="px-4 py-2.5 border-t border-[hsl(var(--border))] bg-[hsl(var(--muted))]/20 text-center">
+            <Link
+              href={isBusinessUser ? "/dashboard/inquiries" : "/profile?tab=notifications"}
+              onClick={() => setOpen(false)}
+              className="text-xs font-bold text-emerald-600 dark:text-emerald-400 hover:underline"
+            >
+              {locale === "hy"
+                ? "Տեսնել բոլոր ծանուցումները"
+                : locale === "ru"
+                  ? "Смотреть все уведомления"
+                  : "View all notifications"}
+            </Link>
           </div>
         </div>
       )}

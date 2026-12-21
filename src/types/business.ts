@@ -47,10 +47,13 @@ export interface Business {
   hasDiscoverPromo?: boolean;
   hasFeaturedPromo?: boolean;
   hasMenuShowcasePromo?: boolean;
+  hasNearbySliderPromo?: boolean;
+  hasActiveAds?: boolean;
   promotedUntil?: string;
   adTier?: 'none' | 'boost' | 'vip' | 'spotlight';
   activePromotions?: any[];
   discoverBoost?: any;
+  nearbySliderBoost?: any;
   featuredSlider?: {
     active?: boolean;
     expiresAt?: string;
